@@ -5,7 +5,7 @@
 
 [resource]
 script = ExtResource("1_mage")
-display_name = "秘法师"
+display_name = "暗影法师"
 description = "基准角色。秘法不推动任何数值，所以三条数值只受敌人影响。拿来当对照组。"
 spell = ExtResource("2_spell")
 sprite_tint = Color(1, 1, 1, 1)
