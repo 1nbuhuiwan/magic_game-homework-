@@ -211,38 +211,83 @@ def tile_mark() -> Image.Image:
     return img
 
 
-def generate(out_dir) -> None:
-    ui = out_dir / "ui"
-    room().resize((W * 2, H * 2), Image.NEAREST).save(ui / "room_bg.png")
-    banner().resize((400, 84), Image.NEAREST).save(ui / "banner.png")
-    tile_mark().resize((128, 64), Image.NEAREST).save(ui / "tile_mark.png")
-    nun().resize((32 * 4, 44 * 4), Image.NEAREST).save(ui / "nun.png")
-    print("wrote room scene")
-
-
 def nun() -> Image.Image:
     """祈祷的修女。黑修女服 + 白头巾 + 合十的手。32x44 画布。"""
     img = Image.new("RGBA", (32, 44), (0, 0, 0, 0))
     d = _d(img)
-    habit = (44, 42, 52, 255)
-    habit_l = (68, 66, 80, 255)
-    veil = (238, 238, 242, 255)
-    veil_d = (196, 196, 206, 255)
-    skin = (240, 206, 172, 255)
-    # 长袍（梯形，下摆最宽）
-    d.polygon([(11, 14), (21, 14), (28, 42), (4, 42)], fill=habit)
-    d.polygon([(16, 14), (21, 14), (28, 42), (16, 42)], fill=(34, 32, 40, 255))
-    d.polygon([(4, 40), (28, 40), (28, 42), (4, 42)], fill=habit_l)
+    habit, habit_l = (44, 42, 52, 255), (70, 68, 84, 255)
+    veil, veil_d = (238, 238, 244, 255), (196, 196, 208, 255)
+    skin, skin_d = (240, 206, 172, 255), (206, 168, 136, 255)
+    # 长袍
+    d.polygon([(8, 14), (24, 14), (30, 43), (2, 43)], fill=habit)
+    d.polygon([(17, 14), (24, 14), (30, 43), (17, 43)], fill=(32, 30, 38, 255))
+    d.polygon([(2, 40), (30, 40), (30, 43), (2, 43)], fill=habit_l)
+    d.line((13, 20, 11, 40), fill=(30, 28, 36, 255))
+    d.line((21, 22, 23, 40), fill=(30, 28, 36, 255))
     # 合十的手
-    d.rectangle((13, 20, 18, 27), fill=skin)
-    d.rectangle((15, 18, 16, 27), fill=(214, 178, 146, 255))
+    d.polygon([(12, 20), (19, 20), (20, 30), (11, 30)], fill=skin)
+    d.rectangle((15, 17, 16, 30), fill=skin_d)
     # 头巾
-    d.polygon([(10, 16), (22, 16), (24, 6), (8, 6)], fill=habit)
-    d.ellipse((8, 2, 24, 20), fill=veil)
-    d.ellipse((11, 6, 21, 17), fill=skin)
-    d.ellipse((9, 3, 23, 12), fill=veil)
-    d.rectangle((11, 4, 21, 6), fill=veil_d)
-    # 眼睛（闭着，在祈祷）
-    d.line((12, 11, 15, 11), fill=(60, 52, 60, 255))
-    d.line((17, 11, 20, 11), fill=(60, 52, 60, 255))
+    d.polygon([(9, 16), (23, 16), (25, 6), (7, 6)], fill=habit)
+    d.ellipse((7, 1, 25, 21), fill=veil)
+    d.ellipse((10, 6, 22, 18), fill=skin)
+    d.ellipse((8, 2, 24, 12), fill=veil)
+    d.rectangle((11, 3, 21, 5), fill=veil_d)
+    # 闭着的眼
+    d.line((12, 12, 15, 12), fill=(58, 50, 58, 255))
+    d.line((17, 12, 20, 12), fill=(58, 50, 58, 255))
     return img
+
+
+def night_sky() -> Image.Image:
+    """主界面的夜空底。上深下浅的渐变 + 散星 + 四芒星。"""
+    w, h = 256, 144
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 255))
+    px = img.load()
+    for y in range(h):
+        k = y / float(h)
+        r, g, b = int(20 + 26 * k), int(16 + 18 * k), int(46 + 34 * k)
+        for x in range(w):
+            px[x, y] = (r, g, b, 255)
+    d = _d(img)
+    rng = random.Random(7)
+    for _ in range(220):
+        x, y = int(rng.uniform(1, w - 2)), int(rng.uniform(1, h - 2))
+        a = int(rng.uniform(70, 235))
+        img.putpixel((x, y), (rng.choice([220, 255, 190]),
+                              rng.choice([220, 240, 210]), 255, a))
+    for cx, cy, s in ((36, 24, 5), (214, 30, 4), (120, 16, 3), (176, 96, 3), (58, 108, 3)):
+        d.polygon([(cx, cy - s * 2), (cx + s // 2, cy - s // 2), (cx + s * 2, cy),
+                   (cx + s // 2, cy + s // 2), (cx, cy + s * 2),
+                   (cx - s // 2, cy + s // 2), (cx - s * 2, cy),
+                   (cx - s // 2, cy - s // 2)], fill=(255, 244, 210, 235))
+    return img
+
+
+def card_frame() -> Image.Image:
+    """卡片外框。画成浅色，用 modulate 染成各属性色。108x180 → 216x360。"""
+    w, h = 108, 180
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = _d(img)
+    d.rectangle((0, 0, w - 1, h - 1), fill=(16, 14, 24, 235))
+    d.rectangle((4, 4, w - 5, h - 5), fill=(255, 255, 255, 255))
+    d.rectangle((7, 7, w - 8, h - 8), fill=(30, 26, 44, 245))
+    d.rectangle((7, 7, w - 8, 10), fill=(255, 255, 255, 120))
+    for cx, cy in ((9, 9), (w - 10, 9), (9, h - 10), (w - 10, h - 10)):
+        d.ellipse((cx - 3, cy - 3, cx + 3, cy + 3), fill=(255, 255, 255, 235))
+        d.ellipse((cx - 1, cy - 1, cx + 1, cy + 1), fill=(60, 54, 76, 255))
+    d.polygon([(w // 2, 2), (w // 2 + 6, 8), (w // 2, 14), (w // 2 - 6, 8)],
+              fill=(255, 255, 255, 250))
+    return img
+
+
+def generate(out_dir) -> None:
+    ui = out_dir / "ui"
+    ui.mkdir(parents=True, exist_ok=True)
+    room().resize((W * 2, H * 2), Image.NEAREST).save(ui / "room_bg.png")
+    banner().resize((400, 84), Image.NEAREST).save(ui / "banner.png")
+    tile_mark().resize((128, 64), Image.NEAREST).save(ui / "tile_mark.png")
+    nun().resize((128, 176), Image.NEAREST).save(ui / "nun.png")
+    night_sky().resize((W * 2, H * 2), Image.NEAREST).save(ui / "night_bg.png")
+    card_frame().resize((216, 360), Image.NEAREST).save(ui / "card_frame.png")
+    print("wrote menu scenes")
