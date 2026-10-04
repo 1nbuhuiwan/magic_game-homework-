@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d3roem70bk225"
-path="res://.godot/imported/pitch_-30.png-5b91f05cad09e4191d56706adc77a5b3.ctex"
+uid="uid://dlcf5fgioe2fr"
+path="res://.godot/imported/arm.png-a2726f8054bf1192ada997c8ef6443bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/pitch_-30.png"
-dest_files=["res://.godot/imported/pitch_-30.png-5b91f05cad09e4191d56706adc77a5b3.ctex"]
+source_file="res://assets/sprites/char/arcane/arm.png"
+dest_files=["res://.godot/imported/arm.png-a2726f8054bf1192ada997c8ef6443bd.ctex"]
 
 [params]
 

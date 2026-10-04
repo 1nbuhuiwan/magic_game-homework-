@@ -2,8 +2,9 @@
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/player_spell_caster.gd" id="2_caster"]
-[ext_resource type="Texture2D" path="res://assets/sprites/player.png" id="3_player_tex"]
+[ext_resource type="Script" path="res://scripts/player/character_rig.gd" id="3_rig"]
 [ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="4_shadow_tex"]
+
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.32
 height = 1.2
@@ -30,13 +31,29 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 
-[node name="Sprite" type="Sprite3D" parent="."]
-cast_shadow = 0
-texture = ExtResource("3_player_tex")
-billboard = 1
-alpha_cut = 1
-pixel_size = 0.022
-offset = Vector2(0, 32)
+[node name="Rig" type="Node3D" parent="."]
+script = ExtResource("3_rig")
+
+[node name="LegBack" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="LegFront" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="ArmBack" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Torso" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Head" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Hat" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="ArmFront" type="Sprite3D" parent="Rig"]
+double_sided = true
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
@@ -51,11 +68,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("SphereShape3D_interact")
 
 [node name="SpellCaster" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("2_caster")
 role = 0
 
 [node name="BlessingCaster" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 script = ExtResource("2_caster")
 role = 1

@@ -58,6 +58,19 @@ static func push_direction(kind: int) -> float:
 
 
 ## 给精灵和弹体用的染色。玩家不用查表就知道这是什么属性。
+## 角色分件贴图放在 assets/sprites/char/<名字>/ 下。
+const PALETTE := {
+	Kind.FIRE: "fire",
+	Kind.WIND: "wind",
+	Kind.ICE: "ice",
+	Kind.ARCANE: "arcane",
+}
+
+
+static func palette_name(kind: int) -> String:
+	return str(PALETTE.get(kind, "arcane"))
+
+
 static func tint(kind: int) -> Color:
 	match kind:
 		Kind.FIRE:

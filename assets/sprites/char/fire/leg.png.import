@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3lv3ghq7kpg5"
-path="res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"
+uid="uid://dek04pqkqp04l"
+path="res://.godot/imported/leg.png-9f796e91eae62ef1a1e6f540142fb668.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/hud_statuses.png"
-dest_files=["res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"]
+source_file="res://assets/sprites/char/fire/leg.png"
+dest_files=["res://.godot/imported/leg.png-9f796e91eae62ef1a1e6f540142fb668.ctex"]
 
 [params]
 

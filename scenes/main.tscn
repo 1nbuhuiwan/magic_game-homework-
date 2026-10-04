@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/camera/camera_rig.gd" id="2_camera"]
@@ -7,11 +7,13 @@
 [ext_resource type="PackedScene" path="res://scenes/world/interactable_npc.tscn" id="5_npc"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="7_dialogue"]
-[ext_resource type="Texture2D" path="res://assets/sprites/ground_checker.png" id="8_ground_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground.png" id="8_ground_tex"]
 [ext_resource type="PackedScene" path="res://scenes/props/tree.tscn" id="9_tree"]
 [ext_resource type="PackedScene" path="res://scenes/props/rock.tscn" id="10_rock"]
 [ext_resource type="PackedScene" path="res://scenes/props/bush.tscn" id="11_bush"]
 [ext_resource type="PackedScene" path="res://scenes/props/stone_tablet.tscn" id="12_tablet"]
+[ext_resource type="PackedScene" path="res://scenes/props/pine.tscn" id="13_pine"]
+[ext_resource type="PackedScene" path="res://scenes/props/stump.tscn" id="14_stump"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -25,7 +27,7 @@ size = Vector2(60, 60)
 
 [sub_resource type="StandardMaterial3D" id="Mat_ground"]
 albedo_texture = ExtResource("8_ground_tex")
-uv1_scale = Vector3(20, 20, 20)
+uv1_scale = Vector3(24, 24, 24)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(60, 0.5, 60)
@@ -123,6 +125,27 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, 6)
 
 [node name="Tree14" parent="Props" instance=ExtResource("9_tree")]
 transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 12, 0, -7)
+
+[node name="Pine1" parent="Props" instance=ExtResource("13_pine")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -11, 0, -2)
+
+[node name="Pine2" parent="Props" instance=ExtResource("13_pine")]
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, 4, 0, 10)
+
+[node name="Pine3" parent="Props" instance=ExtResource("13_pine")]
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, -9.5, 0, 8)
+
+[node name="Pine4" parent="Props" instance=ExtResource("13_pine")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, -9)
+
+[node name="Stump1" parent="Props" instance=ExtResource("14_stump")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0, -8)
+
+[node name="Stump2" parent="Props" instance=ExtResource("14_stump")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 6, 0, 2)
+
+[node name="Stump3" parent="Props" instance=ExtResource("14_stump")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -2, 0, -3.5)
 
 [node name="Rock1" parent="Props" instance=ExtResource("10_rock")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 0, -3)

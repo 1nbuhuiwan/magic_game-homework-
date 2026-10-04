@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bpsgjk72uvhcx"
-path="res://.godot/imported/weather_wet.png-9da790182a4f71e82802a2dfc7271388.ctex"
+uid="uid://b7hniiq4nsxgc"
+path="res://.godot/imported/leg.png-6b1af8f79e1acc4be767ac6a7279bd08.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/weather_wet.png"
-dest_files=["res://.godot/imported/weather_wet.png-9da790182a4f71e82802a2dfc7271388.ctex"]
+source_file="res://assets/sprites/char/ice/leg.png"
+dest_files=["res://.godot/imported/leg.png-6b1af8f79e1acc4be767ac6a7279bd08.ctex"]
 
 [params]
 

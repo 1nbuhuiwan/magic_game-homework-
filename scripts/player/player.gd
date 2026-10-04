@@ -14,17 +14,20 @@ extends CharacterBody3D
 ## 精神崩溃时，平均多久看到一次幻影（严重程度越高越频繁）。
 @export var phantom_interval: float = 2.6
 
-@onready var sprite: Sprite3D = $Sprite
+@onready var rig: CharacterRig = $Rig
 @onready var interact_area: Area3D = $InteractArea
 
 var _input: Vector2 = Vector2.ZERO
 var _interact_target: Node3D = null
 var _phantom_timer: float = 0.0
+var _facing_left: bool = false
 
 
 func _ready() -> void:
 	interact_area.area_entered.connect(_on_interact_area_entered)
 	interact_area.area_exited.connect(_on_interact_area_exited)
+	Mage.loadout_changed.connect(_on_loadout_changed)
+	_on_loadout_changed(Mage.primary, Mage.blessing)
 	EventBus.player_spawned.emit(self)
 
 
@@ -32,7 +35,7 @@ func _physics_process(delta: float) -> void:
 	_read_input()
 	_apply_movement(delta)
 	move_and_slide()
-	_update_facing()
+	_update_rig_motion()
 	_update_status_feedback()
 
 
@@ -78,15 +81,26 @@ func _apply_movement(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 
-func _update_facing() -> void:
+## 朝向和走路动作都交给分件骨架。
+func _update_rig_motion() -> void:
 	if absf(_input.x) > 0.05:
-		sprite.flip_h = _input.x < 0.0
+		_facing_left = _input.x < 0.0
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
+
+
+## 主法师换了，整套分件贴图跟着换。
+func _on_loadout_changed(primary: MageData, _blessing: MageData) -> void:
+	if primary == null or primary.spell == null:
+		return
+	rig.set_palette(Elements.palette_name(primary.spell.element))
 
 
 ## 出界时给精灵上色：先叠法师的本色，再叠冷热，最后叠精神。
 ## 玩家应该是先"感觉不对"，再低头看条。
 func _update_status_feedback() -> void:
-	var tint := Mage.primary.sprite_tint if Mage.primary != null else Color.WHITE
+	# 主法师的身份已经由分件配色表达了，这里只染状态。
+	var tint := Color.WHITE
 	var heat := PlayerEffects.severity(Survival.TEMPERATURE, true)
 	var chill := PlayerEffects.severity(Survival.TEMPERATURE, false)
 	if heat > 0.0:
@@ -99,7 +113,7 @@ func _update_status_feedback() -> void:
 	# 昏迷时整个人发灰发暗，配合 HUD 上的提示。
 	if PlayerEffects.is_stunned():
 		tint = tint.lerp(Color(0.45, 0.45, 0.5), 0.7)
-	sprite.modulate = tint
+	rig.set_tint(tint)
 
 
 ## 幻影只在"崩溃"爆发的那 10 秒里出现：

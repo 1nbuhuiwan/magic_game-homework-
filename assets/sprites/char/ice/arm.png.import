@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dvcbabxp7ccl6"
-path="res://.godot/imported/state_collapse.png-ac289933c6187c1228ec6ba26b1337d8.ctex"
+uid="uid://m0yjcwj3acv7"
+path="res://.godot/imported/arm.png-f1743b8dde4ff8371a6b56c4c55a9760.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/state_collapse.png"
-dest_files=["res://.godot/imported/state_collapse.png-ac289933c6187c1228ec6ba26b1337d8.ctex"]
+source_file="res://assets/sprites/char/ice/arm.png"
+dest_files=["res://.godot/imported/arm.png-f1743b8dde4ff8371a6b56c4c55a9760.ctex"]
 
 [params]
 

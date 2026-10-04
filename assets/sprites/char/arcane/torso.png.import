@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://drrvug5ik8kmc"
-path="res://.godot/imported/ice_affinity.png-ae9979df4e27ce5e5347463b36d66484.ctex"
+uid="uid://8q46a8f5emn5"
+path="res://.godot/imported/torso.png-dc6de1b4a3d820922bef5bac76fbf56b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/ice_affinity.png"
-dest_files=["res://.godot/imported/ice_affinity.png-ae9979df4e27ce5e5347463b36d66484.ctex"]
+source_file="res://assets/sprites/char/arcane/torso.png"
+dest_files=["res://.godot/imported/torso.png-dc6de1b4a3d820922bef5bac76fbf56b.ctex"]
 
 [params]
 
