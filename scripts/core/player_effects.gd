@@ -94,9 +94,12 @@ static func spread_scale() -> float:
 
 ## 法术伤害倍率。目前只有崩溃会放大输出。
 static func damage_scale() -> float:
+	var scale := 1.0
 	if Statuses.is_active(Statuses.COLLAPSE):
-		return 1.0 + COLLAPSE_DAMAGE_BONUS
-	return 1.0
+		scale *= 1.0 + COLLAPSE_DAMAGE_BONUS
+	if Skills.is_active(Skills.WARRIOR):
+		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
+	return scale
 
 
 ## 挨打时的伤害倍率。element 传 -1 表示无属性攻击。

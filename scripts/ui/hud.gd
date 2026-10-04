@@ -12,7 +12,18 @@ const UI_DIR := "res://assets/sprites/ui"
 @onready var mage_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/MageLabel
 @onready var state_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/StateLabel
 @onready var affinity_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/AffinityLabel
-@onready var skill_mage: TextureRect = $Root/SkillColumn/SkillMage
+@onready var skill_icons: Array[TextureRect] = [
+	$Root/SkillColumn/SlotPriest/Icon,
+	$Root/SkillColumn/SlotWarrior/Icon,
+	$Root/SkillColumn/SlotHero/Icon,
+	$Root/SkillColumn/SlotMage/Icon,
+]
+@onready var skill_tags: Array[Label] = [
+	$Root/SkillColumn/SlotPriest/Tag,
+	$Root/SkillColumn/SlotWarrior/Tag,
+	$Root/SkillColumn/SlotHero/Tag,
+	$Root/SkillColumn/SlotMage/Tag,
+]
 @onready var fog: TextureRect = $Root/Fog
 @onready var haze: TextureRect = $Root/Haze
 @onready var xp_bar: ProgressBar = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/XpBar
@@ -25,6 +36,7 @@ const SCREEN_TINT_STRENGTH := 0.15
 
 var _toast_tween: Tween = null
 var _clock: float = 0.0
+var _skill_ids: Array[String] = []
 
 
 func _ready() -> void:
@@ -40,6 +52,7 @@ func _ready() -> void:
 	# 空标签也会占一整行高度，没内容时收起来，面板才不会留一截空白。
 	state_label.visible = false
 	affinity_label.visible = false
+	_skill_ids = [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
 	_sync_from_state()
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 
@@ -50,6 +63,34 @@ func _process(_delta: float) -> void:
 	_update_status_banner()
 	_update_weather()
 	_update_affinity()
+	_update_skills()
+
+
+## 技能槽：可以放时显示按键字母，冷却中显示剩余秒数，生效中高亮。
+## 魔法师那格还没实装，画成灰的。
+func _update_skills() -> void:
+	for i in _skill_ids.size():
+		var id := _skill_ids[i]
+		var icon := skill_icons[i]
+		var tag := skill_tags[i]
+		if not Skills.is_implemented(id):
+			icon.modulate = Color(0.45, 0.45, 0.52, 0.75)
+			tag.text = "未装"
+			tag.add_theme_color_override("font_color", Color(0.7, 0.7, 0.78, 0.8))
+			continue
+		var key: String = Skills.slots[id]["key"]
+		if Skills.is_active(id):
+			icon.modulate = Color(1.35, 1.25, 0.85)
+			tag.text = "%d" % ceili(Skills.active_left(id))
+			tag.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
+		elif Skills.cooldown_left(id) > 0.0:
+			icon.modulate = Color(0.5, 0.5, 0.62)
+			tag.text = "%d" % ceili(Skills.cooldown_left(id))
+			tag.add_theme_color_override("font_color", Color(0.92, 0.92, 1.0))
+		else:
+			icon.modulate = Color.WHITE
+			tag.text = key
+			tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
 
 
 ## 湿度用"看得见的东西"来表达，而不是只在条上跳数字：
@@ -122,7 +163,7 @@ func _on_loadout_changed(primary: MageData, blessing: MageData) -> void:
 	if primary.spell != null:
 		palette = Elements.palette_name(primary.spell.element)
 	portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
-	skill_mage.texture = load("%s/skill_mage_%s.png" % [UI_DIR, palette])
+	skill_icons[3].texture = load("%s/skill_mage_%s.png" % [UI_DIR, palette])
 	var line := "法师：%s" % primary.display_name
 	if blessing != null:
 		line += "　＋ 祝福 %s（%.1f 倍）" % [

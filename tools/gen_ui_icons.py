@@ -124,6 +124,14 @@ def skill_mage(colors) -> Image.Image:
     return img
 
 
+def ring() -> Image.Image:
+    """范围技能的扩散圈。32x32 画，2 倍放大成 64x64。"""
+    img, d = _art(32, 32)
+    d.ellipse((1, 1, 30, 30), outline=(255, 255, 255, 255), width=3)
+    d.ellipse((2, 2, 29, 29), outline=(255, 214, 130, 255), width=1)
+    return img
+
+
 def generate(out_dir: Path) -> None:
     ui = out_dir / "ui"
     for name, colors in MAGE_COLORS.items():
@@ -132,4 +140,5 @@ def generate(out_dir: Path) -> None:
     _up(skill_priest(), 2, ui / "skill_priest.png")
     _up(skill_warrior(), 2, ui / "skill_warrior.png")
     _up(skill_hero(), 2, ui / "skill_hero.png")
+    _up(ring(), 2, out_dir / "ring.png")
     print("wrote ui icons")

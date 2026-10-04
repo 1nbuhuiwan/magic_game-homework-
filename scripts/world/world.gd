@@ -14,6 +14,7 @@ func _ready() -> void:
 	GameState.reset()
 	Survival.reset()
 	Statuses.reset()
+	Skills.reset()
 
 
 func _unhandled_input(event: InputEvent) -> void:
