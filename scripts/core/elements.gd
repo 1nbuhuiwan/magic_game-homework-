@@ -43,6 +43,47 @@ const DIRECTION := {
 	Kind.DARK: -1.0,
 }
 
+## 属性相克表：EFFECTIVENESS[攻击方][防守方] = 倍率。
+## 只写不是 1.0 的项，其余一律 1.0。
+##
+## 主循环是 火 → 冰 → 风 → 水 → 火（每个都被前一个克）。
+## 另外火还克暗（火光驱散黑暗），暗克秘法（暗蚀纯粹）。
+const EFFECTIVENESS := {
+	Kind.FIRE: {Kind.ICE: 2.0, Kind.DARK: 1.5, Kind.FIRE: 0.5, Kind.WATER: 0.5},
+	Kind.ICE: {Kind.WIND: 2.0, Kind.ICE: 0.5, Kind.FIRE: 0.5},
+	Kind.WIND: {Kind.WATER: 2.0, Kind.WIND: 0.5, Kind.ICE: 0.5},
+	Kind.WATER: {Kind.FIRE: 2.0, Kind.WATER: 0.5, Kind.WIND: 0.5},
+	Kind.DARK: {Kind.ARCANE: 2.0, Kind.DARK: 0.5},
+}
+
+const STRONG_AT := 1.5
+const WEAK_AT := 0.75
+
+
+static func effectiveness(attacker: int, defender: int) -> float:
+	var row: Dictionary = EFFECTIVENESS.get(attacker, {})
+	return float(row.get(defender, 1.0))
+
+
+## 给飘字和 HUD 用的短标签。
+static func effectiveness_label(attacker: int, defender: int) -> String:
+	var multiplier := effectiveness(attacker, defender)
+	if multiplier >= STRONG_AT:
+		return "克制"
+	if multiplier <= WEAK_AT:
+		return "被抗"
+	return ""
+
+
+## 克制/被抗时飘字用什么颜色。无相克关系返回 null。
+static func effectiveness_color(attacker: int, defender: int) -> Variant:
+	var multiplier := effectiveness(attacker, defender)
+	if multiplier >= STRONG_AT:
+		return Color(1.0, 0.84, 0.36)
+	if multiplier <= WEAK_AT:
+		return Color(0.62, 0.66, 0.78)
+	return null
+
 
 static func display_name(kind: int) -> String:
 	return str(NAMES.get(kind, "无"))

@@ -446,6 +446,52 @@ def npc() -> None:
     _save(img, w, h, OUT_DIR / "npc.png")
 
 
+def beast() -> None:
+    """魔兽。和史莱姆一样画成中性灰，属性靠染色。"""
+    w, h = 80, 52
+    img, d = _canvas(w, h)
+    body, dark, light = (214, 218, 226), (150, 156, 168), (246, 249, 253)
+    for x in (12, 26, 52, 66):
+        d.rectangle(_r((x, 34, x + 7, 50)), fill=dark)
+    d.ellipse(_r((10, 14, 72, 40)), fill=body)
+    d.ellipse(_r((30, 24, 72, 40)), fill=dark)
+    d.polygon(*_poly([(68, 18), (78, 8), (74, 26)], body))
+    d.ellipse(_r((2, 12, 30, 36)), fill=body)
+    d.rectangle(_r((0, 24, 14, 32)), fill=dark)
+    d.polygon(*_poly([(8, 14), (16, 2), (22, 14)], light))
+    d.ellipse(_r((9, 20, 13, 24)), fill=(28, 42, 34))
+    d.ellipse(_r((20, 20, 24, 24)), fill=(28, 42, 34))
+    _save(_outline(img), w, h, OUT_DIR / "beast.png")
+
+
+def goblin() -> None:
+    """哥布林。"""
+    w, h = 40, 52
+    img, d = _canvas(w, h)
+    body, dark, light = (214, 218, 226), (150, 156, 168), (246, 249, 253)
+    d.rectangle(_r((12, 40, 18, 50)), fill=dark)
+    d.rectangle(_r((22, 40, 28, 50)), fill=dark)
+    d.rectangle(_r((10, 24, 30, 42)), fill=body)
+    d.rectangle(_r((20, 24, 30, 42)), fill=dark)
+    d.rectangle(_r((4, 26, 10, 38)), fill=body)
+    d.rectangle(_r((30, 26, 36, 38)), fill=body)
+    d.ellipse(_r((8, 6, 32, 28)), fill=body)
+    d.polygon(*_poly([(10, 14), (0, 6), (12, 20)], light))
+    d.polygon(*_poly([(30, 14), (40, 6), (28, 20)], light))
+    d.ellipse(_r((14, 15, 18, 20)), fill=(28, 42, 34))
+    d.ellipse(_r((22, 15, 26, 20)), fill=(28, 42, 34))
+    d.rectangle(_r((33, 18, 38, 42)), fill=(138, 96, 58))
+    _save(_outline(img), w, h, OUT_DIR / "goblin.png")
+
+
+def rock_small() -> None:
+    w, h = 16, 16
+    img, d = _canvas(w, h)
+    d.polygon(*_poly([(2, 12), (4, 4), (10, 2), (14, 8), (12, 14)], (124, 130, 142)))
+    d.polygon(*_poly([(4, 6), (10, 4), (12, 10), (6, 12)], (170, 176, 188)))
+    _save(_outline(img), w, h, OUT_DIR / "rock_small.png")
+
+
 def projectile() -> None:
     w = h = 32
     img = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
@@ -505,6 +551,9 @@ if __name__ == "__main__":
     stone_tablet()
     enemy()
     npc()
+    beast()
+    goblin()
+    rock_small()
     projectile()
     shadow()
     fog_vignette()

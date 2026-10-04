@@ -10,6 +10,7 @@ extends Area3D
 @export var knockback: float = 2.5
 
 var direction: Vector3 = Vector3.FORWARD
+var element: int = 0
 
 var _remaining: float = 2.0
 
@@ -21,8 +22,9 @@ func _ready() -> void:
 
 
 ## 按法术属性给弹体上色，让玩家一眼分清火和风。
-func set_element(element: int) -> void:
-	sprite.modulate = Elements.tint(element)
+func set_element(new_element: int) -> void:
+	element = new_element
+	sprite.modulate = Elements.tint(new_element)
 
 
 func launch(new_direction: Vector3, new_damage: float, new_lifetime: float,
@@ -43,6 +45,11 @@ func _physics_process(delta: float) -> void:
 
 func _on_body_entered(body: Node3D) -> void:
 	if body.has_method("take_damage"):
-		body.take_damage(damage, direction, knockback)
-		EventBus.damage_dealt.emit(body, damage, global_position)
+		# 属性相克在这里结算：打在被克制的属性上双倍，打到同属性减半。
+		var defender: Variant = body.get("element")
+		var defender_kind: int = defender if defender != null else -1
+		var multiplier := Elements.effectiveness(element, defender_kind)
+		body.take_damage(damage * multiplier, direction, knockback,
+				Elements.effectiveness_color(element, defender_kind))
+		EventBus.damage_dealt.emit(body, damage * multiplier, global_position)
 	queue_free()

@@ -1,9 +1,11 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/camera/camera_rig.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="3_player"]
-[ext_resource type="PackedScene" path="res://scenes/enemies/enemy.tscn" id="4_enemy"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/slime.tscn" id="4_slime"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/beast.tscn" id="15_beast"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/goblin.tscn" id="16_goblin"]
 [ext_resource type="PackedScene" path="res://scenes/world/interactable_npc.tscn" id="5_npc"]
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="6_hud"]
 [ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="7_dialogue"]
@@ -59,25 +61,37 @@ shape = SubResource("BoxShape3D_ground")
 
 [node name="Enemies" type="Node3D" parent="."]
 
-[node name="Enemy1" parent="Enemies" instance=ExtResource("4_enemy")]
+[node name="Slime1" parent="Enemies" instance=ExtResource("4_slime")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, -5)
 element = 1
 
-[node name="Enemy2" parent="Enemies" instance=ExtResource("4_enemy")]
+[node name="Slime2" parent="Enemies" instance=ExtResource("4_slime")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -6)
 element = 2
 
-[node name="Enemy3" parent="Enemies" instance=ExtResource("4_enemy")]
+[node name="Slime3" parent="Enemies" instance=ExtResource("4_slime")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 7)
 element = 3
 
-[node name="Enemy4" parent="Enemies" instance=ExtResource("4_enemy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0, 3)
+[node name="Slime4" parent="Enemies" instance=ExtResource("4_slime")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, 4)
+element = 5
+
+[node name="Beast1" parent="Enemies" instance=ExtResource("15_beast")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0, -4)
+element = 1
+
+[node name="Beast2" parent="Enemies" instance=ExtResource("15_beast")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 0, -7)
+element = 3
+
+[node name="Goblin1" parent="Enemies" instance=ExtResource("16_goblin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 8)
 element = 4
 
-[node name="Enemy5" parent="Enemies" instance=ExtResource("4_enemy")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, 4)
-element = 5
+[node name="Goblin2" parent="Enemies" instance=ExtResource("16_goblin")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, -9)
+element = 2
 
 [node name="Traveller" parent="." instance=ExtResource("5_npc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 2)

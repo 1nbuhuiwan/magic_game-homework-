@@ -321,6 +321,54 @@ def npc() -> None:
     _save(_ink_outline(img), 2, OUT_DIR / "npc.png")
 
 
+def beast() -> None:
+    """魔兽：四足的野兽。画布 40x26，贴图 80x52。
+
+    刻意和史莱姆一样画成中性灰 —— 属性靠 modulate 染色，
+    底色带色的话火和冰染出来都是脏的。
+    """
+    img, d = _art(40, 26)
+    body, dark, light = (214, 218, 226, 255), (150, 156, 168, 255), (244, 247, 252, 255)
+    for x in (6, 13, 26, 33):                     # 四条腿
+        d.rectangle(_box(x, 17, x + 3, 25), fill=dark)
+    d.ellipse(_box(5, 7, 36, 20), fill=body)      # 躯干
+    d.ellipse(_box(15, 12, 36, 20), fill=dark)
+    d.polygon([(34, 9), (39, 4), (37, 13)], fill=body)   # 尾巴
+    d.ellipse(_box(1, 6, 15, 18), fill=body)      # 头
+    d.rectangle(_box(0, 12, 7, 16), fill=dark)    # 吻部
+    d.polygon([(4, 7), (8, 1), (11, 7)], fill=light)     # 角
+    d.point((5, 11), fill=(28, 42, 34, 255))
+    d.point((10, 11), fill=(28, 42, 34, 255))
+    _save(_ink_outline(img), 2, OUT_DIR / "beast.png")
+
+
+def goblin() -> None:
+    """哥布林：小个子人形。画布 20x26，贴图 40x52。"""
+    img, d = _art(20, 26)
+    body, dark, light = (214, 218, 226, 255), (150, 156, 168, 255), (244, 247, 252, 255)
+    d.rectangle(_box(6, 20, 9, 25), fill=dark)    # 腿
+    d.rectangle(_box(11, 20, 14, 25), fill=dark)
+    d.rectangle(_box(5, 12, 15, 21), fill=body)   # 身体
+    d.rectangle(_box(10, 12, 15, 21), fill=dark)
+    d.rectangle(_box(2, 13, 5, 19), fill=body)    # 手臂
+    d.rectangle(_box(15, 13, 18, 19), fill=body)
+    d.ellipse(_box(4, 3, 16, 14), fill=body)      # 头
+    d.polygon([(5, 7), (0, 3), (6, 10)], fill=light)     # 尖耳
+    d.polygon([(15, 7), (20, 3), (14, 10)], fill=light)
+    d.point((8, 8), fill=(28, 42, 34, 255))
+    d.point((12, 8), fill=(28, 42, 34, 255))
+    d.rectangle(_box(17, 9, 19, 21), fill=(138, 96, 58, 255))   # 棍子
+    _save(_ink_outline(img), 2, OUT_DIR / "goblin.png")
+
+
+def rock_small() -> None:
+    """哥布林扔的石头。画布 8x8，贴图 16x16。"""
+    img, d = _art(8, 8)
+    d.polygon([(1, 6), (2, 2), (5, 1), (7, 4), (6, 7)], fill=(124, 130, 142, 255))
+    d.polygon([(2, 3), (5, 2), (6, 5), (3, 6)], fill=(170, 176, 188, 255))
+    _save(img, 2, OUT_DIR / "rock_small.png")
+
+
 def projectile() -> None:
     """法术弹。画布 16x16，贴图 32x32。"""
     img, d = _art(16, 16)
@@ -417,6 +465,9 @@ if __name__ == "__main__":
     stone_tablet()
     enemy()
     npc()
+    beast()
+    goblin()
+    rock_small()
     projectile()
     shadow()
     fog_vignette()

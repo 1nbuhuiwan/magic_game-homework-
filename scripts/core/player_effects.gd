@@ -102,6 +102,9 @@ static func damage_scale() -> float:
 ## 挨打时的伤害倍率。element 传 -1 表示无属性攻击。
 static func damage_taken_scale(element: int = -1) -> float:
 	var scale := 1.0
+	if element >= 0:
+		# 属性相克：敌人的属性克你的主属性时，打你更疼。
+		scale *= Elements.effectiveness(element, Mage.primary_element())
 	if element == Elements.Kind.ICE and severity(Survival.TEMPERATURE, true) > 0.0:
 		scale *= 1.0 - OVERHEAT_ICE_DAMAGE_REDUCTION
 	return scale
@@ -115,6 +118,7 @@ static func is_stunned() -> bool:
 ## 挨某种属性打时的总倍率 = 法师抗性 × 过干易燃。
 static func element_scale(element: int) -> float:
 	var scale := Mage.resistance_for(element)
+	scale *= Elements.effectiveness(element, Mage.primary_element())
 	if element == Elements.Kind.FIRE:
 		scale *= 1.0 + DRY_HEAT_VULNERABILITY * severity(Survival.HUMIDITY, false)
 	return scale

@@ -1,0 +1,44 @@
+extends Area3D
+## 敌人扔出来的东西（石头之类）。
+##
+## 和玩家的弹体是两套：这个只打玩家，命中后按属性推动数值。
+
+@export var speed: float = 9.0
+@export var damage: float = 7.0
+@export var lifetime: float = 2.2
+
+var direction: Vector3 = Vector3.FORWARD
+var element: int = 0
+var impulse: float = 0.0
+
+var _remaining: float = 2.2
+
+
+func launch(new_direction: Vector3, new_damage: float, new_lifetime: float,
+		new_speed: float, new_element: int, new_impulse: float) -> void:
+	direction = new_direction.normalized()
+	damage = new_damage
+	lifetime = new_lifetime
+	_remaining = new_lifetime
+	speed = new_speed
+	element = new_element
+	impulse = new_impulse
+
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+
+func _physics_process(delta: float) -> void:
+	global_position += direction * speed * delta
+	_remaining -= delta
+	if _remaining <= 0.0:
+		queue_free()
+
+
+func _on_body_entered(body: Node3D) -> void:
+	if body.is_in_group("player"):
+		GameState.damage_player(damage * PlayerEffects.damage_taken_scale(element))
+		PlayerEffects.apply_element_hit(element, impulse)
+		EventBus.camera_shake_requested.emit(0.14, 0.14)
+	queue_free()

@@ -64,6 +64,11 @@ func primary_spell() -> SpellData:
 	return primary.spell if primary != null else null
 
 
+## 主魔法师的属性。属性相克要用它判断敌人是不是克你。
+func primary_element() -> int:
+	return primary.spell.element if primary != null and primary.spell != null else Elements.Kind.NONE
+
+
 func blessing_spell() -> SpellData:
 	return blessing.spell if blessing != null else null
 

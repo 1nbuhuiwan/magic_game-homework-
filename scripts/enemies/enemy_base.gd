@@ -1,0 +1,149 @@
+class_name EnemyBase
+extends CharacterBody3D
+## 敌人公共部分：血量、受击、死亡、属性、贴身攻击。
+##
+## 移动方式由子类重写 `_update_movement()`：
+##   slime.gd   一跳一跳
+##   beast.gd   走近后蓄力冲撞
+##   goblin.gd  保持距离扔石头
+##
+## 属性相克在这里落地：挨打时按"攻击方属性 vs 自己属性"算倍率。
+
+@export_group("属性")
+@export var element: Elements.Kind = Elements.Kind.NONE
+## 每次命中推动玩家数值的基准量（推哪条、往哪边，由 element 决定）。
+@export var impulse: float = 4.0
+
+@export_group("移动")
+@export var move_speed: float = 3.2
+@export var gravity: float = 24.0
+
+@export_group("战斗")
+@export var max_health: float = 30.0
+@export var contact_damage: float = 8.0
+@export var attack_interval: float = 1.0
+@export var attack_range: float = 1.15
+@export var knockback_resistance: float = 0.5
+
+@export_group("掉落")
+@export var xp_reward: float = 4.0
+
+@onready var sprite: Sprite3D = $Sprite
+
+var health: float = 0.0
+var player: Node3D = null
+
+var _attack_cooldown: float = 0.0
+var _flash_tween: Tween = null
+
+
+func _ready() -> void:
+	health = max_health
+	sprite.modulate = Elements.tint(element)
+	player = get_tree().get_first_node_in_group("player") as Node3D
+
+
+func _physics_process(delta: float) -> void:
+	_apply_gravity(delta)
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as Node3D
+	_update_movement(delta)
+	move_and_slide()
+	_update_facing()
+	_update_contact_attack(delta)
+
+
+## 子类重写这个。基类默认是直线走过去。
+func _update_movement(_delta: float) -> void:
+	if not is_instance_valid(player):
+		velocity.x = 0.0
+		velocity.z = 0.0
+		return
+	var to_player := player.global_position - global_position
+	to_player.y = 0.0
+	var distance := to_player.length()
+	if distance > attack_range and distance > 0.001:
+		var direction := to_player.normalized()
+		velocity.x = direction.x * move_speed
+		velocity.z = direction.z * move_speed
+	else:
+		velocity.x = 0.0
+		velocity.z = 0.0
+
+
+## 朝玩家的方向，没有玩家就返回零。
+func direction_to_player() -> Vector3:
+	if not is_instance_valid(player):
+		return Vector3.ZERO
+	var to_player := player.global_position - global_position
+	to_player.y = 0.0
+	return to_player.normalized() if to_player.length() > 0.001 else Vector3.ZERO
+
+
+func distance_to_player() -> float:
+	if not is_instance_valid(player):
+		return INF
+	return global_position.distance_to(player.global_position)
+
+
+## 打中玩家。子类可以重写来改伤害或加特效。
+func strike() -> void:
+	GameState.damage_player(contact_damage * PlayerEffects.damage_taken_scale(element))
+	PlayerEffects.apply_element_hit(element, impulse)
+	EventBus.camera_shake_requested.emit(0.12, 0.15)
+
+
+## amount 已经算进过属性相克了，这里只管扣血和表现。
+func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
+		knockback: float = 2.5, hit_color: Variant = null) -> void:
+	if health <= 0.0:
+		return
+	health -= amount
+	var color: Color = hit_color if hit_color != null else Color(1.0, 0.95, 0.85)
+	DamageNumber.spawn(get_tree().current_scene,
+			global_position + Vector3.UP * 1.5, amount, color)
+	_flash()
+
+	var push := Vector3(from_direction.x, 0.0, from_direction.z)
+	if push.length_squared() > 0.0001:
+		velocity += push.normalized() * knockback * (1.0 - clampf(knockback_resistance, 0.0, 1.0))
+
+	if health <= 0.0:
+		_die()
+
+
+func _apply_gravity(delta: float) -> void:
+	if is_on_floor():
+		velocity.y = 0.0
+	else:
+		velocity.y -= gravity * delta
+
+
+func _update_facing() -> void:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length_squared() > 0.04:
+		sprite.flip_h = CameraUtil.faces_left(flat)
+
+
+func _update_contact_attack(delta: float) -> void:
+	if not is_instance_valid(player) or distance_to_player() > attack_range:
+		return
+	_attack_cooldown -= delta
+	if _attack_cooldown > 0.0:
+		return
+	_attack_cooldown = attack_interval
+	strike()
+
+
+func _flash() -> void:
+	if _flash_tween != null and _flash_tween.is_valid():
+		_flash_tween.kill()
+	sprite.modulate = Color(2.2, 0.7, 0.7)
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(sprite, "modulate", Elements.tint(element), 0.14)
+
+
+func _die() -> void:
+	EventBus.enemy_died.emit(self, global_position)
+	GameState.add_xp(xp_reward)
+	queue_free()

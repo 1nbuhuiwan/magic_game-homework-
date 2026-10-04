@@ -1,7 +1,7 @@
 [gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" path="res://scripts/enemies/enemy.gd" id="1_enemy"]
-[ext_resource type="Texture2D" path="res://assets/sprites/enemy.png" id="2_enemy_tex"]
+[ext_resource type="Script" path="res://scripts/enemies/slime.gd" id="1_slime"]
+[ext_resource type="Texture2D" path="res://assets/sprites/enemy.png" id="2_slime_tex"]
 [ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="3_shadow_tex"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
@@ -17,10 +17,10 @@ shading_mode = 0
 cull_mode = 2
 albedo_texture = ExtResource("3_shadow_tex")
 
-[node name="Enemy" type="CharacterBody3D" groups=["enemy"]]
+[node name="Slime" type="CharacterBody3D" groups=["enemy"]]
 collision_layer = 4
 collision_mask = 1
-script = ExtResource("1_enemy")
+script = ExtResource("1_slime")
 
 [node name="Shadow" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
@@ -29,11 +29,12 @@ material_override = SubResource("Mat_shadow")
 
 [node name="Sprite" type="Sprite3D" parent="."]
 texture_filter = 0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
 cast_shadow = 0
-texture = ExtResource("2_enemy_tex")
+texture = ExtResource("2_slime_tex")
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.02
+pixel_size = 0.022
 offset = Vector2(0, 24)
 
 [node name="Collision" type="CollisionShape3D" parent="."]
