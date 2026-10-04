@@ -24,7 +24,7 @@ const DEPTH_STEP := 0.02
 const ATTACK_TIME := 0.30
 
 ## 一张贴图像素对应多少世界单位。全身 142 像素 → 约 1.56 世界单位。
-const PIXEL_SIZE := 0.0181
+const PIXEL_SIZE := 0.0121
 
 ## 关节行号，单位是**分件画布的像素行**（从画布顶往下数）。
 ## 分件画布和菜单立绘用的是同一套坐标：64x88，脚底在第 86 行、角色中心在第 32 列。
@@ -32,17 +32,17 @@ const PIXEL_SIZE := 0.0181
 ##
 ## 贴图尺寸 = 美术像素 × 4（像素版）。换回矢量版时这几个数要跟着改，
 ## 对应关系在 tools/gen_art*.py 里有注释。
-const HIP := 74.0
-const TORSO_BOTTOM := 80.0
-const SHOULDER := 46.0
-const NECK := 40.0
-const HAT_BASE := 22.0
-const FOOT_ROW := 86.0
-const CENTER_COL := 32.0
+const HIP := 111.0
+const TORSO_BOTTOM := 120.0
+const SHOULDER := 69.0
+const NECK := 60.0
+const HAT_BASE := 33.0
+const FOOT_ROW := 129.0
+const CENTER_COL := 48.0
 
 ## 两条腿之间、两条手臂之间的横向间距（像素）。
-const LEG_SPREAD := 8.5
-const ARM_SPREAD := 13.0
+const LEG_SPREAD := 12.0
+const ARM_SPREAD := 19.5
 ## 手臂静止时向外张开的弧度。不加这个，手会被袍子下摆吃掉。
 const ARM_REST_TILT := 0.10
 
@@ -149,19 +149,19 @@ func _place_parts() -> void:
 
 	# offset 的单位是贴图像素，取半个高度就能把底/顶对齐到节点原点。
 	# offset = 关节行 - 半个画布高（画布 88 高，所以是 -44）
-	leg_back.offset = Vector2(0.0, -8.0)
-	leg_front.offset = Vector2(0.0, -8.0)
-	arm_back.offset = Vector2(0.0, -15.0)
-	arm_front.offset = Vector2(0.0, -15.0)
-	torso.offset = Vector2(0.0, 36.0)
-	head.offset = Vector2(0.0, -4.0)
-	hat.offset = Vector2(0.0, -22.0)
-	weapon.offset = Vector2(0.0, 18.0)
+	leg_back.offset = Vector2(0.0, -13.0)
+	leg_front.offset = Vector2(0.0, -13.0)
+	arm_back.offset = Vector2(0.0, -23.0)
+	arm_front.offset = Vector2(0.0, -23.0)
+	torso.offset = Vector2(0.0, 54.0)
+	head.offset = Vector2(0.0, -6.0)
+	hat.offset = Vector2(0.0, -33.0)
+	weapon.offset = Vector2(0.0, 26.0)
 
 	# 镜像不靠负缩放（会翻掉面朝向），改成镜像站位 + 翻转贴图。
 	leg_back.position.x *= dir
 	leg_front.position.x *= dir
-	hand.position = Vector3(0.0, -23.0 * PIXEL_SIZE, 0.0)
+	hand.position = Vector3(0.0, -37.0 * PIXEL_SIZE, 0.0)
 	arm_back.position.x *= dir
 	arm_front.position.x *= dir
 	for part in _parts:

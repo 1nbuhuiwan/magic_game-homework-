@@ -367,7 +367,6 @@ def generate(out_dir: Path) -> None:
     for name, colors in MAGE_COLORS.items():
         _up(portrait(name, colors), 2, ui / f"portrait_{name}.png")
         _up(skill_mage(colors), 2, ui / f"skill_mage_{name}.png")
-        _up(hero(name, colors), 2, ui / f"hero_{name}.png")
         for i, shape in enumerate(MAGE_SKILLS[name]):
             _up(skill_glyph(shape, colors), 2, ui / f"glyph_{name}_{i}.png")
     for kind in ("attack", "defense", "speed"):

@@ -25,6 +25,7 @@ from PIL import Image, ImageDraw
 
 import gen_ui_icons
 import gen_menu_scene
+import gen_mage
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "assets" / "sprites"
@@ -313,14 +314,9 @@ def _staff(palette) -> Image.Image:
 
 
 def mage_parts() -> None:
-    for name, palette in MAGE_PALETTES.items():
-        folder = CHAR_DIR / name
-        for part, fn in (("head", _head), ("torso", _torso), ("arm", _arm),
-                         ("leg", _leg), ("hat", _hat), ("staff", _staff)):
-            # 画布就是成品尺寸（64x88），不再放大：像素格大小由引擎的
-            # PIXEL_SIZE 决定，和场景里其他东西对齐。
-            _save(fn(palette), 1, folder / f"{part}.png")
-        print(f"wrote char/{name}/")
+    # 立绘和分件都由 gen_mage 生成，保证两边一模一样
+    gen_mage.generate(CHAR_DIR, OUT_DIR / "ui")
+
 
 
 # ── 场景（画布 = 贴图尺寸 / 2）─────────────────────────────────────────
