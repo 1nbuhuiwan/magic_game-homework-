@@ -1,0 +1,13 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <rect width="128" height="128" rx="26" fill="#16152a"/>
+  <circle cx="64" cy="68" r="36" fill="#5b3ba8"/>
+  <circle cx="64" cy="68" r="36" fill="url(#orb)"/>
+  <circle cx="64" cy="68" r="13" fill="#ffefb8"/>
+  <path d="M64 14 l5 13 13 5 -13 5 -5 13 -5 -13 -13 -5 13 -5z" fill="#ffe9a8"/>
+  <defs>
+    <radialGradient id="orb" cx="0.34" cy="0.28" r="0.85">
+      <stop offset="0" stop-color="#c9a8ff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#33206b" stop-opacity="0.95"/>
+    </radialGradient>
+  </defs>
+</svg>

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_data.gd" id="1_spell"]
+[ext_resource type="PackedScene" path="res://scenes/spells/magic_bolt.tscn" id="2_projectile"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "秘法飞弹"
+description = "最基础的法术。冷却一到就自动射向最近的敌人。"
+mana_cost = 4.0
+cooldown = 0.7
+damage = 12.0
+projectile_scene = ExtResource("2_projectile")
+projectile_speed = 20.0
+projectile_lifetime = 1.6
+projectile_count = 1
+spread_degrees = 10.0

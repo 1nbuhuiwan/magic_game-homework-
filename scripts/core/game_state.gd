@@ -1,0 +1,125 @@
+extends Node
+## 一局游戏内的运行时数据：等级、血量、法力、剧情开关。
+##
+## 这里只管内存里的状态，落盘交给 SaveSystem。
+## 真要做多角色时，把这份数据按角色拆成 Resource 就行。
+
+const XP_BASE := 10.0
+const XP_GROWTH := 1.35
+
+var level: int = 1
+var xp: float = 0.0
+var xp_to_next: float = XP_BASE
+
+var max_health: float = 100.0
+var health: float = 100.0
+var max_mana: float = 50.0
+var mana: float = 50.0
+var mana_regen: float = 6.0
+
+## 剧情开关。任务进度、对话分支、开过的门都记在这里，键名自己定。
+var story_flags: Dictionary = {}
+
+
+func _process(delta: float) -> void:
+	_restore_mana(delta)
+
+
+func reset() -> void:
+	level = 1
+	xp = 0.0
+	xp_to_next = XP_BASE
+	health = max_health
+	mana = max_mana
+	story_flags.clear()
+	_emit_all()
+
+
+func add_xp(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	xp += amount
+	while xp >= xp_to_next:
+		xp -= xp_to_next
+		level += 1
+		xp_to_next = XP_BASE * pow(XP_GROWTH, level - 1)
+		EventBus.player_leveled_up.emit(level)
+	EventBus.player_xp_changed.emit(xp, xp_to_next)
+
+
+func spend_mana(amount: float) -> bool:
+	if amount <= 0.0:
+		return true
+	if mana < amount:
+		return false
+	mana -= amount
+	EventBus.player_mana_changed.emit(mana, max_mana)
+	return true
+
+
+func damage_player(amount: float) -> void:
+	if amount <= 0.0 or health <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	EventBus.player_health_changed.emit(health, max_health)
+	EventBus.player_damaged.emit(amount)
+	if health <= 0.0:
+		_on_player_down()
+
+
+func heal_player(amount: float) -> void:
+	if amount <= 0.0:
+		return
+	health = minf(max_health, health + amount)
+	EventBus.player_health_changed.emit(health, max_health)
+
+
+func set_flag(key: String, value: Variant = true) -> void:
+	story_flags[key] = value
+
+
+func get_flag(key: String, default: Variant = false) -> Variant:
+	return story_flags.get(key, default)
+
+
+func has_flag(key: String) -> bool:
+	return bool(story_flags.get(key, false))
+
+
+func _restore_mana(delta: float) -> void:
+	if mana >= max_mana:
+		return
+	mana = minf(max_mana, mana + mana_regen * delta)
+	EventBus.player_mana_changed.emit(mana, max_mana)
+
+
+func _on_player_down() -> void:
+	# 骨架阶段先只报一句。正式版在这里接死亡结算 / 复活点。
+	push_warning("玩家生命归零：这里接失败结算流程。")
+
+
+func to_dict() -> Dictionary:
+	return {
+		"level": level,
+		"xp": xp,
+		"xp_to_next": xp_to_next,
+		"health": health,
+		"mana": mana,
+		"story_flags": story_flags.duplicate(true),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	level = int(data.get("level", 1))
+	xp = float(data.get("xp", 0.0))
+	xp_to_next = float(data.get("xp_to_next", XP_BASE))
+	health = float(data.get("health", max_health))
+	mana = float(data.get("mana", max_mana))
+	story_flags = (data.get("story_flags", {}) as Dictionary).duplicate(true)
+	_emit_all()
+
+
+func _emit_all() -> void:
+	EventBus.player_health_changed.emit(health, max_health)
+	EventBus.player_mana_changed.emit(mana, max_mana)
+	EventBus.player_xp_changed.emit(xp, xp_to_next)

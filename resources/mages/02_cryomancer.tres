@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/ice_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "冰系法师"
+description = "耐寒怕火，而且每次施法都在抽干自己的湿度。走久了会变脆。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(0.8, 0.9, 1.2, 1)
+element_resistance = {
+1: 1.35,
+3: 0.6
+}
+tolerance_bonus = {
+"humidity": 6.0,
+"temperature": -4.0
+}

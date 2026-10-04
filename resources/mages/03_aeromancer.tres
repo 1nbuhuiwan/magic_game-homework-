@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/gale_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "风系法师"
+description = "出手快、耗蓝低，但每放一次都会给自己降温。耐风怕冰，心也不够定。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(0.86, 1.05, 1.05, 1)
+element_resistance = {
+2: 0.6,
+3: 1.3
+}
+tolerance_bonus = {
+"temperature": 5.0,
+"sanity": -5.0
+}

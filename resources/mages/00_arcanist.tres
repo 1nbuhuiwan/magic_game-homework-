@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/magic_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "秘法师"
+description = "基准角色。秘法不推动任何数值，所以三条数值只受敌人影响。拿来当对照组。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(1, 1, 1, 1)
+element_resistance = {}
+tolerance_bonus = {}

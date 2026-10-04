@@ -1,0 +1,160 @@
+extends CanvasLayer
+## 抬头显示：血条、蓝条、经验条、等级、交互提示、升级飘字。
+##
+## 只监听 EventBus，不直接引用玩家。所以以后换角色、加第二个玩家都不用改这里。
+
+@onready var health_bar: ProgressBar = $Root/Stats/Margin/Lines/HealthBar
+@onready var mana_bar: ProgressBar = $Root/Stats/Margin/Lines/ManaBar
+@onready var level_label: Label = $Root/Stats/Margin/Lines/LevelLabel
+@onready var mage_label: Label = $Root/Stats/Margin/Lines/MageLabel
+@onready var state_label: Label = $Root/Stats/Margin/Lines/StateLabel
+@onready var affinity_label: Label = $Root/Stats/Margin/Lines/AffinityLabel
+@onready var fog: TextureRect = $Root/Fog
+@onready var haze: TextureRect = $Root/Haze
+@onready var xp_bar: ProgressBar = $Root/XpBar
+@onready var prompt_label: Label = $Root/PromptLabel
+@onready var toast_label: Label = $Root/ToastLabel
+@onready var screen_tint: ColorRect = $Root/ScreenTint
+
+## 全屏色偏的强度上限。三条数值里最严重的那个决定染色。
+const SCREEN_TINT_STRENGTH := 0.15
+
+var _toast_tween: Tween = null
+var _clock: float = 0.0
+
+
+func _ready() -> void:
+	EventBus.player_health_changed.connect(_on_health_changed)
+	EventBus.player_mana_changed.connect(_on_mana_changed)
+	EventBus.player_xp_changed.connect(_on_xp_changed)
+	EventBus.player_leveled_up.connect(_on_leveled_up)
+	EventBus.interact_target_changed.connect(_on_interact_target_changed)
+	Mage.loadout_changed.connect(_on_loadout_changed)
+
+	prompt_label.text = ""
+	toast_label.text = ""
+	_sync_from_state()
+	_on_loadout_changed(Mage.primary, Mage.blessing)
+
+
+func _process(_delta: float) -> void:
+	_clock += _delta
+	_update_screen_tint()
+	_update_status_banner()
+	_update_weather()
+	_update_affinity()
+
+
+## 湿度用"看得见的东西"来表达，而不是只在条上跳数字：
+## 过湿 → 屏幕边缘压上水汽；过干 → 画面浮起热浪。
+## 水汽会真的挡住屏幕边缘来的敌人，所以这是实打实的视野惩罚。
+func _update_weather() -> void:
+	var wet := PlayerEffects.severity(Survival.HUMIDITY, true)
+	var dry := PlayerEffects.severity(Survival.HUMIDITY, false)
+	fog.modulate = Color(0.86, 0.93, 1.0, 0.92 * wet)
+	# 轻微脉动，看起来才像在流动而不是贴了张图
+	var pulse := 0.72 + 0.28 * sin(_clock * 2.2)
+	haze.modulate = Color(1.0, 0.93, 0.82, 0.42 * dry * pulse)
+
+
+## 冰系亲和：又湿又冷时结冰效率高，冰属性攻速提升。
+func _update_affinity() -> void:
+	var affinity := PlayerEffects.ice_affinity()
+	if affinity <= 0.01:
+		affinity_label.text = ""
+		return
+	affinity_label.text = "冰系亲和 +%d%%" % roundi(
+			affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0)
+
+
+## 精神状态是限时的，所以要显示"是什么 + 还剩几秒"。
+## 后遗症用灰色，正在爆发用暖色，一眼能分出自己是在爽还是在挨罚。
+func _update_status_banner() -> void:
+	var report := Statuses.active_report()
+	if report.is_empty():
+		state_label.text = ""
+		return
+	var parts: PackedStringArray = []
+	var active := false
+	for entry in report:
+		parts.append("%s %.1fs" % [entry["name"], entry["remaining"]])
+		if not entry["aftermath"]:
+			active = true
+	state_label.text = "  ".join(parts)
+	state_label.add_theme_color_override("font_color",
+			Color(1.0, 0.82, 0.45) if active else Color(0.68, 0.68, 0.74))
+
+
+## 三条数值里最严重的那条决定屏幕染色。
+## 玩家应该是先"感觉不对"，再低头看是哪一条出事。
+func _update_screen_tint() -> void:
+	var worst := 0.0
+	var color := Color.WHITE
+	for stat: SurvivalStat in Survival.stats.values():
+		var over := stat.over_severity()
+		if over > worst:
+			worst = over
+			color = stat.color_high
+		var under := stat.under_severity()
+		if under > worst:
+			worst = under
+			color = stat.color_low
+	screen_tint.color = Color(color.r, color.g, color.b, SCREEN_TINT_STRENGTH * worst)
+
+
+func _on_loadout_changed(primary: MageData, blessing: MageData) -> void:
+	if primary == null:
+		mage_label.text = ""
+		return
+	var line := "法师：%s" % primary.display_name
+	if blessing != null:
+		line += "　＋ 祝福 %s（%.1f 倍）" % [
+			blessing.display_name, Mage.BLESSING_POWER_SCALE]
+	mage_label.text = "%s\n%s" % [line, primary.summary()]
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	health_bar.max_value = maximum
+	health_bar.value = current
+
+
+func _on_mana_changed(current: float, maximum: float) -> void:
+	mana_bar.max_value = maximum
+	mana_bar.value = current
+
+
+func _on_xp_changed(current: float, maximum: float) -> void:
+	xp_bar.max_value = maximum
+	xp_bar.value = current
+
+
+func _on_leveled_up(level: int) -> void:
+	level_label.text = "Lv.%d" % level
+	_show_toast("升级！ Lv.%d" % level)
+
+
+func _on_interact_target_changed(target: Node3D) -> void:
+	if target == null or not is_instance_valid(target):
+		prompt_label.text = ""
+		return
+	var label := "交互"
+	if target.has_method("get_prompt"):
+		label = str(target.get_prompt())
+	prompt_label.text = "[E] %s" % label
+
+
+func _show_toast(message: String) -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	toast_label.text = message
+	toast_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(0.9)
+	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.6)
+
+
+func _sync_from_state() -> void:
+	_on_health_changed(GameState.health, GameState.max_health)
+	_on_mana_changed(GameState.mana, GameState.max_mana)
+	_on_xp_changed(GameState.xp, GameState.xp_to_next)
+	level_label.text = "Lv.%d" % GameState.level

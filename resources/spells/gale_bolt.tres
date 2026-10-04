@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_data.gd" id="1_spell"]
+[ext_resource type="PackedScene" path="res://scenes/spells/magic_bolt.tscn" id="2_projectile"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "疾风弹"
+description = "伤害低、出手快，而且会给自己降温。过热时的救急手段。"
+element = 2
+self_push = {"temperature": -1.6}
+mana_cost = 3.0
+cooldown = 0.5
+damage = 9.0
+projectile_scene = ExtResource("2_projectile")
+projectile_speed = 24.0
+projectile_lifetime = 1.6
+projectile_count = 1
+spread_degrees = 10.0

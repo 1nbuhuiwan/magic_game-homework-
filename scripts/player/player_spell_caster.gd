@@ -1,0 +1,128 @@
+extends Node3D
+## 自动施法。一个节点负责一个法术槽。
+##
+## 玩家身上挂两个：一个主魔法师槽，一个祝福魔法师槽。
+## 祝福槽的伤害和自我推动都打 0.8 折，但出手频率不变 ——
+## 它是补充输出，不是白送的第二份主输出。
+##
+## 冷却一到就放法术：默认打最近的敌人，没有敌人时朝屏幕上方丢。
+
+enum AimMode {
+	NEAREST_ENEMY,   ## 自动锁定最近的敌人
+	MOVE_DIRECTION,  ## 朝当前朝向丢
+}
+
+enum Role {
+	PRIMARY,   ## 主魔法师的法术，满威力
+	BLESSING,  ## 祝福魔法师的法术，威力打折
+}
+
+@export var role: Role = Role.PRIMARY
+@export var aim_mode: AimMode = AimMode.NEAREST_ENEMY
+@export var acquire_range: float = 14.0
+@export var muzzle_height: float = 0.9
+
+var _cooldown: float = 0.0
+var _facing: Vector3 = Vector3.FORWARD
+
+
+func _process(delta: float) -> void:
+	_cooldown = maxf(0.0, _cooldown - delta)
+	_update_facing()
+	if _cooldown > 0.0 or PlayerEffects.is_stunned():
+		return
+
+	var spell := current_spell()
+	if spell == null:
+		return
+	if not GameState.spend_mana(spell.mana_cost):
+		return
+
+	var power := power_scale()
+	# 冷却 = 法术本身的冷却 × 过热惩罚 ÷ 攻速（失温拖慢、狂热加快）。
+	_cooldown = spell.cooldown * PlayerEffects.cast_cooldown_scale() \
+			/ PlayerEffects.attack_speed_scale(spell.element)
+
+	# 自己的法术推动自己的数值，祝福也照推但同样打 0.8 折。
+	for stat_id in spell.self_push:
+		Survival.push(str(stat_id), float(spell.self_push[stat_id]) * power)
+
+	_cast(spell, power)
+
+
+func current_spell() -> SpellData:
+	return Mage.blessing_spell() if role == Role.BLESSING else Mage.primary_spell()
+
+
+func power_scale() -> float:
+	return Mage.BLESSING_POWER_SCALE if role == Role.BLESSING else 1.0
+
+
+func _update_facing() -> void:
+	var owner_body := get_parent() as CharacterBody3D
+	if owner_body == null:
+		return
+	var flat := Vector3(owner_body.velocity.x, 0.0, owner_body.velocity.z)
+	if flat.length_squared() > 0.04:
+		_facing = flat.normalized()
+
+
+func _aim_direction() -> Vector3:
+	if aim_mode == AimMode.NEAREST_ENEMY:
+		var target := _nearest_enemy()
+		if target != null:
+			var to_target := target.global_position - global_position
+			to_target.y = 0.0
+			if to_target.length_squared() > 0.001:
+				return to_target.normalized()
+	return _facing
+
+
+func _nearest_enemy() -> Node3D:
+	var best: Node3D = null
+	var best_distance := acquire_range
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null:
+			continue
+		var distance := global_position.distance_to(enemy.global_position)
+		if distance < best_distance:
+			best_distance = distance
+			best = enemy
+	return best
+
+
+func _cast(spell: SpellData, power: float) -> void:
+	if spell.projectile_scene == null:
+		push_warning("法术 '%s' 没有配置弹体场景。" % spell.display_name)
+		return
+
+	var direction := _aim_direction()
+	var origin := global_position + Vector3.UP * muzzle_height
+	var count := maxi(1, spell.projectile_count)
+	# 过湿会打滑，散射变大。
+	var spread := deg_to_rad(spell.spread_degrees) * PlayerEffects.spread_scale()
+
+	for i in count:
+		var angle := 0.0
+		if count > 1:
+			angle = lerpf(-spread * 0.5, spread * 0.5, float(i) / float(count - 1))
+		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, power)
+
+
+func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
+		power: float) -> void:
+	var projectile := spell.projectile_scene.instantiate()
+	var parent := get_tree().get_first_node_in_group("projectile_container")
+	if parent == null:
+		parent = get_tree().current_scene
+	if parent == null:
+		return
+	parent.add_child(projectile)
+	if projectile is Node3D:
+		(projectile as Node3D).global_position = origin
+	if projectile.has_method("set_element"):
+		projectile.set_element(spell.element)
+	if projectile.has_method("launch"):
+		projectile.launch(direction, spell.damage * power * PlayerEffects.damage_scale(),
+				spell.projectile_lifetime, spell.projectile_speed)

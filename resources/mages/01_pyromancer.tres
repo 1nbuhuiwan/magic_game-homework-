@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/ember_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "火系法师"
+description = "输出最高，但每放一次都在给自己升温。耐热怕冷，而且常年偏干。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(1.15, 0.84, 0.74, 1)
+element_resistance = {
+1: 0.6,
+2: 1.35
+}
+tolerance_bonus = {
+"temperature": 6.0,
+"humidity": -5.0
+}

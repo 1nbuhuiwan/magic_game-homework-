@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_data.gd" id="1_spell"]
+[ext_resource type="PackedScene" path="res://scenes/spells/magic_bolt.tscn" id="2_projectile"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "燃火弹"
+description = "伤害高，但每放一次都会让自己升温。连续输出迟早会过热。"
+element = 1
+self_push = {"temperature": 1.6}
+mana_cost = 4.0
+cooldown = 0.7
+damage = 14.0
+projectile_scene = ExtResource("2_projectile")
+projectile_speed = 20.0
+projectile_lifetime = 1.6
+projectile_count = 1
+spread_degrees = 10.0
