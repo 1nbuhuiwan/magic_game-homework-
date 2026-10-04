@@ -34,16 +34,19 @@ material_override = SubResource("Mat_shadow")
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("3_rig")
 
-[node name="FootBack" type="Sprite3D" parent="Rig"]
-alpha_cut = 1
+[node name="LegBack" type="Sprite3D" parent="Rig"]
 double_sided = true
 
-[node name="FootFront" type="Sprite3D" parent="Rig"]
-alpha_cut = 1
+[node name="LegFront" type="Sprite3D" parent="Rig"]
 double_sided = true
 
-[node name="Body" type="Sprite3D" parent="Rig"]
-alpha_cut = 1
+[node name="Torso" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Head" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Hat" type="Sprite3D" parent="Rig"]
 double_sided = true
 
 [node name="Collision" type="CollisionShape3D" parent="."]

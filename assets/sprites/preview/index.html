@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>法师角色 · 美术资产预览</title>
+<style>
+  :root{
+    --bg:#15121D;
+    --panel:#1F1B2B;
+    --line:#2E2840;
+    --txt:#E8E4F2;
+    --muted:#A399BC;
+    --outline:#1E1826;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);
+    color:var(--txt);
+    font-family:"PingFang SC","Microsoft YaHeui",system-ui,sans-serif;
+    line-height:1.6;
+    padding:48px 24px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:28px;letter-spacing:1px;margin-bottom:6px}
+  .sub{color:var(--muted);font-size:14px;margin-bottom:40px}
+
+  /* 棋盘格显示透明底 */
+  .px{
+    image-rendering:pixelated;
+    image-rendering:crisp-edges;
+    display:block;
+  }
+  .checker{
+    background-image:
+      linear-gradient(45deg,#2A2536 25%,transparent 25%),
+      linear-gradient(-45deg,#2A2536 25%,transparent 25%),
+      linear-gradient(45deg,transparent 75%,#2A2536 75%),
+      linear-gradient(-45deg,transparent 75%,#2A2536 75%);
+    background-size:16px 16px;
+    background-position:0 0,0 8px,8px -8px,-8px 0;
+    background-color:#221D30;
+    border:1px solid var(--line);
+  }
+
+  section{margin-bottom:56px}
+  h2{font-size:18px;margin-bottom:18px;padding-left:12px;border-left:3px solid #7C6FC0}
+
+  .mages{display:flex;flex-wrap:wrap;gap:24px}
+  .mage{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:20px 20px 16px;
+    text-align:center;
+  }
+  .mage .px{width:192px;height:192px;margin:0 auto 10px;border-radius:4px}
+  .mage .name{font-weight:600}
+  .mage .en{color:var(--muted);font-size:12px}
+
+  table{width:100%;border-collapse:collapse;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  th,td{padding:12px 14px;text-align:center;font-size:13px;border-bottom:1px solid var(--line)}
+  th{background:#252033;color:var(--muted);font-weight:500}
+  tr:last-child td{border-bottom:none}
+  td.label{color:var(--muted);text-align:left;font-weight:600}
+  .part-cell .px{width:64px;height:64px;margin:0 auto;border-radius:3px}
+  .swatch{
+    display:inline-block;width:18px;height:18px;border-radius:4px;
+    border:1px solid rgba(0,0,0,.4);vertical-align:middle;margin-right:6px;
+  }
+  code{background:#252033;padding:2px 7px;border-radius:5px;font-size:12px;color:#C9BEF0}
+
+  ul.check{list-style:none;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:18px 22px}
+  ul.check li{padding:7px 0;font-size:14px;border-bottom:1px dashed var(--line)}
+  ul.check li:last-child{border-bottom:none}
+  ul.check li::before{content:"✓";color:#7EE0A8;font-weight:700;margin-right:10px}
+
+  footer{color:var(--muted);font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>精灵魔法使 · 全套美术资产</h1>
+  <p class="sub">年轻女性精灵（长尖耳 · 翠绿瞳 · 长发双马尾） · 遵循《美术标准 v1》 · 64×64 透明像素画 · 4 部件 × 4 属性 = 16 张 PNG</p>
+
+  <section>
+    <h2>拼装效果</h2>
+    <div class="mages" id="mages"></div>
+  </section>
+
+  <section>
+    <h2>部件分解（透明底）</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left">属性</th>
+          <th>帽子 hat.png</th>
+          <th>头 head.png</th>
+          <th>躯干 torso.png</th>
+          <th>腿脚 legs.png</th>
+        </tr>
+      </thead>
+      <tbody id="partsBody"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>属性色板</h2>
+    <table>
+      <thead>
+        <tr>
+          <th style="text-align:left">属性</th>
+          <th>长袍</th>
+          <th>装饰 / 滚边</th>
+          <th>头发</th>
+          <th>靴</th>
+        </tr>
+      </thead>
+      <tbody id="palBody"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>规格验收</h2>
+    <ul class="check">
+      <li>全部 16 张画布均为 64 × 64 像素</li>
+      <li>背景完全透明，无白底、无格子底</li>
+      <li>硬边像素画，无抗锯齿、无渐变、无半透明边缘</li>
+      <li>外轮廓统一 1 像素深色描边 <code>#1E1826</code></li>
+      <li>单张色板均不超过 24 色</li>
+      <li>光照统一左上方，材质分 3～4 档明暗</li>
+      <li>帽檐底部对齐 y=22，脖子底部 y=34，袍摆 y=54，脚底 y=64</li>
+      <li>精灵特征：细长上翘尖耳、翠绿精灵瞳、长发双马尾、收腰短袍与短靴</li>
+      <li>四属性形状完全一致，仅替换长袍 / 装饰 / 头发 / 靴四组颜色</li>
+      <li>四部件按枢轴叠放可拼成完整精灵，接缝处无断开</li>
+    </ul>
+  </section>
+
+  <footer>文件路径：assets/sprites/parts/&lt;属性&gt;/hat.png · head.png · torso.png · legs.png</footer>
+</div>
+
+<script>
+  const ELEMENTS = [
+    {key:"fire",   cn:"火",   robe:"#C8543C", trim:"#FCBE6C", beard:"#D88240", shoe:"#683E2C"},
+    {key:"ice",    cn:"冰",   robe:"#6EA0D8", trim:"#D0EEFF", beard:"#E6F0FA", shoe:"#3E5072"},
+    {key:"wind",   cn:"风",   robe:"#60BAA8", trim:"#C6F8EA", beard:"#AA9E62", shoe:"#3A5C58"},
+    {key:"arcane", cn:"秘法", robe:"#5E54B6", trim:"#AA9AF2", beard:"#C6C0D4", shoe:"#3E325C"},
+  ];
+  const PARTS = ["hat","head","torso","legs"];
+
+  // 拼装大图
+  document.getElementById("mages").innerHTML = ELEMENTS.map(e => `
+    <div class="mage">
+      <div class="checker"><img class="px" src="${e.key}_assembled.png" alt="${e.cn}"></div>
+      <div class="name">${e.cn}</div>
+      <div class="en">${e.key}</div>
+    </div>`).join("");
+
+  // 部件分解
+  document.getElementById("partsBody").innerHTML = ELEMENTS.map(e => `
+    <tr>
+      <td class="label">${e.cn} <code>${e.key}</code></td>
+      ${PARTS.map(p => `
+        <td class="part-cell">
+          <div class="checker"><img class="px" src="../parts/${e.key}/${p}.png" alt="${p}"></div>
+        </td>`).join("")}
+    </tr>`).join("");
+
+  // 色板
+  const sw = c => `<span class="swatch" style="background:${c}"></span><code>${c.toUpperCase()}</code>`;
+  document.getElementById("palBody").innerHTML = ELEMENTS.map(e => `
+    <tr>
+      <td class="label">${e.cn}</td>
+      <td>${sw(e.robe)}</td>
+      <td>${sw(e.trim)}</td>
+      <td>${sw(e.beard)}</td>
+      <td>${sw(e.shoe)}</td>
+    </tr>`).join("");
+</script>
+</body>
+</html>
