@@ -60,14 +60,14 @@ MOSS = (86, 140, 68, 255)
 
 
 MAGE_PALETTES = {
-    "arcane": {"robe": (92, 82, 178), "dark": (60, 52, 126), "trim": (168, 152, 240),
-               "hat": (80, 68, 158), "boot": (58, 46, 88)},
     "fire": {"robe": (196, 82, 58), "dark": (146, 52, 40), "trim": (250, 186, 104),
-             "hat": (170, 64, 48), "boot": (100, 54, 40)},
+             "hat": (170, 64, 48), "boot": (100, 54, 40), "beard": (214, 128, 62)},
     "ice": {"robe": (108, 158, 214), "dark": (68, 110, 168), "trim": (204, 236, 255),
-            "hat": (92, 140, 198), "boot": (58, 76, 110)},
+            "hat": (92, 140, 198), "boot": (58, 76, 110), "beard": (228, 238, 248)},
     "wind": {"robe": (96, 184, 168), "dark": (56, 132, 124), "trim": (196, 246, 232),
-             "hat": (78, 162, 150), "boot": (56, 88, 84)},
+             "hat": (78, 162, 150), "boot": (56, 88, 84), "beard": (168, 156, 96)},
+    "arcane": {"robe": (92, 82, 178), "dark": (60, 52, 126), "trim": (168, 152, 240),
+               "hat": (80, 68, 158), "boot": (58, 46, 88), "beard": (196, 190, 210)},
 }
 
 
@@ -121,87 +121,193 @@ def _box(x0, y0, x1, y1):
 #   HIP 32 / TORSO_BOTTOM 28 / SHOULDER 60 / NECK 76 / HAT_BASE 104
 
 
+## 分件全部用 64x88 的画布，和菜单立绘**同一套坐标**。
+## 这样只要把各自的关节行对上，拼起来就和立绘一模一样，
+## 不用为每个部件重新算一遍坐标（算错一个点整条胳膊就歪了）。
+PART_W, PART_H = 64, 88
+## 各部件在立绘坐标里的关节行（脚底 = 86）。
+PIVOT_HAT, PIVOT_HEAD, PIVOT_TORSO = 22, 40, 80
+PIVOT_ARM, PIVOT_LEG, PIVOT_STAFF = 46, 74, 82
+
+
+def _tones(base):
+    """五档色阶，和菜单立绘一致。"""
+    return (tuple(max(0, int(c * 0.52)) for c in base),
+            tuple(max(0, int(c * 0.74)) for c in base),
+            tuple(base),
+            tuple(min(255, int(c * 1.22)) for c in base),
+            tuple(min(255, int(c * 1.42)) for c in base))
+
+
+def _outline():
+    return (26, 21, 32, 255)
+
+
 def _head(palette) -> Image.Image:
-    """头。画布 10x9，枢轴在底边中心。"""
-    img, d = _art(10, 9)
-    skin = _opaque(palette["skin"] if "skin" in palette else SKIN[:3])
-    d.rectangle(_box(3, 0, 7, 2), fill=HAIR)
-    d.rectangle(_box(2, 1, 8, 3), fill=HAIR)
-    d.rectangle(_box(1, 2, 9, 6), fill=skin)
-    d.point((4, 4), fill=EYE)
-    d.point((6, 4), fill=EYE)
-    d.point((4, 3), fill=WHITE)   # 眼睛高光
-    d.point((6, 3), fill=WHITE)
-    d.rectangle(_box(2, 2, 3, 4), fill=HAIR)
-    d.rectangle(_box(7, 2, 8, 4), fill=HAIR)
-    d.rectangle(_box(2, 6, 8, 8), fill=skin)
-    d.rectangle(_box(6, 6, 8, 8), fill=SKIN_D)
-    d.rectangle(_box(4, 7, 6, 9), fill=SKIN_D)
-    return _ink_outline(img)
+    """头和胡子。画布 64x88，关节（脖子）在 y=40。"""
+    img, d = _art(PART_W, PART_H)
+    B = _tones(palette["beard"])
+    S = _tones((240, 202, 158))
+    O = _outline()
 
+    def p(pts, c):
+        d.polygon(pts, fill=c)
 
-def _torso(palette) -> Image.Image:
-    """长袍。画布 12x13，枢轴在底边中心。"""
-    img, d = _art(12, 13)
-    robe = _opaque(palette["robe"])
-    dark = _opaque(palette["dark"])
-    trim = _opaque(palette["trim"])
-    d.rectangle(_box(3, 0, 9, 1), fill=robe)
-    d.rectangle(_box(2, 1, 10, 3), fill=robe)
-    d.rectangle(_box(1, 3, 11, 7), fill=robe)
-    d.rectangle(_box(1, 7, 11, 12), fill=robe)
-    d.rectangle(_box(6, 1, 10, 12), fill=dark)   # 右侧暗面
-    d.rectangle(_box(4, 0, 8, 1), fill=trim)     # 领口
-    d.rectangle(_box(2, 5, 10, 6), fill=trim)    # 腰带
-    d.rectangle(_box(1, 11, 11, 12), fill=trim)  # 下摆
-    return _ink_outline(img)
-
-
-def _arm(palette) -> Image.Image:
-    """袖子加手。画布 4x8，枢轴在顶边中心。"""
-    img, d = _art(4, 8)
-    trim = _opaque(palette["trim"])
-    # 袖子用暗色：和袍子同色的话，胳膊会糊进躯干里看不出是四肢。
-    d.rectangle(_box(1, 0, 3, 4), fill=_opaque(palette["dark"]))
-    d.rectangle(_box(1, 4, 3, 5), fill=trim)
-    d.rectangle(_box(1, 5, 4, 8), fill=SKIN)
-    d.rectangle(_box(3, 6, 4, 8), fill=SKIN_D)
-    return _ink_outline(img)
-
-
-def _leg(palette) -> Image.Image:
-    """腿加靴子。画布 4x8，枢轴在顶边中心。"""
-    img, d = _art(4, 8)
-    boot = _opaque(palette["boot"])
-    d.rectangle(_box(1, 0, 3, 5), fill=_opaque(tuple(min(255, c + 26) for c in palette["boot"])))
-    d.rectangle(_box(0, 5, 4, 8), fill=boot)
-    d.rectangle(_box(2, 5, 4, 8), fill=_opaque(tuple(int(c * 0.78) for c in palette["boot"])))
-    return _ink_outline(img)
+    d.polygon([(18, 32), (46, 32), (48, 42), (42, 50), (32, 53), (22, 50), (16, 42)], fill=O)
+    p([(19, 33), (45, 33), (46, 42), (41, 48), (32, 51), (23, 48), (18, 42)], B[2])
+    p([(19, 33), (30, 33), (28, 48), (23, 48), (18, 42)], B[3])
+    p([(36, 37), (46, 37), (42, 48), (36, 50)], B[1])
+    p([(38, 40), (46, 40), (42, 49), (38, 50)], B[0])
+    for bx in (24, 30, 36, 42):
+        d.line((bx, 40, bx - 1, 47), fill=B[1])
+    d.polygon([(20, 20), (44, 20), (46, 34), (42, 40), (22, 40), (18, 34)], fill=O)
+    p([(21, 21), (43, 21), (44, 33), (41, 38), (23, 38), (20, 33)], S[2])
+    p([(33, 21), (43, 21), (44, 33), (41, 38), (33, 38)], S[1])
+    p([(21, 21), (29, 21), (27, 38), (23, 38), (20, 33)], S[3])
+    d.rectangle((24, 27, 30, 28), fill=O)
+    d.rectangle((34, 27, 40, 28), fill=O)
+    d.rectangle((24, 30, 30, 33), fill=(250, 250, 252, 255))
+    d.rectangle((34, 30, 40, 33), fill=(250, 250, 252, 255))
+    d.rectangle((26, 30, 28, 33), fill=(44, 34, 52, 255))
+    d.rectangle((36, 30, 38, 33), fill=(44, 34, 52, 255))
+    d.rectangle((31, 30, 33, 34), fill=S[1])
+    return img
 
 
 def _hat(palette) -> Image.Image:
-    """尖顶帽。画布 12x9，枢轴在底边中心。"""
-    img, d = _art(12, 9)
-    hat = _opaque(palette["hat"])
-    dark = _opaque(palette["dark"])
-    trim = _opaque(palette["trim"])
-    d.rectangle(_box(0, 6, 12, 8), fill=dark)     # 帽檐
-    d.rectangle(_box(1, 5, 11, 7), fill=hat)
-    d.polygon([(4, 5), (8, 5), (7, 1), (6, 0), (5, 2)], fill=hat)
-    d.polygon([(6, 5), (8, 5), (7, 1), (6, 0)], fill=dark)
-    d.rectangle(_box(4, 4, 8, 5), fill=trim)      # 帽带
-    d.point((5, 2), fill=trim)                    # 星
-    return _ink_outline(img)
+    """尖帽。画布 64x88，关节（帽檐底）在 y=22。"""
+    img, d = _art(PART_W, PART_H)
+    H = _tones(tuple(int(c * 0.88) for c in palette["hat"]))
+    T = _tones(palette["trim"])
+    O = _outline()
+
+    def p(pts, c):
+        d.polygon(pts, fill=c)
+
+    p([(32, 0), (26, 8), (24, 16), (44, 16), (40, 8), (34, 2)], O)
+    p([(32, 1), (27, 8), (25, 15), (43, 15), (39, 8), (33, 3)], H[2])
+    p([(33, 2), (39, 8), (43, 15), (33, 15)], H[1])
+    p([(38, 4), (43, 15), (36, 15)], H[0])
+    p([(31, 2), (27, 9), (25, 15), (30, 15)], H[4])
+    p([(10, 16), (54, 16), (58, 24), (50, 28), (14, 28), (6, 24)], O)
+    p([(11, 17), (53, 17), (56, 24), (49, 27), (15, 27), (8, 24)], H[2])
+    p([(33, 17), (53, 17), (56, 24), (49, 27), (33, 27)], H[1])
+    p([(44, 20), (56, 24), (49, 27), (40, 26)], H[0])
+    p([(11, 17), (26, 17), (24, 27), (15, 27), (8, 24)], H[4])
+    d.rectangle((14, 20, 49, 23), fill=T[1])
+    d.rectangle((14, 20, 49, 21), fill=T[3])
+    return img
+
+
+def _torso(palette) -> Image.Image:
+    """长袍。画布 64x88，关节（下摆）在 y=80。"""
+    img, d = _art(PART_W, PART_H)
+    R = _tones(palette["robe"])
+    T = _tones(palette["trim"])
+    O = _outline()
+
+    def p(pts, c):
+        d.polygon(pts, fill=c)
+
+    p([(21, 42), (43, 42), (50, 80), (14, 80)], O)
+    p([(22, 43), (42, 43), (48, 79), (16, 79)], R[2])
+    p([(32, 43), (42, 43), (48, 79), (32, 79)], R[1])
+    p([(41, 46), (48, 79), (32, 79), (38, 48)], R[0])
+    p([(22, 43), (30, 43), (26, 79), (16, 79)], R[3])
+    p([(22, 43), (26, 43), (22, 60), (18, 79)], R[4])
+    # 弯曲的衣褶：走两段折线，比直线有布料感
+    for fx, fy in ((27, 50), (24, 62), (30, 70)):
+        d.line((fx, fy, fx - 1, fy + 7), fill=R[1])
+        d.line((fx - 1, fy + 7, fx - 3, fy + 13), fill=R[1])
+    d.line((40, 48, 42, 60), fill=R[1])
+    d.line((42, 60, 45, 72), fill=R[1])
+    # 下摆
+    p([(14, 74), (50, 74), (50, 80), (14, 80)], T[1])
+    p([(14, 74), (50, 74), (50, 76), (14, 76)], T[3])
+    # 腰带 + 带扣
+    d.rectangle((19, 56, 44, 61), fill=T[1])
+    d.rectangle((19, 56, 44, 57), fill=T[3])
+    d.rectangle((29, 55, 35, 62), fill=T[4])
+    d.rectangle((31, 57, 33, 60), fill=T[0])
+    # 胸前的符文
+    for i, y in enumerate((46, 50)):
+        d.rectangle((30 - i * 3, y, 34 + i * 3, y + 1), fill=T[4])
+    return img
+
+
+def _arm(palette) -> Image.Image:
+    """袖子加手。画布 64x88，关节（肩膀）在 y=46。只画左臂，右臂用翻转复用。"""
+    img, d = _art(PART_W, PART_H)
+    R = _tones(palette["robe"])
+    S = _tones((240, 202, 158))
+    O = _outline()
+
+    def p(pts, c):
+        d.polygon(pts, fill=c)
+
+    p([(14, 46), (24, 46), (24, 60), (14, 60)], O)
+    p([(15, 47), (23, 47), (23, 59), (15, 59)], R[2])
+    p([(15, 47), (18, 47), (18, 59), (15, 59)], R[3])
+    p([(20, 47), (23, 47), (23, 59), (20, 59)], R[1])
+    p([(18, 55), (23, 55), (23, 60), (18, 60)], R[0])
+    d.rectangle((13, 58, 25, 66), fill=O)
+    d.rectangle((14, 59, 24, 65), fill=S[2])
+    d.rectangle((14, 59, 18, 65), fill=S[3])
+    d.rectangle((21, 59, 24, 65), fill=S[1])
+    d.line((18, 59, 18, 65), fill=S[0])
+    return img
+
+
+def _leg(palette) -> Image.Image:
+    """靴子。画布 64x88，关节（胯）在 y=74。只画左腿。"""
+    img, d = _art(PART_W, PART_H)
+    W = _tones((96, 70, 48))
+    O = _outline()
+
+    def p(pts, c):
+        d.polygon(pts, fill=c)
+
+    p([(18, 74), (29, 74), (31, 84), (16, 84)], O)
+    p([(19, 75), (28, 75), (29, 83), (17, 83)], W[2])
+    p([(24, 75), (28, 75), (29, 83), (24, 83)], W[1])
+    p([(19, 75), (23, 75), (22, 83), (17, 83)], W[3])
+    d.rectangle((16, 82, 31, 84), fill=W[0])
+    return img
+
+
+def _staff(palette) -> Image.Image:
+    """法杖。画布 64x88，关节（杖底）在 y=82。"""
+    img, d = _art(PART_W, PART_H)
+    W = _tones((132, 94, 58))
+    T = _tones(palette["trim"])
+    O = _outline()
+
+    def p(pts, c):
+        d.polygon(pts, fill=c)
+
+    d.rectangle((7, 20, 11, 81), fill=W[2])
+    d.rectangle((7, 20, 8, 81), fill=W[3])
+    d.rectangle((10, 20, 11, 81), fill=W[0])
+    # 缠绳
+    for y in range(26, 78, 8):
+        d.rectangle((6, y, 12, y + 2), fill=W[4])
+        d.rectangle((6, y + 2, 12, y + 3), fill=W[0])
+    p([(4, 4), (14, 4), (16, 12), (14, 20), (4, 20), (2, 12)], O)
+    p([(5, 5), (13, 5), (15, 12), (13, 19), (5, 19), (3, 12)], T[2])
+    p([(6, 7), (12, 7), (13, 12), (12, 17), (6, 17), (5, 12)], T[4])
+    d.rectangle((7, 8, 11, 16), fill=(255, 255, 255, 255))
+    d.rectangle((7, 8, 8, 16), fill=T[3])
+    return img
 
 
 def mage_parts() -> None:
-    sizes = {"head": (10, 9), "torso": (12, 13), "arm": (4, 8), "leg": (4, 8), "hat": (12, 9)}
     for name, palette in MAGE_PALETTES.items():
         folder = CHAR_DIR / name
         for part, fn in (("head", _head), ("torso", _torso), ("arm", _arm),
-                         ("leg", _leg), ("hat", _hat)):
-            w, h = sizes[part]
-            _save(fn(palette), 4, folder / f"{part}.png")
+                         ("leg", _leg), ("hat", _hat), ("staff", _staff)):
+            # 画布就是成品尺寸（64x88），不再放大：像素格大小由引擎的
+            # PIXEL_SIZE 决定，和场景里其他东西对齐。
+            _save(fn(palette), 1, folder / f"{part}.png")
         print(f"wrote char/{name}/")
 
 

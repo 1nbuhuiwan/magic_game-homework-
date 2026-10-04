@@ -22,23 +22,27 @@ extends Node3D
 const DEPTH_STEP := 0.02
 
 ## 一张贴图像素对应多少世界单位。全身 142 像素 → 约 1.56 世界单位。
-const PIXEL_SIZE := 0.011
+const PIXEL_SIZE := 0.0181
 
-## 关节高度，单位是**贴图像素**，从脚底往上算。
+## 关节行号，单位是**分件画布的像素行**（从画布顶往下数）。
+## 分件画布和菜单立绘用的是同一套坐标：64x88，脚底在第 86 行、角色中心在第 32 列。
+## 摆位置时要换算成"离脚底多高"，见 _joint()。
 ##
 ## 贴图尺寸 = 美术像素 × 4（像素版）。换回矢量版时这几个数要跟着改，
 ## 对应关系在 tools/gen_art*.py 里有注释。
-const HIP := 32.0
-const TORSO_BOTTOM := 28.0
-const SHOULDER := 60.0
-const NECK := 76.0
-const HAT_BASE := 104.0
+const HIP := 74.0
+const TORSO_BOTTOM := 80.0
+const SHOULDER := 46.0
+const NECK := 40.0
+const HAT_BASE := 22.0
+const FOOT_ROW := 86.0
+const CENTER_COL := 32.0
 
 ## 两条腿之间、两条手臂之间的横向间距（像素）。
-const LEG_SPREAD := 8.0
-const ARM_SPREAD := 20.0
+const LEG_SPREAD := 8.5
+const ARM_SPREAD := 13.0
 ## 手臂静止时向外张开的弧度。不加这个，手会被袍子下摆吃掉。
-const ARM_REST_TILT := 0.22
+const ARM_REST_TILT := 0.10
 
 const PALETTE_DIR := "res://assets/sprites/char"
 const FALLBACK_PALETTE := "arcane"
@@ -50,6 +54,7 @@ const FALLBACK_PALETTE := "arcane"
 @onready var torso: Sprite3D = $Torso
 @onready var head: Sprite3D = $Head
 @onready var hat: Sprite3D = $Hat
+@onready var staff: Sprite3D = $Staff
 
 var _parts: Array[Sprite3D] = []
 var _palette: String = ""
@@ -60,7 +65,7 @@ var _motion: float = 0.0
 
 
 func _ready() -> void:
-	_parts = [leg_back, arm_back, torso, leg_front, head, hat, arm_front]
+	_parts = [staff, leg_back, arm_back, torso, leg_front, head, hat, arm_front]
 	_place_parts()
 	set_palette(FALLBACK_PALETTE)
 	_follow_camera()
@@ -87,6 +92,7 @@ func set_palette(palette: String) -> void:
 	leg_back.texture = load("%s/leg.png" % dir)
 	leg_front.texture = load("%s/leg.png" % dir)
 	hat.texture = load("%s/hat.png" % dir)
+	staff.texture = load("%s/staff.png" % dir)
 
 
 ## 0 = 站住，1 = 全速跑。用来控制摆动的幅度和频率。
@@ -129,22 +135,25 @@ func _place_parts() -> void:
 	var dir := -1.0 if _flip else 1.0
 	# 第三个分量是画序：数值越大离相机越远，越早画。
 	# 顺序是 后腿 → 前腿 → 后手 → 躯干 → 头 → 帽子 → 前手。
-	leg_back.position = Vector3(_px(-LEG_SPREAD), _px(HIP), DEPTH_STEP * 6.0)
-	leg_front.position = Vector3(_px(LEG_SPREAD), _px(HIP), DEPTH_STEP * 5.0)
-	arm_back.position = Vector3(_px(-ARM_SPREAD), _px(SHOULDER), DEPTH_STEP * 4.0)
-	torso.position = Vector3(0.0, _px(TORSO_BOTTOM), DEPTH_STEP * 3.0)
-	head.position = Vector3(0.0, _px(NECK), DEPTH_STEP * 2.0)
-	hat.position = Vector3(0.0, _px(HAT_BASE), DEPTH_STEP)
-	arm_front.position = Vector3(_px(ARM_SPREAD), _px(SHOULDER), 0.0)
+	leg_back.position = Vector3(_px(-LEG_SPREAD), _joint(HIP), DEPTH_STEP * 6.0)
+	leg_front.position = Vector3(_px(LEG_SPREAD), _joint(HIP), DEPTH_STEP * 5.0)
+	arm_back.position = Vector3(_px(-ARM_SPREAD), _joint(SHOULDER), DEPTH_STEP * 4.0)
+	torso.position = Vector3(0.0, _joint(TORSO_BOTTOM), DEPTH_STEP * 3.0)
+	head.position = Vector3(0.0, _joint(NECK), DEPTH_STEP * 2.0)
+	hat.position = Vector3(0.0, _joint(HAT_BASE), DEPTH_STEP)
+	arm_front.position = Vector3(_px(ARM_SPREAD), _joint(SHOULDER), 0.0)
+	staff.position = Vector3(_px(-23.0), _joint(82.0), DEPTH_STEP * 7.0)
 
 	# offset 的单位是贴图像素，取半个高度就能把底/顶对齐到节点原点。
-	leg_back.offset = Vector2(0.0, -16.0)
-	leg_front.offset = Vector2(0.0, -16.0)
-	arm_back.offset = Vector2(0.0, -16.0)
-	arm_front.offset = Vector2(0.0, -16.0)
-	torso.offset = Vector2(0.0, 26.0)
-	head.offset = Vector2(0.0, 18.0)
-	hat.offset = Vector2(0.0, 18.0)
+	# offset = 关节行 - 半个画布高（画布 88 高，所以是 -44）
+	leg_back.offset = Vector2(0.0, 30.0)
+	leg_front.offset = Vector2(0.0, 30.0)
+	arm_back.offset = Vector2(0.0, 2.0)
+	arm_front.offset = Vector2(0.0, 2.0)
+	torso.offset = Vector2(0.0, 36.0)
+	head.offset = Vector2(0.0, -4.0)
+	hat.offset = Vector2(0.0, -22.0)
+	staff.offset = Vector2(0.0, 38.0)
 
 	# 镜像不靠负缩放（会翻掉面朝向），改成镜像站位 + 翻转贴图。
 	leg_back.position.x *= dir
@@ -164,7 +173,7 @@ func _animate(delta: float) -> void:
 	_phase += delta * rate
 
 	var swing := sin(_phase)
-	var amplitude := 0.5 * _motion
+	var amplitude := 0.26 * _motion
 	var dir := -1.0 if _flip else 1.0
 	leg_back.rotation.z = swing * amplitude * dir
 	leg_front.rotation.z = -swing * amplitude * dir
@@ -173,9 +182,14 @@ func _animate(delta: float) -> void:
 
 	# 走动时上下颠一点，站住时轻微呼吸。
 	var bob := absf(sin(_phase)) * 0.028 * _motion + sin(_phase) * 0.006
-	torso.position.y = _px(TORSO_BOTTOM) + bob
-	head.position.y = _px(NECK) + bob
-	hat.position.y = _px(HAT_BASE) + bob
+	torso.position.y = _joint(TORSO_BOTTOM) + bob
+	head.position.y = _joint(NECK) + bob
+	hat.position.y = _joint(HAT_BASE) + bob
+
+
+## 画布行号 → 离脚底的世界高度。行号越小越靠上，所以是减。
+func _joint(row: float) -> float:
+	return (FOOT_ROW - row) * PIXEL_SIZE
 
 
 func _px(value: float) -> float:
