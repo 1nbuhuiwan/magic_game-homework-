@@ -1,0 +1,425 @@
+"""像素风美术。
+
+和 `gen_art.py`（矢量风）产出**同一批文件名**，所以跑哪个就是哪个风格，
+场景一行都不用改。想切回去：`python3 tools/gen_art.py`。
+
+核心约定是**所有东西共用同一个"美术像素"的世界尺寸**。
+如果角色的像素比树细，一眼就能看出不是一套的。做法是：
+先按小尺寸画（1:1，无抗锯齿），再用 NEAREST 整数倍放大到目标贴图尺寸。
+
+    环境   画布 / 2   → 贴图尺寸
+    角色   画布 / 4   → 贴图尺寸
+
+两边算出来的"一个美术像素 = 0.044 世界单位"，正好对齐。
+
+配合的两件事（缺一不可）：
+  1. 场景里所有 Sprite3D 的 `texture_filter` 必须是 Nearest，否则会糊。
+  2. 角色分件的关节高度和 `character_rig.gd` 里的常量要对上。
+
+用法：python3 tools/gen_art_pixel.py
+"""
+
+from pathlib import Path
+
+from PIL import Image, ImageDraw
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT_DIR = ROOT / "assets" / "sprites"
+CHAR_DIR = OUT_DIR / "char"
+
+
+# ── 调色板 ─────────────────────────────────────────────────────────────
+# 刻意收窄。颜色少是像素风看起来"是一套"的主要原因。
+
+INK = (30, 24, 38, 255)
+SKIN = (240, 200, 158, 255)
+SKIN_D = (198, 152, 112, 255)
+HAIR = (96, 62, 48, 255)
+WHITE = (238, 242, 246, 255)
+EYE = (44, 34, 52, 255)
+
+GRASS_D = (52, 84, 54, 255)
+GRASS = (74, 116, 62, 255)
+GRASS_L = (108, 152, 76, 255)
+
+WOOD_D = (78, 52, 34, 255)
+WOOD = (118, 80, 46, 255)
+WOOD_L = (158, 112, 64, 255)
+
+LEAF_D = (42, 94, 52, 255)
+LEAF = (68, 136, 66, 255)
+LEAF_L = (114, 182, 88, 255)
+
+STONE_D = (84, 90, 104, 255)
+STONE = (124, 130, 142, 255)
+STONE_L = (170, 176, 188, 255)
+MOSS = (86, 140, 68, 255)
+
+
+MAGE_PALETTES = {
+    "arcane": {"robe": (92, 82, 178), "dark": (60, 52, 126), "trim": (168, 152, 240),
+               "hat": (80, 68, 158), "boot": (58, 46, 88)},
+    "fire": {"robe": (196, 82, 58), "dark": (146, 52, 40), "trim": (250, 186, 104),
+             "hat": (170, 64, 48), "boot": (100, 54, 40)},
+    "ice": {"robe": (108, 158, 214), "dark": (68, 110, 168), "trim": (204, 236, 255),
+            "hat": (92, 140, 198), "boot": (58, 76, 110)},
+    "wind": {"robe": (96, 184, 168), "dark": (56, 132, 124), "trim": (196, 246, 232),
+             "hat": (78, 162, 150), "boot": (56, 88, 84)},
+}
+
+
+def _opaque(rgb):
+    return (rgb[0], rgb[1], rgb[2], 255)
+
+
+# ── 工具 ───────────────────────────────────────────────────────────────
+
+
+def _art(w: int, h: int):
+    """开一张小画布。像素风不超采样 —— 抗锯齿正是要避开的东西。"""
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    return img, ImageDraw.Draw(img)
+
+
+def _ink_outline(img: Image.Image, color=INK) -> Image.Image:
+    """给不透明区域描一圈 1 像素的边。
+
+    做法是把透明但挨着不透明的地方涂成墨色。画的时候四周留 1 像素边距即可。
+    """
+    w, h = img.size
+    src = img.copy().load()
+    px = img.load()
+    neighbors = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for y in range(h):
+        for x in range(w):
+            if src[x, y][3] != 0:
+                continue
+            for dx, dy in neighbors:
+                nx, ny = x + dx, y + dy
+                if 0 <= nx < w and 0 <= ny < h and src[nx, ny][3] != 0:
+                    px[x, y] = color
+                    break
+    return img
+
+
+def _save(img: Image.Image, scale: int, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    img.resize((img.width * scale, img.height * scale), Image.NEAREST).save(path)
+
+
+def _box(x0, y0, x1, y1):
+    """PIL 的椭圆/矩形是闭区间，这里统一成左上闭右下开的习惯，少一个 off-by-one。"""
+    return (x0, y0, x1 - 1, y1 - 1)
+
+
+# ── 法师分件（画布 = 贴图尺寸 / 4）────────────────────────────────────
+# 目标贴图尺寸：head 40x36, torso 48x52, arm 16x32, leg 16x32, hat 48x36
+# 关节高度（单位=贴图像素，和 character_rig.gd 对齐）：
+#   HIP 32 / TORSO_BOTTOM 28 / SHOULDER 60 / NECK 76 / HAT_BASE 104
+
+
+def _head(palette) -> Image.Image:
+    """头。画布 10x9，枢轴在底边中心。"""
+    img, d = _art(10, 9)
+    skin = _opaque(palette["skin"] if "skin" in palette else SKIN[:3])
+    d.rectangle(_box(3, 0, 7, 2), fill=HAIR)
+    d.rectangle(_box(2, 1, 8, 3), fill=HAIR)
+    d.rectangle(_box(1, 2, 9, 6), fill=skin)
+    d.point((4, 4), fill=EYE)
+    d.point((6, 4), fill=EYE)
+    d.point((4, 3), fill=WHITE)   # 眼睛高光
+    d.point((6, 3), fill=WHITE)
+    d.rectangle(_box(2, 2, 3, 4), fill=HAIR)
+    d.rectangle(_box(7, 2, 8, 4), fill=HAIR)
+    d.rectangle(_box(2, 6, 8, 8), fill=skin)
+    d.rectangle(_box(6, 6, 8, 8), fill=SKIN_D)
+    d.rectangle(_box(4, 7, 6, 9), fill=SKIN_D)
+    return _ink_outline(img)
+
+
+def _torso(palette) -> Image.Image:
+    """长袍。画布 12x13，枢轴在底边中心。"""
+    img, d = _art(12, 13)
+    robe = _opaque(palette["robe"])
+    dark = _opaque(palette["dark"])
+    trim = _opaque(palette["trim"])
+    d.rectangle(_box(3, 0, 9, 1), fill=robe)
+    d.rectangle(_box(2, 1, 10, 3), fill=robe)
+    d.rectangle(_box(1, 3, 11, 7), fill=robe)
+    d.rectangle(_box(1, 7, 11, 12), fill=robe)
+    d.rectangle(_box(6, 1, 10, 12), fill=dark)   # 右侧暗面
+    d.rectangle(_box(4, 0, 8, 1), fill=trim)     # 领口
+    d.rectangle(_box(2, 5, 10, 6), fill=trim)    # 腰带
+    d.rectangle(_box(1, 11, 11, 12), fill=trim)  # 下摆
+    return _ink_outline(img)
+
+
+def _arm(palette) -> Image.Image:
+    """袖子加手。画布 4x8，枢轴在顶边中心。"""
+    img, d = _art(4, 8)
+    trim = _opaque(palette["trim"])
+    # 袖子用暗色：和袍子同色的话，胳膊会糊进躯干里看不出是四肢。
+    d.rectangle(_box(1, 0, 3, 4), fill=_opaque(palette["dark"]))
+    d.rectangle(_box(1, 4, 3, 5), fill=trim)
+    d.rectangle(_box(1, 5, 4, 8), fill=SKIN)
+    d.rectangle(_box(3, 6, 4, 8), fill=SKIN_D)
+    return _ink_outline(img)
+
+
+def _leg(palette) -> Image.Image:
+    """腿加靴子。画布 4x8，枢轴在顶边中心。"""
+    img, d = _art(4, 8)
+    boot = _opaque(palette["boot"])
+    d.rectangle(_box(1, 0, 3, 5), fill=_opaque(tuple(min(255, c + 26) for c in palette["boot"])))
+    d.rectangle(_box(0, 5, 4, 8), fill=boot)
+    d.rectangle(_box(2, 5, 4, 8), fill=_opaque(tuple(int(c * 0.78) for c in palette["boot"])))
+    return _ink_outline(img)
+
+
+def _hat(palette) -> Image.Image:
+    """尖顶帽。画布 12x9，枢轴在底边中心。"""
+    img, d = _art(12, 9)
+    hat = _opaque(palette["hat"])
+    dark = _opaque(palette["dark"])
+    trim = _opaque(palette["trim"])
+    d.rectangle(_box(0, 6, 12, 8), fill=dark)     # 帽檐
+    d.rectangle(_box(1, 5, 11, 7), fill=hat)
+    d.polygon([(4, 5), (8, 5), (7, 1), (6, 0), (5, 2)], fill=hat)
+    d.polygon([(6, 5), (8, 5), (7, 1), (6, 0)], fill=dark)
+    d.rectangle(_box(4, 4, 8, 5), fill=trim)      # 帽带
+    d.point((5, 2), fill=trim)                    # 星
+    return _ink_outline(img)
+
+
+def mage_parts() -> None:
+    sizes = {"head": (10, 9), "torso": (12, 13), "arm": (4, 8), "leg": (4, 8), "hat": (12, 9)}
+    for name, palette in MAGE_PALETTES.items():
+        folder = CHAR_DIR / name
+        for part, fn in (("head", _head), ("torso", _torso), ("arm", _arm),
+                         ("leg", _leg), ("hat", _hat)):
+            w, h = sizes[part]
+            _save(fn(palette), 4, folder / f"{part}.png")
+        print(f"wrote char/{name}/")
+
+
+# ── 场景（画布 = 贴图尺寸 / 2）─────────────────────────────────────────
+
+
+def tree() -> None:
+    """阔叶树。画布 64x80，贴图 128x160。"""
+    img, d = _art(64, 80)
+    d.rectangle(_box(22, 76, 42, 79), fill=WOOD_D)          # 树根
+    d.polygon([(28, 78), (36, 78), (35, 44), (29, 44)], fill=WOOD)
+    d.polygon([(32, 78), (36, 78), (35, 44), (32, 44)], fill=WOOD_D)
+    for y in (48, 56, 64, 72):                               # 树皮纹
+        d.point((31, y), fill=WOOD_D)
+    d.polygon([(31, 54), (20, 41), (23, 38), (33, 51)], fill=WOOD)
+    d.polygon([(33, 51), (46, 38), (49, 41), (35, 54)], fill=WOOD_D)
+    # 树冠：几团重叠的圆
+    blobs = [(2, 9, 42, 45), (21, 2, 62, 38), (8, 19, 56, 52), (17, 26, 48, 54)]
+    for b in blobs:
+        d.ellipse(_box(*b), fill=LEAF)
+    for b in blobs:                                          # 下方压暗
+        x0, y0, x1, y1 = b
+        d.ellipse(_box(x0 + (x1 - x0) * 2 // 5, y0 + (y1 - y0) // 2, x1, y1), fill=LEAF_D)
+    for b in blobs:                                          # 左上提亮
+        x0, y0, x1, y1 = b
+        d.ellipse(_box(x0 + (x1 - x0) // 5, y0 + (y1 - y0) // 6,
+                       x0 + (x1 - x0) * 3 // 5, y0 + (y1 - y0) * 5 // 12), fill=LEAF_L)
+    _save(_ink_outline(img), 2, OUT_DIR / "tree.png")
+
+
+def pine() -> None:
+    """针叶树。画布 52x84，贴图 104x168。"""
+    img, d = _art(52, 84)
+    d.rectangle(_box(23, 80, 29, 83), fill=WOOD_D)
+    d.rectangle(_box(24, 58, 28, 83), fill=WOOD)
+    d.rectangle(_box(26, 58, 28, 83), fill=WOOD_D)
+    for top, bottom, half in ((34, 68, 24), (17, 51, 19), (1, 36, 14)):
+        cx = 26
+        d.polygon([(cx, top), (cx - half, bottom), (cx + half, bottom)], fill=LEAF)
+        d.polygon([(cx, top), (cx, bottom), (cx + half, bottom)], fill=LEAF_D)
+        d.polygon([(cx, top), (cx - half * 3 // 5, bottom - 4), (cx - half // 8, bottom - 4)],
+                  fill=LEAF_L)
+    _save(_ink_outline(img), 2, OUT_DIR / "pine.png")
+
+
+def stump() -> None:
+    """树桩。画布 32x26，贴图 64x52。"""
+    img, d = _art(32, 26)
+    d.polygon([(8, 24), (24, 24), (22, 11), (10, 11)], fill=WOOD)
+    d.polygon([(16, 24), (24, 24), (22, 11), (16, 11)], fill=WOOD_D)
+    d.ellipse(_box(9, 7, 23, 14), fill=WOOD_L)
+    d.ellipse(_box(11, 8, 21, 13), fill=WOOD)
+    d.ellipse(_box(14, 10, 18, 12), fill=WOOD_D)
+    _save(_ink_outline(img), 2, OUT_DIR / "stump.png")
+
+
+def rock() -> None:
+    """石头。画布 48x37，贴图 96x74。"""
+    img, d = _art(48, 37)
+    d.polygon([(3, 31), (9, 14), (21, 6), (37, 10), (46, 24), (43, 33)], fill=STONE_D)
+    d.polygon([(9, 15), (21, 7), (36, 11), (26, 20)], fill=STONE_L)
+    d.polygon([(26, 20), (36, 11), (46, 24), (43, 33), (28, 31)], fill=STONE)
+    d.line([(21, 8), (24, 21), (19, 31)], fill=STONE_D)
+    d.ellipse(_box(5, 20, 15, 28), fill=MOSS)
+    d.ellipse(_box(29, 17, 39, 24), fill=MOSS)
+    d.ellipse(_box(7, 21, 13, 26), fill=LEAF)
+    _save(_ink_outline(img), 2, OUT_DIR / "rock.png")
+
+
+def bush() -> None:
+    """灌木。画布 32x24，贴图 64x48。"""
+    img, d = _art(32, 24)
+    for b in ((2, 9, 20, 23), (11, 5, 30, 23), (6, 11, 26, 23)):
+        d.ellipse(_box(*b), fill=LEAF)
+    for b in ((2, 9, 20, 23), (11, 5, 30, 23), (6, 11, 26, 23)):
+        x0, y0, x1, y1 = b
+        d.ellipse(_box(x0 + (x1 - x0) // 4, y0 + (y1 - y0) // 6,
+                       x0 + (x1 - x0) * 3 // 5, y0 + (y1 - y0) // 2), fill=LEAF_L)
+    _save(_ink_outline(img), 2, OUT_DIR / "bush.png")
+
+
+def stone_tablet() -> None:
+    """石碑。画布 32x48，贴图 64x96。"""
+    img, d = _art(32, 48)
+    d.polygon([(9, 46), (23, 46), (24, 10), (8, 10)], fill=STONE)
+    d.polygon([(16, 46), (23, 46), (24, 10), (16, 10)], fill=STONE_D)
+    d.polygon([(8, 10), (24, 10), (22, 5), (10, 5)], fill=STONE_L)
+    for i in range(4):
+        y = 16 + i * 7
+        d.rectangle(_box(12, y, 20, y + 2), fill=(122, 206, 244, 255))
+        d.point((13, y), fill=(190, 236, 255, 255))
+    _save(_ink_outline(img), 2, OUT_DIR / "stone_tablet.png")
+
+
+def enemy() -> None:
+    """史莱姆。画布 24x24，贴图 48x48。中性灰，靠染色标属性。"""
+    img, d = _art(24, 24)
+    d.ellipse(_box(1, 6, 23, 22), fill=(214, 218, 226, 255))
+    d.ellipse(_box(1, 14, 23, 22), fill=(160, 166, 176, 255))
+    d.ellipse(_box(5, 9, 11, 13), fill=(244, 247, 252, 255))
+    d.rectangle(_box(8, 13, 10, 16), fill=EYE)
+    d.rectangle(_box(14, 13, 16, 16), fill=EYE)
+    d.point((8, 13), fill=WHITE)
+    d.point((14, 13), fill=WHITE)
+    _save(_ink_outline(img), 2, OUT_DIR / "enemy.png")
+
+
+def npc() -> None:
+    """村民。画布 32x32，贴图 64x64。"""
+    img, d = _art(32, 32)
+    cloth = (198, 130, 68, 255)
+    cloth_d = (152, 96, 48, 255)
+    d.polygon([(10, 30), (22, 30), (20, 16), (12, 16)], fill=cloth)
+    d.polygon([(16, 30), (22, 30), (20, 16), (16, 16)], fill=cloth_d)
+    d.rectangle(_box(12, 16, 20, 19), fill=(186, 78, 74, 255))
+    d.rectangle(_box(12, 10, 20, 17), fill=SKIN)
+    d.rectangle(_box(11, 6, 21, 12), fill=HAIR)
+    d.rectangle(_box(12, 12, 14, 14), fill=EYE)
+    d.rectangle(_box(18, 12, 20, 14), fill=EYE)
+    _save(_ink_outline(img), 2, OUT_DIR / "npc.png")
+
+
+def projectile() -> None:
+    """法术弹。画布 16x16，贴图 32x32。"""
+    img, d = _art(16, 16)
+    d.ellipse(_box(1, 1, 15, 15), fill=(150, 200, 255, 110))
+    d.ellipse(_box(3, 3, 13, 13), fill=(196, 226, 255, 200))
+    d.ellipse(_box(5, 5, 11, 11), fill=WHITE)
+    _save(img, 2, OUT_DIR / "projectile.png")
+
+
+# ── 地面：可平铺的像素草地 ─────────────────────────────────────────────
+
+
+def ground() -> None:
+    """草地。56x56 直接输出（不再放大），否则像素会比场景里其他东西细。
+
+    草地铺满 2.5 世界单位，56 像素 → 一个美术像素 0.0446 世界单位，
+    和树石的 0.044 对齐。
+    """
+    w = h = 56
+    img = Image.new("RGBA", (w, h), GRASS)
+    d = ImageDraw.Draw(img)
+    # 逐像素的伪随机。频率很高，所以跨接缝处看不出突变，等于无缝。
+    for y in range(h):
+        for x in range(w):
+            v = ((x * 7 + y * 13) ^ (x * y)) % 11
+            if v == 0:
+                img.putpixel((x, y), GRASS_D)
+            elif v == 3:
+                img.putpixel((x, y), GRASS_L)
+    # 草叶按 14 像素网格摆，56 能被 14 整除，而且叶片都离边界 3 像素以上，
+    # 所以既不会被切，也不会跨接缝。
+    for gy in range(4):
+        for gx in range(4):
+            if (gx + gy * 3) % 2:
+                continue
+            x = gx * 14 + (3 if gy % 2 else 8)
+            y = gy * 14 + 7
+            d.line([(x, y), (x, y - 3)], fill=GRASS_L)
+            d.line([(x + 2, y), (x + 2, y - 2)], fill=GRASS_D)
+    img.save(OUT_DIR / "ground.png")
+    print("wrote ground.png")
+
+
+# ── 其余小资源（沿用矢量版，像素风下依然协调）──────────────────────────
+
+
+def shadow() -> None:
+    w = h = 64
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    for i in range(10):
+        t = i / 9.0
+        rx = 30 - 26 * t
+        d.ellipse(_box(32 - rx, 32 - rx * 0.7, 32 + rx, 32 + rx * 0.7),
+                  fill=(0, 0, 0, int(30 + 105 * t)))
+    img.save(OUT_DIR / "shadow.png")
+
+
+def fog_vignette() -> None:
+    w = h = 256
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    c = (w - 1) / 2.0
+    max_d = (c * c + c * c) ** 0.5
+    for y in range(h):
+        for x in range(w):
+            dd = (((x - c) ** 2 + (y - c) ** 2) ** 0.5) / max_d
+            t = max(0.0, (dd - 0.18) / 0.82)
+            px[x, y] = (230, 241, 251, int(250 * (t ** 1.15)))
+    img.save(OUT_DIR / "fog_vignette.png")
+
+
+def heat_haze() -> None:
+    import math
+    w = h = 128
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    for y in range(h):
+        for x in range(w):
+            v = math.sin(x / w * math.tau * 3.0 + math.sin(y / h * math.tau) * 1.5)
+            v += math.sin(y / h * math.tau * 2.0) * 0.6
+            px[x, y] = (255, 238, 208, int(max(0.0, v) * 34))
+    img.save(OUT_DIR / "heat_haze.png")
+
+
+if __name__ == "__main__":
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    ground()
+    tree()
+    pine()
+    stump()
+    rock()
+    bush()
+    stone_tablet()
+    enemy()
+    npc()
+    projectile()
+    shadow()
+    fog_vignette()
+    heat_haze()
+    mage_parts()
+    print("done")

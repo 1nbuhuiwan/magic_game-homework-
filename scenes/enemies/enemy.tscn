@@ -28,6 +28,7 @@ mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 
 [node name="Sprite" type="Sprite3D" parent="."]
+texture_filter = 0
 cast_shadow = 0
 texture = ExtResource("2_enemy_tex")
 billboard = 1

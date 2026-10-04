@@ -24,16 +24,19 @@ const DEPTH_STEP := 0.02
 ## 一张贴图像素对应多少世界单位。全身 142 像素 → 约 1.56 世界单位。
 const PIXEL_SIZE := 0.011
 
-## 关节高度，单位是像素，从脚底往上算。
+## 关节高度，单位是**贴图像素**，从脚底往上算。
+##
+## 贴图尺寸 = 美术像素 × 4（像素版）。换回矢量版时这几个数要跟着改，
+## 对应关系在 tools/gen_art*.py 里有注释。
 const HIP := 32.0
 const TORSO_BOTTOM := 28.0
-const SHOULDER := 76.0
-const NECK := 80.0
+const SHOULDER := 60.0
+const NECK := 76.0
 const HAT_BASE := 104.0
 
 ## 两条腿之间、两条手臂之间的横向间距（像素）。
-const LEG_SPREAD := 6.0
-const ARM_SPREAD := 17.0
+const LEG_SPREAD := 8.0
+const ARM_SPREAD := 20.0
 ## 手臂静止时向外张开的弧度。不加这个，手会被袍子下摆吃掉。
 const ARM_REST_TILT := 0.22
 
@@ -137,11 +140,11 @@ func _place_parts() -> void:
 	# offset 的单位是贴图像素，取半个高度就能把底/顶对齐到节点原点。
 	leg_back.offset = Vector2(0.0, -16.0)
 	leg_front.offset = Vector2(0.0, -16.0)
-	arm_back.offset = Vector2(0.0, -17.0)
-	arm_front.offset = Vector2(0.0, -17.0)
-	torso.offset = Vector2(0.0, 28.0)
-	head.offset = Vector2(0.0, 16.0)
-	hat.offset = Vector2(0.0, 19.0)
+	arm_back.offset = Vector2(0.0, -16.0)
+	arm_front.offset = Vector2(0.0, -16.0)
+	torso.offset = Vector2(0.0, 26.0)
+	head.offset = Vector2(0.0, 18.0)
+	hat.offset = Vector2(0.0, 18.0)
 
 	# 镜像不靠负缩放（会翻掉面朝向），改成镜像站位 + 翻转贴图。
 	leg_back.position.x *= dir
@@ -151,6 +154,8 @@ func _place_parts() -> void:
 	for part in _parts:
 		part.flip_h = _flip
 		part.pixel_size = PIXEL_SIZE
+		# 像素风的贴图必须用最近邻采样，否则放大后会糊成一团。
+		part.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 
 
 func _animate(delta: float) -> void:
