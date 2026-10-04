@@ -24,6 +24,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 import gen_ui_icons
+import gen_menu_scene
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "assets" / "sprites"
@@ -476,4 +477,5 @@ if __name__ == "__main__":
     heat_haze()
     mage_parts()
     gen_ui_icons.generate(OUT_DIR)
+    gen_menu_scene.generate(OUT_DIR)
     print("done")
