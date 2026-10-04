@@ -34,6 +34,14 @@ material_override = SubResource("Mat_shadow")
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("3_rig")
 
+[node name="FootBack" type="Sprite3D" parent="Rig"]
+alpha_cut = 1
+double_sided = true
+
+[node name="FootFront" type="Sprite3D" parent="Rig"]
+alpha_cut = 1
+double_sided = true
+
 [node name="Body" type="Sprite3D" parent="Rig"]
 alpha_cut = 1
 double_sided = true

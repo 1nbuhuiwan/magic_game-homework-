@@ -12,6 +12,10 @@ extends Node3D
 ## 立绘路径：assets/sprites/hero/<属性>.png
 
 const ART_DIR := "res://assets/sprites/hero"
+## 拆分后的身体和脚放在这里
+const PART_DIR := "res://assets/sprites/hero_parts"
+## 两只脚左右分开多少像素
+const FOOT_SPREAD := 9.0
 const FALLBACK := "fire"
 ## 角色在世界里的高度。
 const HEIGHT := 1.56
@@ -19,6 +23,8 @@ const HEIGHT := 1.56
 const ATTACK_TIME := 0.3
 
 @onready var body: Sprite3D = $Body
+@onready var foot_back: Sprite3D = $FootBack
+@onready var foot_front: Sprite3D = $FootFront
 
 var _basis: Basis = Basis()
 var _palette: String = ""
@@ -26,6 +32,7 @@ var _phase: float = 0.0
 var _motion: float = 0.0
 var _attack: float = 0.0
 var _flip: bool = false
+var _foot_base_y: float = 0.0
 
 
 func _ready() -> void:
@@ -63,6 +70,24 @@ func set_motion(amount: float, face_left: bool) -> void:
 
 func set_tint(color: Color) -> void:
 	body.modulate = color
+
+
+## 两只脚交替。step 在 -1..1 之间摆。
+func _place_feet(step: float) -> void:
+	var dir := -1.0 if _flip else 1.0
+	var reach := FOOT_SPREAD * 1.2 * _motion
+	foot_back.position = Vector3(
+		_px(-FOOT_SPREAD) - step * reach * dir,
+		_foot_base_y + maxf(0.0, -step) * 0.045 * _motion, 0.0)
+	foot_front.position = Vector3(
+		_px(FOOT_SPREAD) + step * reach * dir,
+		_foot_base_y + maxf(0.0, step) * 0.045 * _motion, 0.0)
+	foot_back.flip_h = _flip
+	foot_front.flip_h = _flip
+
+
+func _px(v: float) -> float:
+	return v * (HEIGHT / maxf(body.texture.get_height(), 1.0)) if body.texture else 0.0
 
 
 func facing_left() -> bool:
