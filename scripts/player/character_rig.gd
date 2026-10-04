@@ -56,11 +56,29 @@ func set_palette(palette: String) -> void:
 		path = "%s/%s.png" % [ART_DIR, FALLBACK]
 		palette = FALLBACK
 	_palette = palette
-	body.texture = load(path)
+	# 身体优先用"擦掉脚"的拆分版，没有才退回整张立绘。
+	# 脚是独立贴图 —— 之前这里漏了给 foot.texture 赋值，
+	# 没有贴图的 Sprite3D 什么都不画，所以脚一直看不见。
+	var body_path := "%s/%s_body.png" % [PART_DIR, palette]
+	var foot_path := "%s/%s_foot.png" % [PART_DIR, palette]
+	var has_parts := ResourceLoader.exists(body_path) and ResourceLoader.exists(foot_path)
+	body.texture = load(body_path) if has_parts else load(path)
 	var tex_h: float = body.texture.get_height()
 	# pixel_size 让角色在世界里正好 HEIGHT 高；offset 把底边对到脚底
 	body.pixel_size = HEIGHT / tex_h
 	body.offset = Vector2(0.0, tex_h * 0.5)
+
+	# 脚：按世界高度反算 pixel_size，底边对到地面
+	foot_back.visible = has_parts
+	foot_front.visible = has_parts
+	if has_parts:
+		for foot in [foot_back, foot_front]:
+			foot.texture = load(foot_path)
+			var fh: float = foot.texture.get_height()
+			foot.pixel_size = (HEIGHT * FOOT_HEIGHT_RATIO) / fh
+			foot.offset = Vector2(0.0, fh * 0.5)
+	_foot_base_y = 0.0
+	_place_feet(0.0)
 
 
 ## 0 = 站住，1 = 全速跑。
