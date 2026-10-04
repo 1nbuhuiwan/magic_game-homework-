@@ -11,11 +11,11 @@ const UI_DIR := "res://assets/sprites/ui"
 
 ## 站位：主法师下标（-1 = 修女）、横向中心、脚底高度、身高，都是占屏比例。
 const SPOTS := [
-	{"mage": 1, "x": 0.128, "feet": 0.665, "height": 0.40, "sprite": "hero_ice"},
-	{"mage": 2, "x": 0.212, "feet": 0.95, "height": 0.50, "sprite": "hero_wind"},
-	{"mage": 0, "x": 0.478, "feet": 0.86, "height": 0.54, "sprite": "hero_fire"},
+	{"mage": 1, "x": 0.128, "feet": 0.665, "height": 0.40, "sprite": "ice"},
+	{"mage": 2, "x": 0.212, "feet": 0.95, "height": 0.50, "sprite": "wind"},
+	{"mage": 0, "x": 0.478, "feet": 0.86, "height": 0.54, "sprite": "fire"},
 	{"mage": -1, "x": 0.628, "feet": 0.79, "height": 0.46, "sprite": "nun"},
-	{"mage": 3, "x": 0.818, "feet": 0.86, "height": 0.48, "sprite": "hero_arcane"},
+	{"mage": 3, "x": 0.818, "feet": 0.86, "height": 0.48, "sprite": "arcane"},
 ]
 
 @onready var stage: Control = $Stage
@@ -25,6 +25,15 @@ var _picked: int = -1
 var _figures: Array[TextureRect] = []
 var _marks: Array[Control] = []
 var _frames: Array[Panel] = []
+
+
+## 优先用从参考图抠出来的立绘（tools/cut_ref_sprites.py），
+## 抠图不存在时退回自己画的那套。
+func _hero_path(name: String) -> String:
+	var cut := "%s/ref_hero_%s.png" % [UI_DIR, name]
+	if ResourceLoader.exists(cut):
+		return cut
+	return "%s/hero_%s.png" % [UI_DIR, name]
 
 
 func _ready() -> void:
@@ -65,7 +74,7 @@ func _build_figure(index: int) -> void:
 
 	# 立绘
 	var hero := TextureRect.new()
-	hero.texture = load("%s/%s.png" % [UI_DIR, spot["sprite"]])
+	hero.texture = load(_hero_path(spot["sprite"]))
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	hero.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -9,6 +9,15 @@ const UI_DIR := "res://assets/sprites/ui"
 @onready var card_row: HBoxContainer = $Layout/Cards
 
 
+## 优先用从参考图抠出来的立绘（tools/cut_ref_sprites.py），
+## 抠图不存在时退回自己画的那套。
+func _hero_path(name: String) -> String:
+	var cut := "%s/ref_hero_%s.png" % [UI_DIR, name]
+	if ResourceLoader.exists(cut):
+		return cut
+	return "%s/hero_%s.png" % [UI_DIR, name]
+
+
 func _ready() -> void:
 	for i in Mage.all.size():
 		card_row.add_child(_make_card(Mage.all[i], i))
@@ -43,7 +52,7 @@ func _make_card(mage: MageData, index: int) -> Control:
 	card.add_child(lines)
 
 	var hero := TextureRect.new()
-	hero.texture = load("%s/hero_%s.png" % [UI_DIR, palette])
+	hero.texture = load(_hero_path(palette))
 	hero.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hero.custom_minimum_size = Vector2(0, 190)
 	hero.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
