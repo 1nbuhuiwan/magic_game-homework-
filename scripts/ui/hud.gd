@@ -3,15 +3,19 @@ extends CanvasLayer
 ##
 ## 只监听 EventBus，不直接引用玩家。所以以后换角色、加第二个玩家都不用改这里。
 
-@onready var health_bar: ProgressBar = $Root/Stats/Margin/Lines/HealthBar
-@onready var mana_bar: ProgressBar = $Root/Stats/Margin/Lines/ManaBar
-@onready var level_label: Label = $Root/Stats/Margin/Lines/LevelLabel
-@onready var mage_label: Label = $Root/Stats/Margin/Lines/MageLabel
-@onready var state_label: Label = $Root/Stats/Margin/Lines/StateLabel
-@onready var affinity_label: Label = $Root/Stats/Margin/Lines/AffinityLabel
+const UI_DIR := "res://assets/sprites/ui"
+
+@onready var health_bar: ProgressBar = $Root/LeftPanel/HealthBar
+@onready var mana_bar: ProgressBar = $Root/LeftPanel/ManaBar
+@onready var portrait: TextureRect = $Root/LeftPanel/Portrait
+@onready var level_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/LevelLabel
+@onready var mage_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/MageLabel
+@onready var state_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/StateLabel
+@onready var affinity_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/AffinityLabel
+@onready var skill_mage: TextureRect = $Root/SkillColumn/SkillMage
 @onready var fog: TextureRect = $Root/Fog
 @onready var haze: TextureRect = $Root/Haze
-@onready var xp_bar: ProgressBar = $Root/XpBar
+@onready var xp_bar: ProgressBar = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/XpBar
 @onready var prompt_label: Label = $Root/PromptLabel
 @onready var toast_label: Label = $Root/ToastLabel
 @onready var screen_tint: ColorRect = $Root/ScreenTint
@@ -33,6 +37,9 @@ func _ready() -> void:
 
 	prompt_label.text = ""
 	toast_label.text = ""
+	# 空标签也会占一整行高度，没内容时收起来，面板才不会留一截空白。
+	state_label.visible = false
+	affinity_label.visible = false
 	_sync_from_state()
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 
@@ -62,7 +69,9 @@ func _update_affinity() -> void:
 	var affinity := PlayerEffects.ice_affinity()
 	if affinity <= 0.01:
 		affinity_label.text = ""
+		affinity_label.visible = false
 		return
+	affinity_label.visible = true
 	affinity_label.text = "冰系亲和 +%d%%" % roundi(
 			affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0)
 
@@ -73,6 +82,7 @@ func _update_status_banner() -> void:
 	var report := Statuses.active_report()
 	if report.is_empty():
 		state_label.text = ""
+		state_label.visible = false
 		return
 	var parts: PackedStringArray = []
 	var active := false
@@ -81,6 +91,7 @@ func _update_status_banner() -> void:
 		if not entry["aftermath"]:
 			active = true
 	state_label.text = "  ".join(parts)
+	state_label.visible = true
 	state_label.add_theme_color_override("font_color",
 			Color(1.0, 0.82, 0.45) if active else Color(0.68, 0.68, 0.74))
 
@@ -106,6 +117,12 @@ func _on_loadout_changed(primary: MageData, blessing: MageData) -> void:
 	if primary == null:
 		mage_label.text = ""
 		return
+	# 头像和魔法师技能图标跟着主属性换色。
+	var palette := "arcane"
+	if primary.spell != null:
+		palette = Elements.palette_name(primary.spell.element)
+	portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
+	skill_mage.texture = load("%s/skill_mage_%s.png" % [UI_DIR, palette])
 	var line := "法师：%s" % primary.display_name
 	if blessing != null:
 		line += "　＋ 祝福 %s（%.1f 倍）" % [

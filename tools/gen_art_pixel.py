@@ -23,6 +23,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import gen_ui_icons
+
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "assets" / "sprites"
 CHAR_DIR = OUT_DIR / "char"
@@ -473,4 +475,5 @@ if __name__ == "__main__":
     fog_vignette()
     heat_haze()
     mage_parts()
+    gen_ui_icons.generate(OUT_DIR)
     print("done")
