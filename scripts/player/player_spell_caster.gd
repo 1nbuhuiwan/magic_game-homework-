@@ -47,6 +47,10 @@ func _process(delta: float) -> void:
 	for stat_id in spell.self_push:
 		Survival.push(str(stat_id), float(spell.self_push[stat_id]) * power)
 
+	# 抡一下法杖（武器挂在手上，所以挥手臂就够了）
+	var rig := get_parent().get_node_or_null("Rig")
+	if rig != null and rig.has_method("play_attack"):
+		rig.play_attack()
 	_cast(spell, power)
 
 

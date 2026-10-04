@@ -20,6 +20,8 @@ extends Node3D
 ## 不用 render_priority 是因为那会和场景里其他透明物体（树、阴影）
 ## 抢同一个优先级区间，导致一棵树被插进角色身体中间。
 const DEPTH_STEP := 0.02
+## 挥杖动作的时长（秒）。
+const ATTACK_TIME := 0.30
 
 ## 一张贴图像素对应多少世界单位。全身 142 像素 → 约 1.56 世界单位。
 const PIXEL_SIZE := 0.0181
@@ -54,7 +56,8 @@ const FALLBACK_PALETTE := "arcane"
 @onready var torso: Sprite3D = $Torso
 @onready var head: Sprite3D = $Head
 @onready var hat: Sprite3D = $Hat
-@onready var staff: Sprite3D = $Staff
+@onready var hand: Node3D = $ArmFront/Hand
+@onready var weapon: Sprite3D = $ArmFront/Hand/Weapon
 
 var _parts: Array[Sprite3D] = []
 var _palette: String = ""
@@ -62,10 +65,11 @@ var _basis: Basis = Basis()
 var _flip: bool = false
 var _phase: float = 0.0
 var _motion: float = 0.0
+var _attack: float = 0.0
 
 
 func _ready() -> void:
-	_parts = [staff, leg_back, arm_back, torso, leg_front, head, hat, arm_front]
+	_parts = [leg_back, arm_back, torso, leg_front, head, hat, arm_front, weapon]
 	_place_parts()
 	set_palette(FALLBACK_PALETTE)
 	_follow_camera()
@@ -92,7 +96,7 @@ func set_palette(palette: String) -> void:
 	leg_back.texture = load("%s/leg.png" % dir)
 	leg_front.texture = load("%s/leg.png" % dir)
 	hat.texture = load("%s/hat.png" % dir)
-	staff.texture = load("%s/staff.png" % dir)
+	weapon.texture = load("%s/staff.png" % dir)
 
 
 ## 0 = 站住，1 = 全速跑。用来控制摆动的幅度和频率。
@@ -137,27 +141,27 @@ func _place_parts() -> void:
 	# 顺序是 后腿 → 前腿 → 后手 → 躯干 → 头 → 帽子 → 前手。
 	leg_back.position = Vector3(_px(-LEG_SPREAD), _joint(HIP), DEPTH_STEP * 6.0)
 	leg_front.position = Vector3(_px(LEG_SPREAD), _joint(HIP), DEPTH_STEP * 5.0)
-	arm_back.position = Vector3(_px(-ARM_SPREAD), _joint(SHOULDER), DEPTH_STEP * 4.0)
+	arm_back.position = Vector3(_px(ARM_SPREAD), _joint(SHOULDER), DEPTH_STEP * 4.0)
 	torso.position = Vector3(0.0, _joint(TORSO_BOTTOM), DEPTH_STEP * 3.0)
 	head.position = Vector3(0.0, _joint(NECK), DEPTH_STEP * 2.0)
 	hat.position = Vector3(0.0, _joint(HAT_BASE), DEPTH_STEP)
-	arm_front.position = Vector3(_px(ARM_SPREAD), _joint(SHOULDER), 0.0)
-	staff.position = Vector3(_px(-23.0), _joint(82.0), DEPTH_STEP * 7.0)
+	arm_front.position = Vector3(_px(-ARM_SPREAD), _joint(SHOULDER), 0.0)
 
 	# offset 的单位是贴图像素，取半个高度就能把底/顶对齐到节点原点。
 	# offset = 关节行 - 半个画布高（画布 88 高，所以是 -44）
-	leg_back.offset = Vector2(0.0, 30.0)
-	leg_front.offset = Vector2(0.0, 30.0)
-	arm_back.offset = Vector2(0.0, 2.0)
-	arm_front.offset = Vector2(0.0, 2.0)
+	leg_back.offset = Vector2(0.0, -8.0)
+	leg_front.offset = Vector2(0.0, -8.0)
+	arm_back.offset = Vector2(0.0, -15.0)
+	arm_front.offset = Vector2(0.0, -15.0)
 	torso.offset = Vector2(0.0, 36.0)
 	head.offset = Vector2(0.0, -4.0)
 	hat.offset = Vector2(0.0, -22.0)
-	staff.offset = Vector2(0.0, 38.0)
+	weapon.offset = Vector2(0.0, 18.0)
 
 	# 镜像不靠负缩放（会翻掉面朝向），改成镜像站位 + 翻转贴图。
 	leg_back.position.x *= dir
 	leg_front.position.x *= dir
+	hand.position = Vector3(0.0, -23.0 * PIXEL_SIZE, 0.0)
 	arm_back.position.x *= dir
 	arm_front.position.x *= dir
 	for part in _parts:
@@ -165,6 +169,12 @@ func _place_parts() -> void:
 		part.pixel_size = PIXEL_SIZE
 		# 像素风的贴图必须用最近邻采样，否则放大后会糊成一团。
 		part.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+
+
+## 施法时抡一下法杖。武器挂在手上，所以挥手臂就等于挥武器 ——
+## 以后换成别的武器，动作是一样的。
+func play_attack() -> void:
+	_attack = ATTACK_TIME
 
 
 func _animate(delta: float) -> void:
@@ -178,7 +188,13 @@ func _animate(delta: float) -> void:
 	leg_back.rotation.z = swing * amplitude * dir
 	leg_front.rotation.z = -swing * amplitude * dir
 	arm_back.rotation.z = (-ARM_REST_TILT - swing * amplitude * 0.7) * dir
-	arm_front.rotation.z = (ARM_REST_TILT + swing * amplitude * 0.7) * dir
+	if _attack > 0.0:
+		# 抬手 → 下劈，走一段弧
+		_attack = maxf(0.0, _attack - delta)
+		var k := 1.0 - _attack / ATTACK_TIME
+		arm_front.rotation.z = (ARM_REST_TILT + lerpf(1.15, -0.75, k)) * dir
+	else:
+		arm_front.rotation.z = (ARM_REST_TILT + swing * amplitude * 0.7) * dir
 
 	# 走动时上下颠一点，站住时轻微呼吸。
 	var bob := absf(sin(_phase)) * 0.028 * _motion + sin(_phase) * 0.006

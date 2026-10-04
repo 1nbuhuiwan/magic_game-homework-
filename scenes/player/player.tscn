@@ -34,9 +34,6 @@ material_override = SubResource("Mat_shadow")
 [node name="Rig" type="Node3D" parent="."]
 script = ExtResource("3_rig")
 
-[node name="Staff" type="Sprite3D" parent="Rig"]
-double_sided = true
-
 [node name="LegBack" type="Sprite3D" parent="Rig"]
 double_sided = true
 
@@ -56,6 +53,11 @@ double_sided = true
 double_sided = true
 
 [node name="ArmFront" type="Sprite3D" parent="Rig"]
+double_sided = true
+
+[node name="Hand" type="Node3D" parent="Rig/ArmFront"]
+
+[node name="Weapon" type="Sprite3D" parent="Rig/ArmFront/Hand"]
 double_sided = true
 
 [node name="Collision" type="CollisionShape3D" parent="."]

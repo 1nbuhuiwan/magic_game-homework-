@@ -235,9 +235,18 @@ def _torso(palette) -> Image.Image:
     return img
 
 
+## 四肢和武器用**独立小画布**，枢轴放在正中间那条线上。
+## 躯干/头/帽子用 64x88 的大画布没问题（它们不转），
+## 但四肢要绕关节转，用大画布的话枢轴会偏，转起来就飞出去。
+ARM_W, ARM_H = 20, 30      # 枢轴在顶边中心（肩膀）
+LEG_W, LEG_H = 18, 16      # 枢轴在顶边中心（胯）
+STAFF_W, STAFF_H = 18, 80  # 枢轴在握把那一点
+STAFF_GRIP_ROW = 58
+
+
 def _arm(palette) -> Image.Image:
-    """袖子加手。画布 64x88，关节（肩膀）在 y=46。只画左臂，右臂用翻转复用。"""
-    img, d = _art(PART_W, PART_H)
+    """一只手臂：袖子 + 手。枢轴在顶边中心。只画左手，右手翻转复用。"""
+    img, d = _art(ARM_W, ARM_H)
     R = _tones(palette["robe"])
     S = _tones((240, 202, 158))
     O = _outline()
@@ -245,39 +254,41 @@ def _arm(palette) -> Image.Image:
     def p(pts, c):
         d.polygon(pts, fill=c)
 
-    p([(14, 46), (24, 46), (24, 60), (14, 60)], O)
-    p([(15, 47), (23, 47), (23, 59), (15, 59)], R[2])
-    p([(15, 47), (18, 47), (18, 59), (15, 59)], R[3])
-    p([(20, 47), (23, 47), (23, 59), (20, 59)], R[1])
-    p([(18, 55), (23, 55), (23, 60), (18, 60)], R[0])
-    d.rectangle((13, 58, 25, 66), fill=O)
-    d.rectangle((14, 59, 24, 65), fill=S[2])
-    d.rectangle((14, 59, 18, 65), fill=S[3])
-    d.rectangle((21, 59, 24, 65), fill=S[1])
-    d.line((18, 59, 18, 65), fill=S[0])
+    p([(5, 0), (16, 0), (16, 18), (5, 18)], O)
+    p([(6, 1), (15, 1), (15, 17), (6, 17)], R[2])
+    p([(6, 1), (9, 1), (9, 17), (6, 17)], R[3])
+    p([(12, 1), (15, 1), (15, 17), (12, 17)], R[1])
+    d.rectangle((4, 15, 17, 20), fill=O)
+    d.rectangle((5, 16, 16, 19), fill=R[0])
+    # 手
+    d.rectangle((4, 19, 16, 28), fill=O)
+    d.rectangle((5, 20, 15, 27), fill=S[2])
+    d.rectangle((5, 20, 9, 27), fill=S[3])
+    d.rectangle((12, 20, 15, 27), fill=S[1])
+    d.line((10, 21, 10, 26), fill=S[0])
     return img
 
 
 def _leg(palette) -> Image.Image:
-    """靴子。画布 64x88，关节（胯）在 y=74。只画左腿。"""
-    img, d = _art(PART_W, PART_H)
+    """一只靴子。枢轴在顶边中心（胯）。"""
+    img, d = _art(LEG_W, LEG_H)
     W = _tones((96, 70, 48))
     O = _outline()
 
     def p(pts, c):
         d.polygon(pts, fill=c)
 
-    p([(18, 74), (29, 74), (31, 84), (16, 84)], O)
-    p([(19, 75), (28, 75), (29, 83), (17, 83)], W[2])
-    p([(24, 75), (28, 75), (29, 83), (24, 83)], W[1])
-    p([(19, 75), (23, 75), (22, 83), (17, 83)], W[3])
-    d.rectangle((16, 82, 31, 84), fill=W[0])
+    p([(1, 0), (14, 0), (16, 12), (0, 12)], O)
+    p([(2, 1), (13, 1), (15, 11), (1, 11)], W[2])
+    p([(8, 1), (13, 1), (15, 11), (8, 11)], W[1])
+    p([(2, 1), (6, 1), (5, 11), (1, 11)], W[3])
+    d.rectangle((0, 10, 16, 13), fill=W[0])
     return img
 
 
 def _staff(palette) -> Image.Image:
-    """法杖。画布 64x88，关节（杖底）在 y=82。"""
-    img, d = _art(PART_W, PART_H)
+    """法杖。枢轴在握把那一点（第 58 行），方便挂到手上。"""
+    img, d = _art(STAFF_W, STAFF_H)
     W = _tones((132, 94, 58))
     T = _tones(palette["trim"])
     O = _outline()
@@ -285,18 +296,19 @@ def _staff(palette) -> Image.Image:
     def p(pts, c):
         d.polygon(pts, fill=c)
 
-    d.rectangle((7, 20, 11, 81), fill=W[2])
-    d.rectangle((7, 20, 8, 81), fill=W[3])
-    d.rectangle((10, 20, 11, 81), fill=W[0])
+    d.rectangle((8, 16, 12, 77), fill=W[2])
+    d.rectangle((8, 16, 9, 77), fill=W[3])
+    d.rectangle((11, 16, 12, 77), fill=W[0])
     # 缠绳
-    for y in range(26, 78, 8):
-        d.rectangle((6, y, 12, y + 2), fill=W[4])
-        d.rectangle((6, y + 2, 12, y + 3), fill=W[0])
-    p([(4, 4), (14, 4), (16, 12), (14, 20), (4, 20), (2, 12)], O)
-    p([(5, 5), (13, 5), (15, 12), (13, 19), (5, 19), (3, 12)], T[2])
-    p([(6, 7), (12, 7), (13, 12), (12, 17), (6, 17), (5, 12)], T[4])
-    d.rectangle((7, 8, 11, 16), fill=(255, 255, 255, 255))
-    d.rectangle((7, 8, 8, 16), fill=T[3])
+    for y in range(22, 74, 7):
+        d.rectangle((7, y, 13, y + 2), fill=W[4])
+        d.rectangle((7, y + 2, 13, y + 3), fill=W[0])
+    # 杖头
+    p([(5, 1), (15, 1), (17, 9), (15, 17), (5, 17), (3, 9)], O)
+    p([(6, 2), (14, 2), (16, 9), (14, 16), (6, 16), (4, 9)], T[2])
+    p([(7, 4), (13, 4), (14, 9), (13, 14), (7, 14), (6, 9)], T[4])
+    d.rectangle((8, 5, 12, 13), fill=(255, 255, 255, 255))
+    d.rectangle((8, 5, 9, 13), fill=T[3])
     return img
 
 
