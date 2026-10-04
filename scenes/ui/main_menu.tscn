@@ -1,98 +1,47 @@
 [gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/main_menu.gd" id="1_menu"]
-
-[sub_resource type="StyleBoxFlat" id="SB_info"]
-bg_color = Color(0.06, 0.07, 0.1, 0.9)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.62, 0.55, 0.92, 0.4)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/bg_stars.png" id="2_bg"]
 
 [node name="MainMenu" type="Control"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="TextureRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-color = Color(0.07, 0.07, 0.11, 1)
+texture_filter = 1
+stretch_mode = 1
+texture = ExtResource("2_bg")
 
 [node name="Layout" type="VBoxContainer" parent="."]
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -640.0
-offset_top = -400.0
-offset_right = 640.0
-offset_bottom = 400.0
-theme_override_constants/separation = 12
+offset_left = -660.0
+offset_top = -390.0
+offset_right = 660.0
+offset_bottom = 390.0
+theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Layout"]
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 44
+theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
+theme_override_colors/font_outline_color = Color(0.08, 0.06, 0.14, 1)
+theme_override_constants/outline_size = 12
 horizontal_alignment = 1
-text = "Mage Odyssey"
+text = "选择你的命运"
 
 [node name="Hint" type="Label" parent="Layout"]
 theme_override_font_sizes/font_size = 16
-theme_override_colors/font_color = Color(0.72, 0.72, 0.82, 1)
+theme_override_colors/font_color = Color(0.74, 0.72, 0.84, 1)
 horizontal_alignment = 1
-text = "主魔法师决定你的法术、属性抗性和数值耐受；祝福魔法师让你也能用那一系的攻击，但只有 0.8 倍威力。"
+text = "先选主魔法师，下一步再选祝福"
 
-[node name="Columns" type="HBoxContainer" parent="Layout"]
+[node name="Cards" type="HBoxContainer" parent="Layout"]
 size_flags_vertical = 3
-theme_override_constants/separation = 28
-
-[node name="PrimaryColumn" type="VBoxContainer" parent="Layout/Columns"]
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="PrimaryHeader" type="Label" parent="Layout/Columns/PrimaryColumn"]
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.82, 0.76, 1, 1)
-horizontal_alignment = 1
-text = "主魔法师"
-
-[node name="PrimaryList" type="VBoxContainer" parent="Layout/Columns/PrimaryColumn"]
-theme_override_constants/separation = 6
-
-[node name="BlessingColumn" type="VBoxContainer" parent="Layout/Columns"]
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="BlessingHeader" type="Label" parent="Layout/Columns/BlessingColumn"]
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.7, 0.86, 1, 1)
-horizontal_alignment = 1
-text = "魔法师祝福"
-
-[node name="BlessingList" type="VBoxContainer" parent="Layout/Columns/BlessingColumn"]
-theme_override_constants/separation = 6
-
-[node name="Info" type="PanelContainer" parent="Layout"]
-custom_minimum_size = Vector2(0, 236)
-theme_override_styles/panel = SubResource("SB_info")
-
-[node name="InfoMargin" type="MarginContainer" parent="Layout/Info"]
-theme_override_constants/margin_left = 20
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 20
-theme_override_constants/margin_bottom = 14
-
-[node name="InfoLabel" type="Label" parent="Layout/Info/InfoMargin"]
-theme_override_font_sizes/font_size = 15
-autowrap_mode = 3
-text = ""
-
-[node name="StartButton" type="Button" parent="Layout"]
-custom_minimum_size = Vector2(0, 52)
-theme_override_font_sizes/font_size = 22
-text = "开始冒险"
+theme_override_constants/separation = 20
+alignment = 1

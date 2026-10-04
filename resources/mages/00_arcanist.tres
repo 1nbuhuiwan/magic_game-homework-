@@ -11,3 +11,7 @@ spell = ExtResource("2_spell")
 sprite_tint = Color(1, 1, 1, 1)
 element_resistance = {}
 tolerance_bonus = {}
+attack = 90
+defense = 70
+speed = 75
+skill_names = PackedStringArray("暗影打击", "遁形", "深渊之握")

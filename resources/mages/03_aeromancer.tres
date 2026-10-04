@@ -17,3 +17,7 @@ tolerance_bonus = {
 "temperature": 5.0,
 "sanity": -5.0
 }
+attack = 65
+defense = 65
+speed = 95
+skill_names = PackedStringArray("旋风斩", "风之护盾", "龙卷风暴")

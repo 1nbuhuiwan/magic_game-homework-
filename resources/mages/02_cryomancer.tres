@@ -17,3 +17,7 @@ tolerance_bonus = {
 "humidity": 6.0,
 "temperature": -4.0
 }
+attack = 70
+defense = 65
+speed = 55
+skill_names = PackedStringArray("冰霜新星", "绝对零度", "冰川降临")

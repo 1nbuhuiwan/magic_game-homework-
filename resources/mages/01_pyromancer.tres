@@ -17,3 +17,7 @@ tolerance_bonus = {
 "temperature": 6.0,
 "humidity": -5.0
 }
+attack = 85
+defense = 40
+speed = 60
+skill_names = PackedStringArray("火球术", "烈焰护盾", "陨石坠落")

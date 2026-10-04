@@ -11,6 +11,13 @@ extends Resource
 @export var spell: SpellData
 @export var sprite_tint: Color = Color.WHITE
 
+@export_group("选择界面展示")
+## 卡片上的三个数值和三个专属技能名。技能名只是展示，效果还没做。
+@export var attack: int = 60
+@export var defense: int = 60
+@export var speed: int = 60
+@export var skill_names: PackedStringArray = []
+
 ## 属性抗性：Elements.Kind -> 倍率。0.6 = 只吃六成，1.35 = 多吃三成五。
 @export var element_resistance: Dictionary = {}
 

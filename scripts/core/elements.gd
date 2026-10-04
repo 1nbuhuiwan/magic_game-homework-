@@ -112,6 +112,20 @@ static func palette_name(kind: int) -> String:
 	return str(PALETTE.get(kind, "arcane"))
 
 
+## 界面用的属性主色（卡片边框、按钮、名字）。
+static func ui_color(kind: int) -> Color:
+	match kind:
+		Kind.FIRE:
+			return Color(0.86, 0.34, 0.25)
+		Kind.ICE:
+			return Color(0.45, 0.65, 0.88)
+		Kind.WIND:
+			return Color(0.38, 0.74, 0.66)
+		Kind.DARK, Kind.ARCANE:
+			return Color(0.46, 0.38, 0.7)
+	return Color(0.62, 0.62, 0.68)
+
+
 static func tint(kind: int) -> Color:
 	match kind:
 		Kind.FIRE:
