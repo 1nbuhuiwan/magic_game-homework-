@@ -17,7 +17,11 @@
 from PIL import Image, ImageDraw
 
 SS = 4                      # 超采样倍数
-W, H = 96, 132              # 立绘画布
+# 形状按"作者空间" 96x132 写，渲染时放大到 160x220。
+# 这样老坐标不用重写，细节又可以用小数坐标表达得更细。
+AUTHOR_W, AUTHOR_H = 96.0, 132.0
+W, H = 160, 220             # 实际画布
+K = W / AUTHOR_W            # 放大系数 ≈ 1.667
 FOOT_ROW = 129.0            # 脚底
 CENTER_COL = 48.0           # 角色中轴
 
@@ -75,25 +79,25 @@ def render(w: int, h: int, draw_fn) -> Image.Image:
 
 
 def _poly(d, ss, pts, color):
-    d.polygon([(round(x * ss), round(y * ss)) for x, y in pts], fill=_px(color))
+    d.polygon([(round(x * K * ss), round(y * K * ss)) for x, y in pts], fill=_px(color))
 
 
 def _ell(d, ss, x0, y0, x1, y1, color):
-    d.ellipse((round(x0 * ss), round(y0 * ss), round(x1 * ss) - 1, round(y1 * ss) - 1),
-              fill=_px(color))
+    d.ellipse((round(x0 * K * ss), round(y0 * K * ss),
+               round(x1 * K * ss) - 1, round(y1 * K * ss) - 1), fill=_px(color))
 
 
-def _line(d, ss, pts, color, width=1):
-    d.line([(round(x * ss), round(y * ss)) for x, y in pts],
-           fill=_px(color), width=max(1, int(width * ss)))
+def _line(d, ss, pts, color, width=1.0):
+    d.line([(round(x * K * ss), round(y * K * ss)) for x, y in pts],
+           fill=_px(color), width=max(1, int(width * K * ss)))
 
 
 # ── 各部位 ─────────────────────────────────────────────────────────────
 # 每个函数都在自己的小画布上画，并且**枢轴在自己画布的正中心线上**。
 
-ARM_W, ARM_H = 30, 46
-LEG_W, LEG_H = 28, 26
-STAFF_W, STAFF_H = 28, 122
+ARM_W, ARM_H = round(30 * K), round(46 * K)
+LEG_W, LEG_H = round(28 * K), round(26 * K)
+STAFF_W, STAFF_H = round(28 * K), round(122 * K)
 
 
 def part_arm(p) -> Image.Image:
@@ -116,8 +120,12 @@ def part_arm(p) -> Image.Image:
         _poly(d, ss, [(9, 29), (21, 29), (22, 43), (19, 44), (9, 44), (8, 43), (9, 29)], S[2])
         _poly(d, ss, [(9, 29), (14, 29), (13, 44), (9, 44), (8, 43)], S[3])
         _poly(d, ss, [(19, 30), (21, 30), (22, 43), (19, 44)], S[1])
+        # 手指：三道分隔线，手才不是一块肉
         _line(d, ss, [(15, 31), (14, 43)], S[0])
+        _line(d, ss, [(17, 35), (16.5, 43)], S[0], 0.7)
         _line(d, ss, [(12, 33), (17, 33)], S[0])   # 拇指
+        _line(d, ss, [(9.5, 30), (9.5, 43)], S[4], 0.7)
+        _poly(d, ss, [(9, 29), (11, 29), (10, 34), (9, 34)], S[4])
 
     return render(ARM_W, ARM_H, draw)
 
@@ -180,6 +188,11 @@ def part_torso(p) -> Image.Image:
             _line(d, ss, [(fx, fy), (fx - 2, fy + 8), (fx - 3, fy + 15)], R[1])
         _line(d, ss, [(59, 74), (62, 92), (65, 108)], R[1])
         _line(d, ss, [(62, 92), (66, 110)], R[0])
+        # 缝线：沿袍身两侧各走一道虚线
+        for i in range(9):
+            y = 68 + i * 5
+            _line(d, ss, [(33 - i * 0.8, y), (33 - i * 0.8, y + 3)], T[3], 0.6)
+            _line(d, ss, [(63 + i * 0.9, y), (63 + i * 0.9, y + 3)], T[3], 0.6)
         # 下摆
         _poly(d, ss, [(20, 112), (76, 112), (76, 120), (20, 120)], T[1])
         _poly(d, ss, [(20, 112), (76, 112), (76, 115), (20, 115)], T[3])
@@ -212,8 +225,12 @@ def part_head(p) -> Image.Image:
         _poly(d, ss, [(31, 49), (45, 49), (42, 72), (34, 72), (28, 62)], B[3])
         _poly(d, ss, [(55, 52), (68, 62), (62, 72), (55, 75)], B[1])
         _poly(d, ss, [(60, 56), (68, 62), (62, 72), (60, 73)], B[0])
-        for bx in (36, 43, 50, 57, 63):
-            _line(d, ss, [(bx, 56), (bx - 2, 68)], B[1])
+        # 胡须：分成长短两组，长短交错才不会像梳子
+        for bx, depth in ((36, 68), (43, 66), (50, 68), (57, 66), (63, 63)):
+            _line(d, ss, [(bx, 56), (bx - 2, depth)], B[1])
+            _line(d, ss, [(bx + 1, 58), (bx, depth - 5)], B[0], 0.6)
+        for bx in (39.5, 46.5, 53.5, 60):
+            _line(d, ss, [(bx, 54), (bx - 1, 62)], B[4], 0.6)
         _line(d, ss, [(34, 52), (32, 62)], B[4])
         # 脸
         _poly(d, ss, [(30, 30), (66, 30), (69, 48), (64, 58), (32, 58), (27, 48)], O)
@@ -255,6 +272,10 @@ def part_hat(p) -> Image.Image:
         _ell(d, ss, 48, 23, 83, 38, Hh[1])
         _ell(d, ss, 62, 26, 83, 37, Hh[0])
         _ell(d, ss, 13, 23, 40, 38, Hh[4])
+        # 帽褶：两道弧线，帽子才不是个光锥
+        _line(d, ss, [(44, 6), (42, 14), (41, 21)], Hh[0], 0.8)
+        _line(d, ss, [(53, 8), (55, 15), (56, 21)], Hh[0], 0.8)
+        _line(d, ss, [(46, 4), (45, 12)], Hh[4], 0.7)
         # 帽带
         _poly(d, ss, [(22, 27), (74, 27), (74, 32), (22, 32)], T[1])
         _poly(d, ss, [(22, 27), (74, 27), (74, 29), (22, 29)], T[3])
@@ -263,33 +284,35 @@ def part_hat(p) -> Image.Image:
     return render(W, H, draw)
 
 
-def _paste(dst: Image.Image, src: Image.Image, dx: float, dy: float) -> None:
-    dst.alpha_composite(src, (int(round(dx)), int(round(dy))))
-
-
 def hero(p) -> Image.Image:
-    """立绘 = 把分件按画序叠起来。所以它和游戏内拼出来的是同一张图。"""
-    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    staff = part_staff(p)
-    arm = part_arm(p)
-    leg = part_leg(p)
-    torso = part_torso(p)
-    head = part_head(p)
-    hat = part_hat(p)
+    """立绘 = 把分件按画序叠起来。所以它和游戏内拼出来的是同一张图。
 
-    # 法杖在最里层，握把对在第 87 行、中轴左侧 29 像素
-    _paste(out, staff, CENTER_COL - 29 - 14, STAFF_GRIP - 87)
-    # 后腿（镜像）
-    _paste(out, leg.transpose(Image.FLIP_LEFT_RIGHT),
-           CENTER_COL + LEG_SPREAD - LEG_W / 2, HIP)
-    # 后手（镜像）
-    _paste(out, arm.transpose(Image.FLIP_LEFT_RIGHT),
-           CENTER_COL + ARM_SPREAD - ARM_W / 2, SHOULDER)
-    _paste(out, torso, 0, 0)
-    _paste(out, leg, CENTER_COL - LEG_SPREAD - LEG_W / 2, HIP)
-    _paste(out, head, 0, 0)
-    _paste(out, hat, 0, 0)
-    _paste(out, arm, CENTER_COL - ARM_SPREAD - ARM_W / 2, SHOULDER)
+    注意每个部件的"原点"要按画布中心和关节反推 —— 画布放大了，
+    这些位置也必须跟着 ×K，否则部件会全部挤在一起。
+    """
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    staff, arm, leg = part_staff(p), part_arm(p), part_leg(p)
+    torso, head, hat = part_torso(p), part_head(p), part_hat(p)
+
+    def place(img, ox, oy):
+        out.alpha_composite(img, (int(round(ox * K)), int(round(oy * K))))
+
+    leg_cx = LEG_W / 2.0 / K      # 腿部画布的作者空间半宽
+    arm_cx = ARM_W / 2.0 / K
+    staff_cx = STAFF_W / 2.0 / K
+
+    # 法杖：握把（局部 STAFF_GRIP 行）对到立绘的握把位置
+    place(staff, (CENTER_COL - 29.0) - staff_cx, STAFF_GRIP - STAFF_GRIP)
+    # 后腿 / 后手（镜像）
+    place(leg.transpose(Image.FLIP_LEFT_RIGHT),
+          (CENTER_COL + LEG_SPREAD) - leg_cx, HIP)
+    place(arm.transpose(Image.FLIP_LEFT_RIGHT),
+          (CENTER_COL + ARM_SPREAD) - arm_cx, SHOULDER)
+    place(torso, 0.0, 0.0)
+    place(leg, (CENTER_COL - LEG_SPREAD) - leg_cx, HIP)
+    place(head, 0.0, 0.0)
+    place(hat, 0.0, 0.0)
+    place(arm, (CENTER_COL - ARM_SPREAD) - arm_cx, SHOULDER)
     return out
 
 
