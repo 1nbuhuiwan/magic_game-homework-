@@ -16,8 +16,20 @@ const FALLBACK := "fire"
 const HEIGHT := 1.56
 ## 画布边长（所有部件统一 64）。
 const CANVAS := 64.0
-## 攻击时前倾的时长。
+## 攻击动作的时长。
 const ATTACK_TIME := 0.3
+
+## 动画风格。**这是视角决定的，不是喜好问题。**
+##
+## FRONT = 角色画的是正面（当前美术）：
+##   正面视角下绕关节旋转四肢会变成"劈叉"，所以腿只能竖直交替抬起（原地踏步）。
+## SIDE  = 角色画的是 3/4 侧视：
+##   这时绕胯/肩旋转才是"前后摆"，才是真正的迈步和挥臂。
+##
+## 将来美术换成 3/4 侧视，把 ANIM_STYLE 改成 SIDE 就切回骨骼式动作，
+## 其余逻辑不用动。规范在 docs/美术标准.md。
+enum AnimStyle { FRONT, SIDE }
+const ANIM_STYLE: AnimStyle = AnimStyle.FRONT
 
 ## 各关节在 64x64 画布上的行号（美术标准里定死的）。
 const ROW_HAT := 22.0
@@ -159,34 +171,79 @@ func _animate(delta: float) -> void:
 	var swing := sin(_phase)
 	var dir := -1.0 if _flip else 1.0
 
-	# 两条腿交替前后摆，绕胯部旋转
+	# 身体起伏：两种风格共用
+	var bob := absf(swing) * 0.045 * _motion + sin(_phase) * 0.008
+	var squash := 1.0 - 0.05 * _motion * maxf(0.0, -cos(_phase * 2.0))
+
+	if ANIM_STYLE == AnimStyle.FRONT:
+		_animate_front(swing, bob)
+	else:
+		_animate_side(swing, dir, bob)
+
+	# 上半身跟着起伏（两种风格共用）
+	for part in [torso, head, hat]:
+		if part.visible:
+			var base := _joint(ROW_TORSO if part == torso
+					else (ROW_HEAD if part == head else ROW_HAT))
+			part.position.y = base + bob
+			part.scale = Vector3(1.0 + (1.0 - squash) * 0.5, squash, 1.0)
+
+	if _attack > 0.0:
+		_attack = maxf(0.0, _attack - delta)
+		_play_attack_pose(1.0 - _attack / ATTACK_TIME, dir, bob)
+	else:
+		for part in [torso, head, hat]:
+			if part.visible:
+				part.rotation.z = 0.0
+
+
+## 正面视角：腿竖直交替抬起（原地踏步），不旋转。
+## 正面画斜着转腿会让两条腿朝两边劈开，那是错的。
+func _animate_front(swing: float, bob: float) -> void:
+	var lift := 0.06 * _motion
+	var hip := _joint(ROW_HIP)
+	leg_front.position = Vector3(_px(LEG_SPREAD), hip + maxf(0.0, swing) * lift, 0.0)
+	leg_back.position = Vector3(_px(-LEG_SPREAD), hip + maxf(0.0, -swing) * lift, 0.0)
+	leg_front.rotation.z = 0.0
+	leg_back.rotation.z = 0.0
+	# 手臂跟着身体起伏，另外自己再轻轻抬一点，别像两根棍子
+	var shoulder := _joint(ROW_SHOULDER) + bob
+	if arm_front.visible:
+		arm_front.position.y = shoulder - maxf(0.0, swing) * 0.02
+		arm_front.rotation.z = 0.0
+		arm_back.position.y = shoulder - maxf(0.0, -swing) * 0.02
+		arm_back.rotation.z = 0.0
+
+
+## 3/4 侧视：绕胯/肩旋转，真正的迈步和摆臂。
+func _animate_side(swing: float, dir: float, bob: float) -> void:
 	var amp := 0.30 * _motion
 	leg_front.rotation.z = swing * amp * dir
 	leg_back.rotation.z = -swing * amp * dir
-
-	# 上下起伏 + 落地压扁
-	var bob := absf(swing) * 0.045 * _motion + sin(_phase) * 0.008
-	var squash := 1.0 - 0.05 * _motion * maxf(0.0, -cos(_phase * 2.0))
-	for part in [torso, head, hat]:
-		part.position.y = _joint(ROW_TORSO if part == torso
-				else (ROW_HEAD if part == head else ROW_HAT)) + bob
-		part.scale = Vector3(1.0 + (1.0 - squash) * 0.5, squash, 1.0)
-
-	# 手臂：走路时前后轻摆
+	leg_front.position = Vector3(_px(LEG_SPREAD), _joint(ROW_HIP), 0.0)
+	leg_back.position = Vector3(_px(-LEG_SPREAD), _joint(ROW_HIP), 0.0)
 	if arm_front.visible:
 		var arm_amp := 0.22 * _motion
 		arm_front.rotation.z = swing * arm_amp * dir
 		arm_back.rotation.z = -swing * arm_amp * dir
+		arm_front.position.y = _joint(ROW_SHOULDER) + bob
+		arm_back.position.y = _joint(ROW_SHOULDER) + bob
 
-	# 攻击：上半身前倾 + 前手抡一圈（这才是"挥杖"）
-	if _attack > 0.0:
-		_attack = maxf(0.0, _attack - delta)
-		var k := 1.0 - _attack / ATTACK_TIME
+
+## 攻击姿势。正面视角下"抬手施法"，侧视视角下"抡臂挥杖"。
+func _play_attack_pose(k: float, dir: float, bob: float) -> void:
+	if ANIM_STYLE == AnimStyle.FRONT:
+		var arc := sin(clampf(k, 0.0, 1.0) * PI)
+		for part in [torso, head, hat]:
+			if part.visible:
+				part.rotation.z = -0.06 * arc * dir
+		if arm_front.visible:
+			arm_front.position.y = _joint(ROW_SHOULDER) + bob + 0.17 * arc
+			arm_front.rotation.z = 0.0
+	else:
 		var lean := lerpf(-0.18, 0.20, k) * dir
 		for part in [torso, head, hat]:
-			part.rotation.z = lean
+			if part.visible:
+				part.rotation.z = lean
 		if arm_front.visible:
 			arm_front.rotation.z = lerpf(-1.1, 0.7, k) * dir
-	else:
-		for part in [torso, head, hat]:
-			part.rotation.z = 0.0
