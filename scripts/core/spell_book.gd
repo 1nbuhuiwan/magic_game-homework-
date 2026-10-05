@@ -168,14 +168,15 @@ func _tick_fields(delta: float) -> void:
 
 
 func _fire_projectiles(element: int, dmg: float, count: int) -> void:
+	# 和主法术一样：没有目标就不放，别把蓝耗在空气上
 	var target := _nearest_enemy()
-	var dir := Vector3.FORWARD
-	if target != null:
-		dir = (target.global_position - _player.global_position)
-		dir.y = 0.0
-		dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
-	else:
-		dir = CameraUtil.screen_forward()
+	if target == null:
+		return
+	var dir := (target.global_position - _player.global_position)
+	dir.y = 0.0
+	if dir.length() < 0.01:
+		return
+	dir = dir.normalized()
 	var scene: PackedScene = load("res://scenes/spells/magic_bolt.tscn")
 	if scene == null:
 		return

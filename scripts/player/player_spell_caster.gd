@@ -35,10 +35,17 @@ func _process(delta: float) -> void:
 	var spell := current_spell()
 	if spell == null:
 		return
+
+	# 没有目标就不放。以前这里会朝默认方向空放，把蓝耗光了都打不到人。
+	var target := _nearest_enemy()
+	if aim_mode == AimMode.NEAREST_ENEMY and target == null:
+		_cooldown = 0.0     # 保持待发，敌人一进范围立刻能打
+		return
 	if not GameState.spend_mana(spell.mana_cost):
 		return
 
 	var power := power_scale()
+	_aim_target = target
 	# 冷却 = 法术本身的冷却 × 过热惩罚 ÷ 攻速（失温拖慢、狂热加快）。
 	_cooldown = spell.cooldown * PlayerEffects.cast_cooldown_scale() \
 			/ PlayerEffects.attack_speed_scale(spell.element)
@@ -71,9 +78,12 @@ func _update_facing() -> void:
 		_facing = flat.normalized()
 
 
+var _aim_target: Node3D = null
+
+
 func _aim_direction() -> Vector3:
 	if aim_mode == AimMode.NEAREST_ENEMY:
-		var target := _nearest_enemy()
+		var target := _aim_target
 		if target != null:
 			var to_target := target.global_position - global_position
 			to_target.y = 0.0
