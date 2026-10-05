@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4kfeb5ssdsnw"
-path="res://.godot/imported/weather_dry.png-2767cb7982270f8c0f8a6eaa85b7521e.ctex"
+uid="uid://sjls7xypbjbi"
+path="res://.godot/imported/arm.png-5bc3cf111d88dd43a43c6097594cc29f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/weather_dry.png"
-dest_files=["res://.godot/imported/weather_dry.png-2767cb7982270f8c0f8a6eaa85b7521e.ctex"]
+source_file="res://assets/sprites/parts/fire/arm.png"
+dest_files=["res://.godot/imported/arm.png-5bc3cf111d88dd43a43c6097594cc29f.ctex"]
 
 [params]
 

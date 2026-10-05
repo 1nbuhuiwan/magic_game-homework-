@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3p10qs8sjrc0"
-path="res://.godot/imported/walk_cycle.png-786f575122a44f56c87a6ec0dee8f8e3.ctex"
+uid="uid://cma85p2564caa"
+path="res://.godot/imported/arm.png-f295d12b3f9c51556b180de4d58d42ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/walk_cycle.png"
-dest_files=["res://.godot/imported/walk_cycle.png-786f575122a44f56c87a6ec0dee8f8e3.ctex"]
+source_file="res://assets/sprites/parts/ice/arm.png"
+dest_files=["res://.godot/imported/arm.png-f295d12b3f9c51556b180de4d58d42ce.ctex"]
 
 [params]
 

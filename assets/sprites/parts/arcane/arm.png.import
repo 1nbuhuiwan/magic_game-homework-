@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0u3dkhj4aarv"
-path="res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"
+uid="uid://dwqloa3l2g5n7"
+path="res://.godot/imported/arm.png-1fc5317494523cb7ccc2c2f9fa69c649.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/hud_statuses.png"
-dest_files=["res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"]
+source_file="res://assets/sprites/parts/arcane/arm.png"
+dest_files=["res://.godot/imported/arm.png-1fc5317494523cb7ccc2c2f9fa69c649.ctex"]
 
 [params]
 

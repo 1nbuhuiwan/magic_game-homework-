@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bvn0rwjf08236"
-path="res://.godot/imported/main_menu.png-a605244208a9af2a9e565c2cf17fc44a.ctex"
+uid="uid://cnlnongmevave"
+path="res://.godot/imported/arm.png-311b577f0b9d5cb321bddc6cc5dfcc25.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/main_menu.png"
-dest_files=["res://.godot/imported/main_menu.png-a605244208a9af2a9e565c2cf17fc44a.ctex"]
+source_file="res://assets/sprites/parts/wind/arm.png"
+dest_files=["res://.godot/imported/arm.png-311b577f0b9d5cb321bddc6cc5dfcc25.ctex"]
 
 [params]
 
