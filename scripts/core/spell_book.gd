@@ -42,6 +42,11 @@ var cooldowns: Dictionary = {}
 
 var _player: Node3D = null
 var _aura_timer: float = 0.0
+## 领域类触发后的剩余持续时间（id -> 秒）
+var active: Dictionary = {}
+
+## 领域类一次触发持续多久
+const FIELD_DURATION := 6.0
 
 ## 被动类魔法书加什么。kind 是加成类型，值是每星给的量。
 const BUFFS := {
@@ -73,15 +78,11 @@ func _process(delta: float) -> void:
 	for id in cooldowns.keys():
 		cooldowns[id] = maxf(0.0, cooldowns[id] - delta)
 
-	# 主动流派：冷却好了自动放
-	for id in equipped:
-		if id == "" or not books.has(id):
-			continue
-		var b: Dictionary = books[id]
-		if b["arch"] in [Arch.AURA, Arch.SLOW_FIELD, Arch.STAT_BUFF, Arch.ON_KILL, Arch.MULTI_MOD, Arch.SHIELD]:
-			continue
-		if cooldowns.get(id, 0.0) <= 0.0:
-			_cast(id)
+	# 魔法书**不自动放**，全部靠长按 R 出转盘手动触发。
+	# 自动的只有主法术（player_spell_caster 那套）。
+	# 领域类触发后进入持续状态，这里倒计时。
+	for id in active.keys():
+		active[id] = maxf(0.0, active[id] - delta)
 
 	# 静心/保温/除湿：持续把对应数值往中性拉
 	for kind in ["sanity", "temperature", "humidity"]:
@@ -151,7 +152,15 @@ func is_equipped(id: String) -> bool:
 	return id in equipped
 
 
-## 手动触发（转盘选中的那本）。
+## 被动类（STAT_BUFF / ON_KILL / MULTI_MOD）只装备就生效，不占触发。
+func is_passive(id: String) -> bool:
+	var b: Variant = books.get(id)
+	if b == null:
+		return false
+	return b["arch"] in [Arch.STAT_BUFF, Arch.ON_KILL, Arch.MULTI_MOD]
+
+
+## 手动触发（转盘点中的那本）。
 func trigger(id: String) -> bool:
 	if not books.has(id):
 		return false
@@ -160,6 +169,8 @@ func trigger(id: String) -> bool:
 		return false
 	_cast(id)
 	cooldowns[id] = float(b["cooldown"])
+	if b["arch"] in [Arch.AURA, Arch.SLOW_FIELD]:
+		active[id] = FIELD_DURATION
 	return true
 
 
@@ -187,12 +198,16 @@ func _cast(id: String) -> void:
 			# 圈半径给真实的，不然 pixel_size 是 0，什么都看不到
 			SkillRing.spawn(_player.global_position, 11.0, Elements.tint(element))
 		Arch.SHIELD:
+			# 暂时用"立刻回一截血"表示护盾，等有了伤害吸收再换
 			GameState.heal_player(dmg * 0.5)
+			SkillRing.spawn(_player.global_position, 3.0, Elements.tint(element))
 
 
 func _tick_fields(delta: float) -> void:
 	for id in equipped:
 		if id == "" or not books.has(id):
+			continue
+		if float(active.get(id, 0.0)) <= 0.0:      # 没触发过就不生效
 			continue
 		var b: Dictionary = books[id]
 		match b["arch"]:

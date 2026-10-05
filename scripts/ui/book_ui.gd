@@ -44,6 +44,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_released("book_wheel"):
 		_close_wheel(true)
 		get_viewport().set_input_as_handled()
+	elif _wheel_open and event is InputEventMouseButton \
+			and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		# 点击转盘上亮着的那本 → 释放
+		if _wheel_pick >= 0:
+			_close_wheel(true)
+		get_viewport().set_input_as_handled()
 	elif _bag.visible and event.is_action_pressed("cancel"):
 		_bag.visible = false
 		get_viewport().set_input_as_handled()
@@ -144,7 +150,7 @@ func _build_bag() -> void:
 	_root.add_child(_bag)
 
 	var title := Label.new()
-	title.text = "魔法书背包（点击装备／再点卸下，最多 6 本）"
+	title.text = "魔法书背包（点击装备／再点卸下，最多 6 本）　　长按 R 出转盘，点转盘上的书释放"
 	title.add_theme_font_size_override("font_size", 20)
 	title.position = Vector2(24, 14)
 	_bag.add_child(title)
