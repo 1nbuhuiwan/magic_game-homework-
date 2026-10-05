@@ -38,7 +38,7 @@ func reset() -> void:
 func add_xp(amount: float) -> void:
 	if amount <= 0.0:
 		return
-	xp += amount
+	xp += amount * (1.0 + SpellBook.bonus("xp"))
 	while xp >= xp_to_next:
 		xp -= xp_to_next
 		level += 1
@@ -86,10 +86,15 @@ func has_flag(key: String) -> bool:
 	return bool(story_flags.get(key, false))
 
 
+## 有效最大生命（算上魔法书加成）。
+func effective_max_health() -> float:
+	return max_health * (1.0 + SpellBook.bonus("health"))
+
+
 func _restore_mana(delta: float) -> void:
 	if mana >= max_mana:
 		return
-	mana = minf(max_mana, mana + mana_regen * delta)
+	mana = minf(max_mana, mana + mana_regen * (1.0 + SpellBook.bonus("mana")) * delta)
 	EventBus.player_mana_changed.emit(mana, max_mana)
 
 

@@ -43,6 +43,18 @@ var cooldowns: Dictionary = {}
 var _player: Node3D = null
 var _aura_timer: float = 0.0
 
+## 被动类魔法书加什么。kind 是加成类型，值是每星给的量。
+const BUFFS := {
+	"haste": ["speed", 0.12],
+	"vitality": ["health", 0.15],
+	"focus": ["mana", 0.25],
+	"greed": ["xp", 0.20],
+	"magnet": ["xp", 0.10],
+	"calm": ["sanity", 0.6],
+	"insulation": ["temperature", 0.6],
+	"dry_ward": ["humidity", 0.6],
+}
+
 
 func _ready() -> void:
 	_build()
@@ -71,6 +83,14 @@ func _process(delta: float) -> void:
 		if cooldowns.get(id, 0.0) <= 0.0:
 			_cast(id)
 
+	# 静心/保温/除湿：持续把对应数值往中性拉
+	for kind in ["sanity", "temperature", "humidity"]:
+		var amount := bonus(kind)
+		if amount > 0.0:
+			var stat := Survival.get_stat(kind)
+			if stat != null:
+				Survival.push(kind, (stat.neutral - stat.value) * amount * delta * 0.6)
+
 	# 领域流派：每 0.4 秒结算一次
 	_aura_timer -= delta
 	if _aura_timer <= 0.0:
@@ -79,6 +99,20 @@ func _process(delta: float) -> void:
 
 
 # ── 对外接口 ───────────────────────────────────────────────────────────
+
+## 被动加成总和。消费方（玩家、GameState）乘上去就行。
+## 每星再加一份，所以 3 星是 4 倍效果。
+func bonus(kind: String) -> float:
+	var total := 0.0
+	for id in equipped:
+		if id == "" or not BUFFS.has(id):
+			continue
+		var row: Array = BUFFS[id]
+		if row[0] != kind:
+			continue
+		total += float(row[1]) * float(star_of(id) + 1)
+	return total
+
 
 func star_of(id: String) -> int:
 	return int(stars.get(id, 0))
@@ -150,7 +184,8 @@ func _cast(id: String) -> void:
 			SkillRing.spawn(_player.global_position, 4.5, Elements.tint(element))
 		Arch.GLOBAL_BURST:
 			_area_damage(999.0, dmg, element, 2.0)
-			SkillRing.spawn(_player.global_position, 0.0, Elements.tint(element))
+			# 圈半径给真实的，不然 pixel_size 是 0，什么都看不到
+			SkillRing.spawn(_player.global_position, 11.0, Elements.tint(element))
 		Arch.SHIELD:
 			GameState.heal_player(dmg * 0.5)
 
@@ -162,7 +197,9 @@ func _tick_fields(delta: float) -> void:
 		var b: Dictionary = books[id]
 		match b["arch"]:
 			Arch.AURA:
-				_area_damage(float(b.get("radius", 3.0)), power_of(id) * delta, b["element"], 0.0)
+				var r := float(b.get("radius", 3.5))
+				_area_damage(r, power_of(id) * delta, b["element"], 0.0)
+				SkillRing.spawn(_player.global_position, r, Elements.tint(b["element"]))
 			Arch.SLOW_FIELD:
 				_slow_around(float(b.get("radius", 4.0)), 0.45)
 

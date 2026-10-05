@@ -69,7 +69,7 @@ func _apply_movement(delta: float) -> void:
 		world_dir = world_dir.normalized()
 
 	# 失温 → 手脚僵硬 → 走得慢。过热罚的是施法，不罚移速。
-	var speed := move_speed * PlayerEffects.move_speed_scale()
+	var speed := move_speed * PlayerEffects.move_speed_scale() * (1.0 + SpellBook.bonus("speed"))
 	var target := world_dir * speed
 	var rate := acceleration if world_dir.length_squared() > 0.0 else friction
 	velocity.x = move_toward(velocity.x, target.x, rate * delta)
