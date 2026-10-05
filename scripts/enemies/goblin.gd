@@ -12,6 +12,7 @@ extends EnemyBase
 @export var muzzle_height: float = 0.9
 
 var _throw_cooldown: float = 0.0
+var _throw_windup: float = 0.0
 
 
 func _ready() -> void:
@@ -32,10 +33,21 @@ func _update_movement(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 
+	if _throw_windup > 0.0:
+		_throw_windup -= delta
+		sprite.modulate = Color(2.4, 1.7, 1.2)
+		if _throw_windup <= 0.0:
+			sprite.modulate = Elements.tint(element)
+			_throw(direction)
+		return
 	_throw_cooldown -= delta
 	if _throw_cooldown <= 0.0 and distance <= keep_distance + 4.0:
 		_throw_cooldown = throw_interval
-		_throw(direction)
+		_throw_windup = 0.4
+
+
+func is_winding_up() -> bool:
+	return _throw_windup > 0.0
 
 
 func _throw(direction: Vector3) -> void:

@@ -19,6 +19,8 @@ var mana_regen: float = 6.0
 
 ## 剧情开关。任务进度、对话分支、开过的门都记在这里，键名自己定。
 var story_flags: Dictionary = {}
+## 闪避/处决的无敌帧。为 true 时免疫一切伤害。
+var invulnerable: bool = false
 
 
 func _process(delta: float) -> void:
@@ -58,7 +60,7 @@ func spend_mana(amount: float) -> bool:
 
 
 func damage_player(amount: float) -> void:
-	if amount <= 0.0 or health <= 0.0:
+	if amount <= 0.0 or health <= 0.0 or invulnerable:
 		return
 	health = maxf(0.0, health - amount)
 	EventBus.player_health_changed.emit(health, max_health)

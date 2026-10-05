@@ -24,6 +24,8 @@ extends CharacterBody3D
 @export var attack_interval: float = 1.0
 @export var attack_range: float = 1.15
 @export var knockback_resistance: float = 0.5
+## 攻击前的蓄势时间。玩家在这段时间里闪避 = 处决。
+@export var attack_windup: float = 0.45
 
 @export_group("掉落")
 @export var xp_reward: float = 4.0
@@ -34,6 +36,7 @@ var health: float = 0.0
 var player: Node3D = null
 
 var _attack_cooldown: float = 0.0
+var _winding_up: float = 0.0
 var _flash_tween: Tween = null
 
 
@@ -69,6 +72,17 @@ func _update_movement(_delta: float) -> void:
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
+
+
+## 正在蓄势（马上要打）—— 玩家此时闪避可以处决。
+func is_winding_up() -> bool:
+	return _winding_up > 0.0
+
+
+## 快速结束蓄势（被处决时调用）。
+func cancel_windup() -> void:
+	_winding_up = 0.0
+	sprite.modulate = Elements.tint(element)
 
 
 ## 朝玩家的方向，没有玩家就返回零。
@@ -127,12 +141,21 @@ func _update_facing() -> void:
 
 func _update_contact_attack(delta: float) -> void:
 	if not is_instance_valid(player) or distance_to_player() > attack_range:
+		_winding_up = 0.0
+		return
+	# 蓄势中：给玩家 0.45 秒的预警窗口，这段时间闪避就是处决
+	if _winding_up > 0.0:
+		_winding_up -= delta
+		sprite.modulate = Color(2.4, 1.7, 1.2)
+		if _winding_up <= 0.0:
+			sprite.modulate = Elements.tint(element)
+			strike()
 		return
 	_attack_cooldown -= delta
 	if _attack_cooldown > 0.0:
 		return
 	_attack_cooldown = attack_interval
-	strike()
+	_winding_up = attack_windup
 
 
 func _flash() -> void:

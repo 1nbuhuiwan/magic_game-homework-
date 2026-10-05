@@ -60,6 +60,11 @@ func _enter(next: int, duration: float) -> void:
 			sprite.modulate = tint
 
 
+## 蓄力和冲撞都算"正在攻击"，玩家这时闪避就能处决它。
+func is_winding_up() -> bool:
+	return _state == State.WINDUP or _state == State.CHARGE
+
+
 ## 冲撞时撞到人就重击一下，然后继续冲。
 func strike() -> void:
 	GameState.damage_player(contact_damage * PlayerEffects.damage_taken_scale(element))

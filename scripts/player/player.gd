@@ -11,6 +11,20 @@ extends CharacterBody3D
 @export var friction: float = 65.0
 @export var gravity: float = 24.0
 
+@export_group("闪避与处决")
+## 闪避冲刺速度
+@export var dodge_speed: float = 24.0
+## 冲刺持续
+@export var dodge_time: float = 0.16
+## 闪避冷却
+@export var dodge_cooldown: float = 0.9
+## 闪避的无敌时间（比冲刺稍长，容错）
+@export var dodge_invuln: float = 0.30
+## 处决的索敌范围
+@export var execute_range: float = 8.0
+## 处决伤害（无副作用）
+@export var execute_damage: float = 120.0
+
 ## 精神崩溃时，平均多久看到一次幻影（严重程度越高越频繁）。
 @export var phantom_interval: float = 2.6
 
@@ -20,6 +34,10 @@ extends CharacterBody3D
 var _input: Vector2 = Vector2.ZERO
 var _interact_target: Node3D = null
 var _phantom_timer: float = 0.0
+var _dodge_timer: float = 0.0
+var _dodge_cd: float = 0.0
+var _invuln: float = 0.0
+var _dodge_dir: Vector3 = Vector3.FORWARD
 var _facing_left: bool = false
 
 
@@ -32,6 +50,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tick_dodge(delta)
 	_read_input()
 	_apply_movement(delta)
 	move_and_slide()
@@ -62,7 +81,90 @@ func _read_input() -> void:
 	_input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 
 
+## 闪避状态推进 + 输入。
+func _tick_dodge(delta: float) -> void:
+	_dodge_cd = maxf(0.0, _dodge_cd - delta)
+	if _invuln > 0.0:
+		_invuln = maxf(0.0, _invuln - delta)
+	GameState.invulnerable = _invuln > 0.0
+	if DialogueSystem.is_active() or PlayerEffects.is_stunned():
+		return
+	if Input.is_action_just_pressed("dodge") and _dodge_cd <= 0.0:
+		_start_dodge()
+
+
+## 按下闪避：有敌人正在攻击就处决，否则普通冲刺。
+func _start_dodge() -> void:
+	_dodge_cd = dodge_cooldown
+	var target := _nearest_winding_enemy()
+	if target != null:
+		_execute(target)
+		return
+	# 普通闪避：朝当前移动方向冲；没输入就朝屏幕上方
+	var dir := CameraUtil.screen_right() * _input.x + CameraUtil.screen_forward() * (-_input.y)
+	if dir.length_squared() < 0.01:
+		dir = CameraUtil.screen_forward()
+	_dodge_dir = dir.normalized()
+	_dodge_timer = dodge_time
+	_invuln = dodge_invuln
+	GameState.invulnerable = true
+
+
+## 最近的一只"正在攻击"的敌人。只认一个，按要求是离主角最近的那只。
+func _nearest_winding_enemy() -> Node3D:
+	var best: Node3D = null
+	var best_d := execute_range
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var e := node as Node3D
+		if e == null or not e.has_method("is_winding_up") or not e.is_winding_up():
+			continue
+		var d := global_position.distance_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## 处决：瞬移到那只敌人身边，给它一记重击。**没有副作用**（不推动任何生存数值）。
+func _execute(target: Node3D) -> void:
+	if target.has_method("cancel_windup"):
+		target.cancel_windup()
+
+	# 瞬移到目标侧边，留出一点距离不重叠
+	var away := global_position - target.global_position
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
+	global_position = target.global_position + away * 1.2
+
+	var element := Mage.primary_element()
+	var kind: Variant = target.get("element")
+	var defender: int = kind if kind != null else -1
+	var label := Elements.effectiveness_label(element, defender)
+	var dmg := execute_damage * Elements.effectiveness(element, defender)
+	var color: Variant = Elements.effectiveness_color(element, defender)
+	target.take_damage(dmg, -away, 4.5, color)
+
+	SkillRing.spawn(target.global_position, 3.8, Color(1.0, 0.92, 0.6))
+	EventBus.camera_shake_requested.emit(0.55, 0.3)
+	_invuln = 0.5          # 处决过程不受伤害，避免刚落地就挨打
+	GameState.invulnerable = true
+	_dodge_timer = 0.0
+	if label != "":
+		EventBus.damage_dealt.emit(target, 0.0, target.global_position)
+
+
 func _apply_movement(delta: float) -> void:
+	# 冲刺期间保持冲刺速度，不接受输入
+	if _dodge_timer > 0.0:
+		_dodge_timer -= delta
+		velocity.x = _dodge_dir.x * dodge_speed
+		velocity.z = _dodge_dir.z * dodge_speed
+		if is_on_floor():
+			velocity.y = 0.0
+		else:
+			velocity.y -= gravity * delta
+		return
+
 	var world_dir := (CameraUtil.screen_right() * _input.x
 			+ CameraUtil.screen_forward() * (-_input.y))
 	if world_dir.length_squared() > 0.0:
