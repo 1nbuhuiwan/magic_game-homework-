@@ -23,15 +23,20 @@ const ATTACK_TIME := 0.3
 const ROW_HAT := 22.0
 const ROW_HEAD := 34.0
 const ROW_TORSO := 54.0
+const ROW_SHOULDER := 38.0
 const ROW_HIP := 52.0
 ## 两条腿各离中轴多少像素。
 const LEG_SPREAD := 6.0
+## 两条手臂各离中轴多少像素（手臂贴图画在画布正中，所以靠位置分开）
+const ARM_SPREAD := 11.0
 
 @onready var leg_back: Sprite3D = $LegBack
 @onready var leg_front: Sprite3D = $LegFront
 @onready var torso: Sprite3D = $Torso
 @onready var head: Sprite3D = $Head
 @onready var hat: Sprite3D = $Hat
+@onready var arm_back: Sprite3D = $ArmBack
+@onready var arm_front: Sprite3D = $ArmFront
 
 var _parts: Array[Sprite3D] = []
 var _basis: Basis = Basis()
@@ -44,7 +49,7 @@ var _pixel: float = HEIGHT / CANVAS
 
 
 func _ready() -> void:
-	_parts = [leg_back, leg_front, torso, head, hat]
+	_parts = [leg_back, leg_front, arm_back, torso, head, hat, arm_front]
 	set_palette(FALLBACK)
 	_follow_camera()
 
@@ -63,7 +68,21 @@ func set_palette(palette: String) -> void:
 		palette = FALLBACK
 	_palette = palette
 
-	hat.texture = load("%s/hat.png" % dir)
+	# 帽子：新规范并进头里了；旧素材帽子是单独的，两个都兼容
+	var hat_path := "%s/hat.png" % dir
+	if ResourceLoader.exists(hat_path):
+		hat.texture = load(hat_path)
+		hat.visible = true
+	else:
+		hat.visible = false
+	# 手臂：新规范单独出图，才能挥动。没有就说明手臂还在躯干里
+	var arm_path := "%s/arm.png" % dir
+	var has_arm := ResourceLoader.exists(arm_path)
+	arm_back.visible = has_arm
+	arm_front.visible = has_arm
+	if has_arm:
+		arm_back.texture = load(arm_path)
+		arm_front.texture = load(arm_path)
 	head.texture = load("%s/head.png" % dir)
 	torso.texture = load("%s/torso.png" % dir)
 	leg_front.texture = load("%s/leg_l.png" % dir)
@@ -78,10 +97,14 @@ func set_palette(palette: String) -> void:
 	hat.offset = Vector2(0.0, ROW_HAT - CANVAS * 0.5)
 	head.offset = Vector2(0.0, ROW_HEAD - CANVAS * 0.5)
 	torso.offset = Vector2(0.0, ROW_TORSO - CANVAS * 0.5)
+	arm_back.offset = Vector2(0.0, ROW_SHOULDER - CANVAS * 0.5)
+	arm_front.offset = Vector2(0.0, ROW_SHOULDER - CANVAS * 0.5)
 	leg_front.offset = Vector2(0.0, ROW_HIP - CANVAS * 0.5)
 	leg_back.offset = Vector2(0.0, ROW_HIP - CANVAS * 0.5)
 	# 左右腿各偏一点，站姿才分得开
 	leg_front.position = Vector3(_px(LEG_SPREAD), _joint(ROW_HIP), 0.0)
+	arm_front.position = Vector3(_px(ARM_SPREAD), _joint(ROW_SHOULDER), 0.0)
+	arm_back.position = Vector3(_px(-ARM_SPREAD), _joint(ROW_SHOULDER), 0.0)
 	leg_back.position = Vector3(_px(-LEG_SPREAD), _joint(ROW_HIP), 0.0)
 	torso.position = Vector3(0.0, _joint(ROW_TORSO), 0.0)
 	head.position = Vector3(0.0, _joint(ROW_HEAD), 0.0)
@@ -149,13 +172,21 @@ func _animate(delta: float) -> void:
 				else (ROW_HEAD if part == head else ROW_HAT)) + bob
 		part.scale = Vector3(1.0 + (1.0 - squash) * 0.5, squash, 1.0)
 
-	# 攻击：上半身前倾
+	# 手臂：走路时前后轻摆
+	if arm_front.visible:
+		var arm_amp := 0.22 * _motion
+		arm_front.rotation.z = swing * arm_amp * dir
+		arm_back.rotation.z = -swing * arm_amp * dir
+
+	# 攻击：上半身前倾 + 前手抡一圈（这才是"挥杖"）
 	if _attack > 0.0:
 		_attack = maxf(0.0, _attack - delta)
 		var k := 1.0 - _attack / ATTACK_TIME
-		var lean := lerpf(-0.22, 0.26, k) * dir
+		var lean := lerpf(-0.18, 0.20, k) * dir
 		for part in [torso, head, hat]:
 			part.rotation.z = lean
+		if arm_front.visible:
+			arm_front.rotation.z = lerpf(-1.1, 0.7, k) * dir
 	else:
 		for part in [torso, head, hat]:
 			part.rotation.z = 0.0
