@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://pmdde66weyke"
-path="res://.godot/imported/walk_cycle.png-786f575122a44f56c87a6ec0dee8f8e3.ctex"
+uid="uid://204e3uoim5je"
+path="res://.godot/imported/calm.png-c8eed2fc2e05ed5df26d9a81cd6917de.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/walk_cycle.png"
-dest_files=["res://.godot/imported/walk_cycle.png-786f575122a44f56c87a6ec0dee8f8e3.ctex"]
+source_file="res://assets/sprites/ui/books/calm.png"
+dest_files=["res://.godot/imported/calm.png-c8eed2fc2e05ed5df26d9a81cd6917de.ctex"]
 
 [params]
 

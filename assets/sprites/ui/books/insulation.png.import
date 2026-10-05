@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dtf2fsnceldkc"
-path="res://.godot/imported/state_stun.png-f526dec433ced01cfb3fa67bf9b6ed68.ctex"
+uid="uid://bf3w1pf0u6p7y"
+path="res://.godot/imported/insulation.png-3990ebb3f507d2666004f31ed786133e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/state_stun.png"
-dest_files=["res://.godot/imported/state_stun.png-f526dec433ced01cfb3fa67bf9b6ed68.ctex"]
+source_file="res://assets/sprites/ui/books/insulation.png"
+dest_files=["res://.godot/imported/insulation.png-3990ebb3f507d2666004f31ed786133e.ctex"]
 
 [params]
 

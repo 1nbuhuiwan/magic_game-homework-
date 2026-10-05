@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmfgi1s8h6mre"
-path="res://.godot/imported/in_game_hero.png-84b8fa0a38a16215b3c349e62f4138bc.ctex"
+uid="uid://deavm8bhbchp4"
+path="res://.godot/imported/abyss_gaze.png-a7a888c7b700e2295282e38ced5bfc34.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/in_game_hero.png"
-dest_files=["res://.godot/imported/in_game_hero.png-84b8fa0a38a16215b3c349e62f4138bc.ctex"]
+source_file="res://assets/sprites/ui/books/abyss_gaze.png"
+dest_files=["res://.godot/imported/abyss_gaze.png-a7a888c7b700e2295282e38ced5bfc34.ctex"]
 
 [params]
 

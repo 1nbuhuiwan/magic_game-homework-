@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cerfx1tdmghgs"
-path="res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"
+uid="uid://c445uocj16gkv"
+path="res://.godot/imported/vitality.png-a9d689f62fcb3a55b4607fc41cd9cd2b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/hud_statuses.png"
-dest_files=["res://.godot/imported/hud_statuses.png-e66751c4acc1f2497ee23e3741fefcde.ctex"]
+source_file="res://assets/sprites/ui/books/vitality.png"
+dest_files=["res://.godot/imported/vitality.png-a9d689f62fcb3a55b4607fc41cd9cd2b.ctex"]
 
 [params]
 

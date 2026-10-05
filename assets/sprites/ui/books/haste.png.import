@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://k761v0s84dv4"
-path="res://.godot/imported/main_menu.png-a605244208a9af2a9e565c2cf17fc44a.ctex"
+uid="uid://be0de08yhvvq7"
+path="res://.godot/imported/haste.png-800a56bb90a6d9d80876630b06244419.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/main_menu.png"
-dest_files=["res://.godot/imported/main_menu.png-a605244208a9af2a9e565c2cf17fc44a.ctex"]
+source_file="res://assets/sprites/ui/books/haste.png"
+dest_files=["res://.godot/imported/haste.png-800a56bb90a6d9d80876630b06244419.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bekdoj2w5k6dv"
-path="res://.godot/imported/pitch_-30.png-5b91f05cad09e4191d56706adc77a5b3.ctex"
+uid="uid://cvf4ulny26i10"
+path="res://.godot/imported/ice_shard.png-3ff6df49af8d13723a6bac48f3d9ee5b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/pitch_-30.png"
-dest_files=["res://.godot/imported/pitch_-30.png-5b91f05cad09e4191d56706adc77a5b3.ctex"]
+source_file="res://assets/sprites/ui/books/ice_shard.png"
+dest_files=["res://.godot/imported/ice_shard.png-3ff6df49af8d13723a6bac48f3d9ee5b.ctex"]
 
 [params]
 

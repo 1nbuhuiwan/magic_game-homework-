@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://blo5ef4qdumex"
-path="res://.godot/imported/weather_wet.png-9da790182a4f71e82802a2dfc7271388.ctex"
+uid="uid://n3wxo7uhmvon"
+path="res://.godot/imported/primal_storm.png-140656e756a8c61aebdc65add715c8e6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/weather_wet.png"
-dest_files=["res://.godot/imported/weather_wet.png-9da790182a4f71e82802a2dfc7271388.ctex"]
+source_file="res://assets/sprites/ui/books/primal_storm.png"
+dest_files=["res://.godot/imported/primal_storm.png-140656e756a8c61aebdc65add715c8e6.ctex"]
 
 [params]
 

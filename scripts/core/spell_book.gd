@@ -1,0 +1,290 @@
+extends Node
+## 魔法书系统。
+##
+## 36 本魔法书，每本有自己的等级（I/II/III，数字越小越强）和属性。
+## 每本还能升星：**0 星起步，最多 3 星**。星级越高，效果越强、副作用越小。
+##
+## 把所有书按"流派"归类实现，36 本其实是 9 种流派 × 不同数值，
+## 这样加新书只要往表里加一行，不用写新逻辑。
+
+signal changed()
+
+## 效果流派
+enum Arch {
+	PROJECTILE,     ## 朝最近敌人发射弹体
+	NOVA,           ## 以自己为中心炸一圈
+	GLOBAL_BURST,   ## 打全场
+	AURA,           ## 身周持续伤害
+	SLOW_FIELD,     ## 身周持续减速
+	SHIELD,         ## 受伤时吸收
+	STAT_BUFF,      ## 被动加属性
+	ON_KILL,        ## 击杀时回复
+	MULTI_MOD,      ## 改造主法术
+}
+
+const MAX_EQUIP := 6
+const MAX_STAR := 3
+
+## 星级带来的变化：每星 +45% 威力、副作用 -28%
+const POWER_PER_STAR := 0.45
+const SIDE_REDUCE_PER_STAR := 0.28
+
+## id -> { name, tier, element, arch, power, cooldown, side_stat, side_amount }
+var books: Dictionary = {}
+## 背包里的书 id（测试阶段装全部）
+var owned: Array[String] = []
+## 已装备的 6 格，空位是 ""
+var equipped: Array[String] = []
+## id -> 星级
+var stars: Dictionary = {}
+## id -> 剩余冷却
+var cooldowns: Dictionary = {}
+
+var _player: Node3D = null
+var _aura_timer: float = 0.0
+
+
+func _ready() -> void:
+	_build()
+	owned.clear()
+	for k in books.keys():
+		owned.append(str(k))
+	equipped.resize(MAX_EQUIP)
+	equipped.fill("")
+
+
+func _process(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		_player = get_tree().get_first_node_in_group("player") as Node3D
+		return
+
+	for id in cooldowns.keys():
+		cooldowns[id] = maxf(0.0, cooldowns[id] - delta)
+
+	# 主动流派：冷却好了自动放
+	for id in equipped:
+		if id == "" or not books.has(id):
+			continue
+		var b: Dictionary = books[id]
+		if b["arch"] in [Arch.AURA, Arch.SLOW_FIELD, Arch.STAT_BUFF, Arch.ON_KILL, Arch.MULTI_MOD, Arch.SHIELD]:
+			continue
+		if cooldowns.get(id, 0.0) <= 0.0:
+			_cast(id)
+
+	# 领域流派：每 0.4 秒结算一次
+	_aura_timer -= delta
+	if _aura_timer <= 0.0:
+		_aura_timer = 0.4
+		_tick_fields(0.4)
+
+
+# ── 对外接口 ───────────────────────────────────────────────────────────
+
+func star_of(id: String) -> int:
+	return int(stars.get(id, 0))
+
+
+func power_of(id: String) -> float:
+	var b: Dictionary = books[id]
+	return float(b["power"]) * (1.0 + POWER_PER_STAR * star_of(id))
+
+
+func side_of(id: String) -> float:
+	var b: Dictionary = books[id]
+	return float(b["side_amount"]) * maxf(0.0, 1.0 - SIDE_REDUCE_PER_STAR * star_of(id))
+
+
+func upgrade(id: String) -> bool:
+	if star_of(id) >= MAX_STAR:
+		return false
+	stars[id] = star_of(id) + 1
+	changed.emit()
+	return true
+
+
+func equip(slot: int, id: String) -> void:
+	if slot < 0 or slot >= MAX_EQUIP:
+		return
+	# 同一本书不能占两格
+	for i in equipped.size():
+		if equipped[i] == id:
+			equipped[i] = ""
+	equipped[slot] = id
+	changed.emit()
+
+
+func is_equipped(id: String) -> bool:
+	return id in equipped
+
+
+## 手动触发（转盘选中的那本）。
+func trigger(id: String) -> bool:
+	if not books.has(id):
+		return false
+	var b: Dictionary = books[id]
+	if cooldowns.get(id, 0.0) > 0.0:
+		return false
+	_cast(id)
+	cooldowns[id] = float(b["cooldown"])
+	return true
+
+
+# ── 内部 ───────────────────────────────────────────────────────────────
+
+func _cast(id: String) -> void:
+	var b: Dictionary = books[id]
+	cooldowns[id] = float(b["cooldown"])
+	var element: int = b["element"]
+	var dmg := power_of(id)
+
+	# 副作用：驱动自己的生存数值。星级越高越轻。
+	var side := side_of(id)
+	if side > 0.0 and b["side_stat"] != "":
+		Survival.push(b["side_stat"], side)
+
+	match b["arch"]:
+		Arch.PROJECTILE:
+			_fire_projectiles(element, dmg, int(b.get("count", 1)))
+		Arch.NOVA:
+			_area_damage(4.5, dmg, element, 3.0)
+			SkillRing.spawn(_player.global_position, 4.5, Elements.tint(element))
+		Arch.GLOBAL_BURST:
+			_area_damage(999.0, dmg, element, 2.0)
+			SkillRing.spawn(_player.global_position, 0.0, Elements.tint(element))
+		Arch.SHIELD:
+			GameState.heal_player(dmg * 0.5)
+
+
+func _tick_fields(delta: float) -> void:
+	for id in equipped:
+		if id == "" or not books.has(id):
+			continue
+		var b: Dictionary = books[id]
+		match b["arch"]:
+			Arch.AURA:
+				_area_damage(float(b.get("radius", 3.0)), power_of(id) * delta, b["element"], 0.0)
+			Arch.SLOW_FIELD:
+				_slow_around(float(b.get("radius", 4.0)), 0.45)
+
+
+func _fire_projectiles(element: int, dmg: float, count: int) -> void:
+	var target := _nearest_enemy()
+	var dir := Vector3.FORWARD
+	if target != null:
+		dir = (target.global_position - _player.global_position)
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	else:
+		dir = CameraUtil.screen_forward()
+	var scene: PackedScene = load("res://scenes/spells/magic_bolt.tscn")
+	if scene == null:
+		return
+	var parent := get_tree().get_first_node_in_group("projectile_container")
+	if parent == null:
+		parent = get_tree().current_scene
+	for i in maxi(1, count):
+		var spread := 0.0
+		if count > 1:
+			spread = deg_to_rad(14.0) * (float(i) / float(count - 1) - 0.5)
+		var p := scene.instantiate()
+		parent.add_child(p)
+		if p is Node3D:
+			(p as Node3D).global_position = _player.global_position + Vector3.UP * 0.9
+		if p.has_method("set_element"):
+			p.set_element(element)
+		if p.has_method("launch"):
+			p.launch(dir.rotated(Vector3.UP, spread), dmg, 1.6, 18.0)
+
+
+func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> void:
+	if dmg <= 0.0:
+		return
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var e := node as Node3D
+		if e == null or not e.has_method("take_damage"):
+			continue
+		var off := e.global_position - _player.global_position
+		off.y = 0.0
+		if off.length() > radius:
+			continue
+		var kind: Variant = e.get("element")
+		var defender: int = kind if kind != null else -1
+		var mult := Elements.effectiveness(element, defender)
+		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
+		e.take_damage(dmg * mult, push, knockback,
+				Elements.effectiveness_color(element, defender))
+
+
+func _slow_around(radius: float, factor: float) -> void:
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var e := node as Node3D
+		if e == null:
+			continue
+		if e.global_position.distance_to(_player.global_position) <= radius:
+			if "move_speed" in e:
+				e.move_speed = maxf(0.8, float(e.move_speed) * factor)
+
+
+func _nearest_enemy() -> Node3D:
+	var best: Node3D = null
+	var best_d := 14.0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var e := node as Node3D
+		if e == null:
+			continue
+		var d := _player.global_position.distance_to(e.global_position)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+## 36 本书的表。加新书就加一行。
+func _build() -> void:
+	var E := Elements.Kind
+	var A := Arch
+	var T := [
+		# id, 名字, 等级, 属性, 流派, 威力, 冷却, 副作用的数值, 副作用量
+		["meteor", "陨星坠落", 1, E.FIRE, A.GLOBAL_BURST, 55.0, 15.0, Survival.TEMPERATURE, 26.0],
+		["absolute_zero", "绝对零度", 1, E.ICE, A.GLOBAL_BURST, 40.0, 16.0, Survival.HUMIDITY, -30.0],
+		["abyss_gaze", "深渊凝视", 1, E.DARK, A.GLOBAL_BURST, 45.0, 15.0, Survival.SANITY, -26.0],
+		["primal_storm", "元素风暴", 1, E.ARCANE, A.GLOBAL_BURST, 70.0, 18.0, "", 0.0],
+		["time_slow", "时间缓流", 1, E.WIND, A.SLOW_FIELD, 30.0, 20.0, "", 0.0],
+		["mana_overload", "魔力过载", 1, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, Survival.TEMPERATURE, 18.0],
+		["soul_siphon", "灵魂虹吸", 1, E.DARK, A.ON_KILL, 26.0, 0.0, Survival.SANITY, 4.0],
+		["sanctuary", "不朽庇护", 1, E.ARCANE, A.SHIELD, 90.0, 20.0, "", 0.0],
+		["flame_nova", "火焰新星", 2, E.FIRE, A.NOVA, 34.0, 5.0, Survival.TEMPERATURE, 6.0],
+		["frost_spike", "冰霜尖刺", 2, E.ICE, A.NOVA, 28.0, 5.5, Survival.HUMIDITY, -7.0],
+		["chain_lightning", "连锁闪电", 2, E.WIND, A.PROJECTILE, 26.0, 4.0, "", 0.0],
+		["wind_boomerang", "风刃回旋", 2, E.WIND, A.PROJECTILE, 30.0, 4.5, "", 0.0],
+		["poison_cloud", "毒雾", 2, E.WATER, A.AURA, 14.0, 0.0, Survival.HUMIDITY, 5.0],
+		["flame_cloak", "烈焰披风", 2, E.FIRE, A.AURA, 16.0, 0.0, Survival.TEMPERATURE, 8.0],
+		["static_field", "静电力场", 2, E.WIND, A.AURA, 13.0, 0.0, "", 0.0],
+		["stone_shield", "岩石护盾", 2, E.WATER, A.SHIELD, 55.0, 12.0, "", 0.0],
+		["frost_armor", "寒冰护甲", 2, E.ICE, A.SHIELD, 45.0, 12.0, Survival.HUMIDITY, -6.0],
+		["split_shot", "法术分裂", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
+		["pierce", "元素穿透", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
+		["echo", "回响", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
+		["blink", "移形换影", 2, E.ARCANE, A.NOVA, 22.0, 6.0, "", 0.0],
+		["leech", "汲魔", 2, E.DARK, A.ON_KILL, 12.0, 0.0, Survival.SANITY, 3.0],
+		["spark", "火花", 3, E.FIRE, A.PROJECTILE, 12.0, 1.6, Survival.TEMPERATURE, 2.0],
+		["ice_shard", "冰锥", 3, E.ICE, A.PROJECTILE, 11.0, 1.6, Survival.HUMIDITY, -2.5],
+		["gale_blade", "疾风刃", 3, E.WIND, A.PROJECTILE, 9.0, 1.1, "", 0.0],
+		["tide_pulse", "潮涌", 3, E.WATER, A.NOVA, 12.0, 3.0, Survival.HUMIDITY, 3.0],
+		["shadow_tendril", "暗影触手", 3, E.DARK, A.NOVA, 13.0, 3.2, Survival.SANITY, -3.0],
+		["minor_shield", "魔法护盾", 3, E.ARCANE, A.SHIELD, 28.0, 9.0, "", 0.0],
+		["haste", "疾行", 3, E.WIND, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["greed", "贪婪", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["magnet", "磁力", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["calm", "静心", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["insulation", "保温", 3, E.FIRE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["dry_ward", "除湿", 3, E.WIND, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["vitality", "生命力", 3, E.WATER, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+		["focus", "专注", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
+	]
+	for row in T:
+		books[row[0]] = {
+			"id": row[0], "name": row[1], "tier": row[2], "element": row[3],
+			"arch": row[4], "power": row[5], "cooldown": row[6],
+			"side_stat": row[7], "side_amount": row[8],
+		}

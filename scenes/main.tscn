@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/world.gd" id="1_world"]
 [ext_resource type="Script" path="res://scripts/camera/camera_rig.gd" id="2_camera"]
@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" path="res://scenes/props/stone_tablet.tscn" id="12_tablet"]
 [ext_resource type="PackedScene" path="res://scenes/props/pine.tscn" id="13_pine"]
 [ext_resource type="PackedScene" path="res://scenes/props/stump.tscn" id="14_stump"]
+[ext_resource type="Script" path="res://scripts/ui/book_ui.gd" id="17_bookui"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -209,3 +210,6 @@ far = 200.0
 [node name="HUD" parent="." instance=ExtResource("6_hud")]
 
 [node name="DialogueBox" parent="." instance=ExtResource("7_dialogue")]
+
+[node name="BookUI" type="CanvasLayer" parent="."]
+script = ExtResource("17_bookui")

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0ri82dg6y3bv"
-path="res://.godot/imported/pitch_-45.png-4b4ba0cd69dcbd69eb7776139c7ca539.ctex"
+uid="uid://dm2im620qpny4"
+path="res://.godot/imported/flame_cloak.png-2dba87b18155feeca3628be004cb5e3f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/pitch_-45.png"
-dest_files=["res://.godot/imported/pitch_-45.png-4b4ba0cd69dcbd69eb7776139c7ca539.ctex"]
+source_file="res://assets/sprites/ui/books/flame_cloak.png"
+dest_files=["res://.godot/imported/flame_cloak.png-2dba87b18155feeca3628be004cb5e3f.ctex"]
 
 [params]
 

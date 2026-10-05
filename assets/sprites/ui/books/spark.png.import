@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cr5feyuivdyu1"
-path="res://.godot/imported/skills.png-bf1df59322c2fcca82a8120e36256b54.ctex"
+uid="uid://qoj58mlsi5s6"
+path="res://.godot/imported/spark.png-bfb052ea27c939c5c2e8860895d9f732.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/skills.png"
-dest_files=["res://.godot/imported/skills.png-bf1df59322c2fcca82a8120e36256b54.ctex"]
+source_file="res://assets/sprites/ui/books/spark.png"
+dest_files=["res://.godot/imported/spark.png-bfb052ea27c939c5c2e8860895d9f732.ctex"]
 
 [params]
 

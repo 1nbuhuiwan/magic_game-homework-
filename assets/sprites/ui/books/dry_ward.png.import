@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cn22frimnalf4"
-path="res://.godot/imported/state_collapse.png-ac289933c6187c1228ec6ba26b1337d8.ctex"
+uid="uid://dkhxdtup01661"
+path="res://.godot/imported/dry_ward.png-c3c01bd5dbbbb4943025bde50666a5a7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/state_collapse.png"
-dest_files=["res://.godot/imported/state_collapse.png-ac289933c6187c1228ec6ba26b1337d8.ctex"]
+source_file="res://assets/sprites/ui/books/dry_ward.png"
+dest_files=["res://.godot/imported/dry_ward.png-c3c01bd5dbbbb4943025bde50666a5a7.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cydufi142qlwp"
-path="res://.godot/imported/dual_element.png-72ab4d9aa16461d5ab8721714824bdda.ctex"
+uid="uid://cr01vqw6rsfb3"
+path="res://.godot/imported/soul_siphon.png-329ca530525cbd980319bdaea793b0b9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/dual_element.png"
-dest_files=["res://.godot/imported/dual_element.png-72ab4d9aa16461d5ab8721714824bdda.ctex"]
+source_file="res://assets/sprites/ui/books/soul_siphon.png"
+dest_files=["res://.godot/imported/soul_siphon.png-329ca530525cbd980319bdaea793b0b9.ctex"]
 
 [params]
 

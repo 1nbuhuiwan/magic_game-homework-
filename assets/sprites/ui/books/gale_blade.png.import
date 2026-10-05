@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://euiqhb4heu6u"
-path="res://.godot/imported/attack_swing.png-b0049f94d18053f102f24d77f5c503a5.ctex"
+uid="uid://b1t52bmjui3be"
+path="res://.godot/imported/gale_blade.png-3ebcf6647c2e83374023ebe26c20799a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/attack_swing.png"
-dest_files=["res://.godot/imported/attack_swing.png-b0049f94d18053f102f24d77f5c503a5.ctex"]
+source_file="res://assets/sprites/ui/books/gale_blade.png"
+dest_files=["res://.godot/imported/gale_blade.png-3ebcf6647c2e83374023ebe26c20799a.ctex"]
 
 [params]
 

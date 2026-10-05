@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c1on2021tol1j"
-path="res://.godot/imported/ice_affinity.png-ae9979df4e27ce5e5347463b36d66484.ctex"
+uid="uid://dlh0xhbvhdogq"
+path="res://.godot/imported/magnet.png-c5ea90273778112e95c43590e006088d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/ice_affinity.png"
-dest_files=["res://.godot/imported/ice_affinity.png-ae9979df4e27ce5e5347463b36d66484.ctex"]
+source_file="res://assets/sprites/ui/books/magnet.png"
+dest_files=["res://.godot/imported/magnet.png-c5ea90273778112e95c43590e006088d.ctex"]
 
 [params]
 

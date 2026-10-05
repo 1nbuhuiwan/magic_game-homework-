@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b4mvikhnpgggp"
-path="res://.godot/imported/weather_dry.png-2767cb7982270f8c0f8a6eaa85b7521e.ctex"
+uid="uid://d2e4w3lrhl08t"
+path="res://.godot/imported/pierce.png-23fe9f456cbe5efa6ae79b94b6476e1a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/weather_dry.png"
-dest_files=["res://.godot/imported/weather_dry.png-2767cb7982270f8c0f8a6eaa85b7521e.ctex"]
+source_file="res://assets/sprites/ui/books/pierce.png"
+dest_files=["res://.godot/imported/pierce.png-23fe9f456cbe5efa6ae79b94b6476e1a.ctex"]
 
 [params]
 

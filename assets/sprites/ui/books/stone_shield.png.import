@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dxearq24rgers"
-path="res://.godot/imported/menu_primary.png-60246f7ab9fee719596f4a926c9f21f6.ctex"
+uid="uid://lxrmsmth5k01"
+path="res://.godot/imported/stone_shield.png-9e14cd08c192267f31708fa43be56cff.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/menu_primary.png"
-dest_files=["res://.godot/imported/menu_primary.png-60246f7ab9fee719596f4a926c9f21f6.ctex"]
+source_file="res://assets/sprites/ui/books/stone_shield.png"
+dest_files=["res://.godot/imported/stone_shield.png-9e14cd08c192267f31708fa43be56cff.ctex"]
 
 [params]
 

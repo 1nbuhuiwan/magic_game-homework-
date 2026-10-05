@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://o1ioyduj3tb2"
-path="res://.godot/imported/menu_blessing.png-927cdf804575fbc315088494dc046383.ctex"
+uid="uid://b6jwjcf8mpac2"
+path="res://.godot/imported/focus.png-e6acc4854d86fbc6d5bc3efaaa3a5e3d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/menu_blessing.png"
-dest_files=["res://.godot/imported/menu_blessing.png-927cdf804575fbc315088494dc046383.ctex"]
+source_file="res://assets/sprites/ui/books/focus.png"
+dest_files=["res://.godot/imported/focus.png-e6acc4854d86fbc6d5bc3efaaa3a5e3d.ctex"]
 
 [params]
 
