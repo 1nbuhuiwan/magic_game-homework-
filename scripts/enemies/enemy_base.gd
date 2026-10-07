@@ -37,6 +37,7 @@ var player: Node3D = null
 
 var _attack_cooldown: float = 0.0
 var _winding_up: float = 0.0
+var _retreating: bool = false
 var _flash_tween: Tween = null
 
 
@@ -47,6 +48,14 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 撤退中：背对玩家跑开，边跑边淡出
+	if _retreating:
+		var away := -direction_to_player()
+		velocity.x = away.x * 7.0
+		velocity.z = away.z * 7.0
+		_apply_gravity(delta)
+		move_and_slide()
+		return
 	_apply_gravity(delta)
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Node3D
@@ -164,6 +173,17 @@ func _flash() -> void:
 	sprite.modulate = Color(2.2, 0.7, 0.7)
 	_flash_tween = create_tween()
 	_flash_tween.tween_property(sprite, "modulate", Elements.tint(element), 0.14)
+
+
+## BOSS 登场时调用：小怪退场。
+func retreat() -> void:
+	if _retreating:
+		return
+	_retreating = true
+	_winding_up = 0.0
+	var tw := create_tween()
+	tw.tween_property(sprite, "modulate:a", 0.0, 2.6)
+	tw.tween_callback(queue_free)
 
 
 func _die() -> void:

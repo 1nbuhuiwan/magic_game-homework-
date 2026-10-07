@@ -35,6 +35,12 @@ const UI_DIR := "res://assets/sprites/ui"
 const SCREEN_TINT_STRENGTH := 0.15
 
 var _toast_tween: Tween = null
+var _level_label: Label = null
+var _boss_panel: Control = null
+var _boss_bar: ProgressBar = null
+var _boss_name: Label = null
+var _level: Node = null
+var _boss: Node = null
 var _clock: float = 0.0
 var _skill_ids: Array[String] = []
 
@@ -53,6 +59,22 @@ func _ready() -> void:
 	state_label.visible = false
 	affinity_label.visible = false
 	_skill_ids = [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
+	# 关卡计时横幅（搭在代码里，省得改场景）
+	_level_label = Label.new()
+	_level_label.anchor_left = 0.5
+	_level_label.anchor_right = 0.5
+	_level_label.offset_left = -200.0
+	_level_label.offset_right = 200.0
+	_level_label.offset_top = 18.0
+	_level_label.offset_bottom = 62.0
+	_level_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_level_label.add_theme_font_size_override("font_size", 30)
+	_level_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
+	_level_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
+	_level_label.add_theme_constant_override("outline_size", 10)
+	$Root.add_child(_level_label)
+	_build_boss_bar()
 	_sync_from_state()
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 
@@ -64,6 +86,7 @@ func _process(_delta: float) -> void:
 	_update_weather()
 	_update_affinity()
 	_update_skills()
+	_update_level_banner()
 
 
 ## 技能槽：可以放时显示按键字母，冷却中显示剩余秒数，生效中高亮。
@@ -115,6 +138,114 @@ func _update_affinity() -> void:
 	affinity_label.visible = true
 	affinity_label.text = "冰系亲和 +%d%%" % roundi(
 			affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0)
+
+
+## 关卡计时：存活阶段倒计时，BOSS 阶段改显示 BOSS。
+func _update_level_banner() -> void:
+	if _level_label == null:
+		return
+	if _level == null or not is_instance_valid(_level):
+		_level = get_tree().get_first_node_in_group("level")
+		if _level == null:
+			_level_label.text = ""
+			_set_boss_bar(false)
+			return
+	if _level.phase == 1:      # Phase.BOSS
+		_level_label.text = "BOSS"
+		_level_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
+		_update_boss_bar()
+	elif _level.phase == 2:    # Phase.CLEARED
+		_level_label.text = "第一关 · 通关"
+		_level_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
+		_set_boss_bar(false)
+	else:
+		var t: float = _level.time_left
+		_level_label.text = "存活 %d:%02d" % [int(t) / 60, int(t) % 60]
+		_level_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
+		_set_boss_bar(false)
+
+
+## BOSS 血条：BOSS 没出现时整块收起来，出现了才挤到顶部横幅下面。
+func _build_boss_bar() -> void:
+	_boss_panel = Control.new()
+	_boss_panel.anchor_left = 0.5
+	_boss_panel.anchor_right = 0.5
+	_boss_panel.offset_left = -260.0
+	_boss_panel.offset_right = 260.0
+	_boss_panel.offset_top = 62.0
+	_boss_panel.offset_bottom = 116.0
+	_boss_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	$Root.add_child(_boss_panel)
+
+	_boss_name = Label.new()
+	_boss_name.anchor_left = 0.0
+	_boss_name.anchor_right = 1.0
+	_boss_name.offset_bottom = 32.0
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_name.text = "森林巨熊"
+	_boss_name.add_theme_font_size_override("font_size", 24)
+	_boss_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.72))
+	_boss_name.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
+	_boss_name.add_theme_constant_override("outline_size", 8)
+	_boss_panel.add_child(_boss_name)
+
+	var frame := PanelContainer.new()
+	frame.anchor_left = 0.0
+	frame.anchor_right = 1.0
+	frame.offset_top = 34.0
+	frame.offset_bottom = 58.0
+	_boss_panel.add_child(frame)
+
+	_boss_bar = ProgressBar.new()
+	_boss_bar.min_value = 0.0
+	_boss_bar.max_value = 1.0
+	_boss_bar.value = 1.0
+	_boss_bar.show_percentage = false
+	_boss_bar.custom_minimum_size = Vector2(0.0, 20.0)
+	_boss_bar.add_theme_stylebox_override("fill", _bar_fill_style(Color(0.72, 0.16, 0.20)))
+	_boss_bar.add_theme_stylebox_override("background", _bar_bg_style())
+	frame.add_child(_boss_bar)
+	_set_boss_bar(false)
+
+
+func _bar_fill_style(c: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.corner_radius_top_left = 3
+	s.corner_radius_top_right = 3
+	s.corner_radius_bottom_left = 3
+	s.corner_radius_bottom_right = 3
+	return s
+
+
+func _bar_bg_style() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.09, 0.07, 0.12, 0.85)
+	s.border_color = Color(0.55, 0.48, 0.65, 0.9)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(3)
+	return s
+
+
+func _set_boss_bar(visible_now: bool) -> void:
+	if _boss_panel != null:
+		_boss_panel.visible = visible_now
+
+
+func _update_boss_bar() -> void:
+	if _boss == null or not is_instance_valid(_boss):
+		_boss = get_tree().get_first_node_in_group("boss")
+	if _boss == null or not is_instance_valid(_boss):
+		_set_boss_bar(false)
+		return
+	_set_boss_bar(true)
+	var mx: float = maxf(1.0, _boss.max_health)
+	_boss_bar.value = clampf(_boss.health / mx, 0.0, 1.0)
+	# 满血是深红，掉得越多越往亮橙走，一眼能看出剩多少
+	var t := clampf(_boss.health / mx, 0.0, 1.0)
+	_boss_bar.add_theme_stylebox_override("fill",
+			_bar_fill_style(Color(0.80, 0.14, 0.18).lerp(Color(1.0, 0.62, 0.16), 1.0 - t)))
 
 
 ## 精神状态是限时的，所以要显示"是什么 + 还剩几秒"。
