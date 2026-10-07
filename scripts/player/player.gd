@@ -45,6 +45,7 @@ func _ready() -> void:
 	interact_area.area_entered.connect(_on_interact_area_entered)
 	interact_area.area_exited.connect(_on_interact_area_exited)
 	Mage.loadout_changed.connect(_on_loadout_changed)
+	Mage.active_changed.connect(_on_active_changed)
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 	EventBus.player_spawned.emit(self)
 
@@ -191,11 +192,21 @@ func _update_rig_motion() -> void:
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
 
 
-## 主法师换了，整套分件贴图跟着换。
-func _on_loadout_changed(primary: MageData, _blessing: MageData) -> void:
-	if primary == null or primary.spell == null:
+## 换组合、或者 TAB 切了出手权，整套分件贴图都跟着当前出战的那位走。
+## 玩家得一眼看出"我现在是哪个法师"。
+func _on_loadout_changed(_primary: MageData, _blessing: MageData) -> void:
+	_sync_palette()
+
+
+func _on_active_changed(_active: MageData, _is_blessing: bool) -> void:
+	_sync_palette()
+
+
+func _sync_palette() -> void:
+	var mage := Mage.active_mage()
+	if mage == null or mage.spell == null:
 		return
-	rig.set_palette(Elements.palette_name(primary.spell.element))
+	rig.set_palette(Elements.palette_name(mage.spell.element))
 
 
 ## 出界时给精灵上色：先叠法师的本色，再叠冷热，最后叠精神。

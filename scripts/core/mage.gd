@@ -5,9 +5,14 @@ extends Node
 ## **祝福魔法师**让你也能用那一系的攻击，但只有 0.8 倍威力。
 ## 代价是你也在吃它的自我推动 —— 拿火系祝福的冰法师，会一边结冰一边给自己升温。
 ##
+## 两位法师**不同时出手**：默认只有主魔法师在打（用主属性），
+## 按 TAB 切到祝福魔法师，才换成用副属性打。切回去再换回来。
+##
 ## 正式版这里应该接角色解锁和存档，现在就是给测试用的。
 
 signal loadout_changed(primary: MageData, blessing: MageData)
+## 出战的那位换了。参数是"现在是谁 + 是不是祝福"。
+signal active_changed(active: MageData, is_blessing: bool)
 
 const MAGE_DIR := "res://resources/mages"
 ## 祝福魔法的威力倍率。同时作用于伤害和自我推动。
@@ -20,6 +25,8 @@ var blessing: MageData = null
 var primary_index: int = -1
 ## -1 表示不带祝福。
 var blessing_index: int = -1
+## 当前出战的是不是祝福魔法师。TAB 切的就是它。
+var active_is_blessing: bool = false
 
 
 func _ready() -> void:
@@ -41,18 +48,64 @@ func set_loadout(p_primary: int, p_blessing: int) -> void:
 	else:
 		blessing_index = -1
 		blessing = null
+	# 换组合就回到主法师，不把上一局的姿态带过来。
+	active_is_blessing = false
 	_apply_tolerance()
 	loadout_changed.emit(primary, blessing)
+	active_changed.emit(active_mage(), active_is_blessing)
 
 
 ## Tab：把主魔法师和祝福魔法师对调。
 ##
 ## 没带祝福时什么都不做 —— 主魔法师是必选项，不能换成"无"。
-func swap() -> void:
-	if all.is_empty() or blessing_index < 0:
+## 切的是"谁出手"，不是"谁是主法师"：
+## 主法师永远决定抗性和耐受，祝福永远只拿 0.8 倍威力。
+func toggle_active() -> bool:
+	if blessing == null:
+		return false
+	active_is_blessing = not active_is_blessing
+	active_changed.emit(active_mage(), active_is_blessing)
+	return true
+
+
+## 当前出手的那位法师。
+func active_mage() -> MageData:
+	if active_is_blessing and blessing != null:
+		return blessing
+	return primary
+
+
+func active_spell() -> SpellData:
+	var mage := active_mage()
+	return mage.spell if mage != null else null
+
+
+func active_element() -> int:
+	var spell := active_spell()
+	return spell.element if spell != null else Elements.Kind.NONE
+
+
+## 当前出手的威力倍率。祝福打 0.8 折。
+func active_power() -> float:
+	return BLESSING_POWER_SCALE if active_is_blessing and blessing != null else 1.0
+
+
+## 主法师的索引和祝福的索引，给存档用。
+func to_dict() -> Dictionary:
+	return {
+		"primary_index": primary_index,
+		"blessing_index": blessing_index,
+		"active_is_blessing": active_is_blessing,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	if data.is_empty() or all.is_empty():
 		return
-	var previous_primary := primary_index
-	set_loadout(blessing_index, previous_primary)
+	set_loadout(int(data.get("primary_index", 0)), int(data.get("blessing_index", -1)))
+	# set_loadout 会把姿态重置成主法师，这里再把存档里的姿态接回来。
+	active_is_blessing = bool(data.get("active_is_blessing", false)) and blessing != null
+	active_changed.emit(active_mage(), active_is_blessing)
 
 
 ## 抗性只取主法师的 —— 祝福是"能打"，不是"能扛"。

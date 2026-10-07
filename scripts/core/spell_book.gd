@@ -119,6 +119,35 @@ func star_of(id: String) -> int:
 	return int(stars.get(id, 0))
 
 
+## 存档用：装了哪六本 + 每本几星。背包是全解锁的测试状态，不用存。
+func to_dict() -> Dictionary:
+	return {
+		"equipped": equipped.duplicate(),
+		"stars": stars.duplicate(),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var saved_equipped: Variant = data.get("equipped", null)
+	if saved_equipped is Array:
+		var list: Array = saved_equipped
+		equipped.resize(MAX_EQUIP)
+		equipped.fill("")
+		for i in mini(list.size(), MAX_EQUIP):
+			var id := str(list[i]) if list[i] != null else ""
+			equipped[i] = id if books.has(id) else ""
+	stars.clear()
+	var saved_stars: Variant = data.get("stars", null)
+	if saved_stars is Dictionary:
+		for key in (saved_stars as Dictionary).keys():
+			var id := str(key)
+			if books.has(id):
+				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
+	changed.emit()
+
+
 func power_of(id: String) -> float:
 	var b: Dictionary = books[id]
 	return float(b["power"]) * (1.0 + POWER_PER_STAR * star_of(id))

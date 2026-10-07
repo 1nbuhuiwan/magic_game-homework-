@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/world/level.gd" id="18_level"]
 [ext_resource type="PackedScene" path="res://scenes/enemies/boss_bear.tscn" id="19_boss"]
 [ext_resource type="Script" path="res://scripts/ui/book_ui.gd" id="17_bookui"]
+[ext_resource type="PackedScene" path="res://scenes/ui/death_screen.tscn" id="20_death"]
 
 [sub_resource type="Environment" id="Environment_main"]
 background_mode = 1
@@ -253,3 +254,5 @@ boss_scene = ExtResource("19_boss")
 
 [node name="BookUI" type="CanvasLayer" parent="."]
 script = ExtResource("17_bookui")
+
+[node name="DeathScreen" parent="." instance=ExtResource("20_death")]

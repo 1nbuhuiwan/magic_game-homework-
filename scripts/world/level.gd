@@ -27,6 +27,8 @@ var time_left: float = SURVIVE_TIME
 var _spawn_timer: float = 2.0
 var _scenes: Array[PackedScene] = []
 var _elements: Array[int] = []
+## 正在读存档的时候不要再自动存一次，免得把存档写脏。
+var _restoring: bool = false
 
 @onready var enemies: Node3D = $Enemies
 
@@ -48,6 +50,38 @@ func _ready() -> void:
 		if e.get_parent() != enemies:
 			e.queue_free()
 	EventBus.enemy_died.connect(_on_enemy_died)
+	# 从主菜单点"继续游戏"进来的话，存档在场景装好之后才应用。
+	if SaveSystem.consume_pending_load():
+		_load_save_after_ready()
+
+
+func _load_save_after_ready() -> void:
+	await get_tree().process_frame
+	SaveSystem.load_game(SaveSystem.pending_slot())
+
+
+## 存档用：存档时打到哪个阶段、还剩多少秒。
+func to_dict() -> Dictionary:
+	return {
+		"phase": phase,
+		"time_left": time_left,
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	if data.is_empty():
+		return
+	var saved_phase := int(data.get("phase", Phase.SURVIVE))
+	time_left = clampf(float(data.get("time_left", SURVIVE_TIME)), 0.0, SURVIVE_TIME)
+	if saved_phase == Phase.BOSS:
+		# 存档点就在 BOSS 战：直接重开这场 BOSS，不重复倒计时。
+		time_left = 0.0
+		_restoring = true
+		_start_boss()
+		_restoring = false
+	elif saved_phase == Phase.CLEARED:
+		phase = Phase.CLEARED
+		time_left = 0.0
 
 
 ## 沿竞技场边缘摆一圈不可见的碰撞墙。
@@ -122,6 +156,9 @@ func _start_boss() -> void:
 		if e.has_method("retreat"):
 			e.retreat()
 	EventBus.camera_shake_requested.emit(0.8, 0.5)
+	# 进 BOSS 战自动存一次档，这就是这一关的检查点。
+	if not _restoring:
+		SaveSystem.save_game()
 	# 留一拍再放 BOSS，别和退场挤在一起
 	await get_tree().create_timer(2.2).timeout
 	if boss_scene == null:

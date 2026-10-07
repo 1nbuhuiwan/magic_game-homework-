@@ -2,8 +2,8 @@ extends Node3D
 ## 自动施法。一个节点负责一个法术槽。
 ##
 ## 玩家身上挂两个：一个主魔法师槽，一个祝福魔法师槽。
-## 祝福槽的伤害和自我推动都打 0.8 折，但出手频率不变 ——
-## 它是补充输出，不是白送的第二份主输出。
+## **但同一时间只有一位在出手**：默认主法师打主属性，
+## TAB 切到祝福之后主法师停手、换成祝福（0.8 倍）打副属性。
 ##
 ## 冷却一到就放法术：默认打最近的敌人，没有敌人时朝屏幕上方丢。
 
@@ -29,6 +29,9 @@ var _facing: Vector3 = Vector3.FORWARD
 func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_update_facing()
+	# 不是当前出战的那位就完全停手。冷却照走，所以来回切不会白送输出。
+	if not _is_active():
+		return
 	if _cooldown > 0.0 or PlayerEffects.is_stunned():
 		return
 
@@ -63,6 +66,13 @@ func _process(delta: float) -> void:
 
 func current_spell() -> SpellData:
 	return Mage.blessing_spell() if role == Role.BLESSING else Mage.primary_spell()
+
+
+## 现在轮不轮得到我出手。
+func _is_active() -> bool:
+	if role == Role.BLESSING:
+		return Mage.active_is_blessing
+	return not Mage.active_is_blessing
 
 
 func power_scale() -> float:

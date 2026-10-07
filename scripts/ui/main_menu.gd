@@ -21,6 +21,23 @@ func _hero_path(name: String) -> String:
 func _ready() -> void:
 	for i in Mage.all.size():
 		card_row.add_child(_make_card(Mage.all[i], i))
+	# 有存档才给「继续游戏」——直接接回第一关，不用重选法师。
+	if SaveSystem.has_save():
+		var continue_button := Button.new()
+		continue_button.text = "继续游戏（上一局的存档）"
+		continue_button.custom_minimum_size = Vector2(0, 46)
+		continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		continue_button.add_theme_font_size_override("font_size", 19)
+		continue_button.add_theme_stylebox_override("normal", _btn(Color(0.20, 0.16, 0.30)))
+		continue_button.add_theme_stylebox_override("hover", _btn(Color(0.30, 0.24, 0.42)))
+		continue_button.add_theme_stylebox_override("pressed", _btn(Color(0.38, 0.30, 0.52)))
+		continue_button.pressed.connect(_continue)
+		$Layout.add_child(continue_button)
+
+
+func _continue() -> void:
+	SaveSystem.request_load()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _make_card(mage: MageData, index: int) -> Control:

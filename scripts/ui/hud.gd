@@ -52,6 +52,10 @@ func _ready() -> void:
 	EventBus.player_leveled_up.connect(_on_leveled_up)
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
 	Mage.loadout_changed.connect(_on_loadout_changed)
+	Mage.active_changed.connect(_on_active_changed)
+	SaveSystem.game_saved.connect(_on_game_saved)
+	SaveSystem.game_loaded.connect(_on_game_loaded)
+	SaveSystem.load_failed.connect(_on_load_failed)
 
 	prompt_label.text = ""
 	toast_label.text = ""
@@ -289,17 +293,36 @@ func _on_loadout_changed(primary: MageData, blessing: MageData) -> void:
 	if primary == null:
 		mage_label.text = ""
 		return
-	# 头像和魔法师技能图标跟着主属性换色。
+	_refresh_mage_label()
+
+
+## TAB 切了出手权：整块面板换成当前出战的那位。
+func _on_active_changed(active: MageData, is_blessing: bool) -> void:
+	_refresh_mage_label()
+	if active == null:
+		return
+	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if is_blessing else "主法师"
+	_show_toast("切换 → %s（%s）" % [active.display_name, tag])
+
+
+func _refresh_mage_label() -> void:
+	var primary := Mage.primary
+	if primary == null:
+		mage_label.text = ""
+		return
+	var active := Mage.active_mage()
+	# 头像和魔法师技能图标跟着**当前出战**的那位换色。
 	var palette := "arcane"
-	if primary.spell != null:
-		palette = Elements.palette_name(primary.spell.element)
+	if active != null and active.spell != null:
+		palette = Elements.palette_name(active.spell.element)
 	portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
 	skill_icons[3].texture = load("%s/skill_mage_%s.png" % [UI_DIR, palette])
-	var line := "法师：%s" % primary.display_name
-	if blessing != null:
-		line += "　＋ 祝福 %s（%.1f 倍）" % [
-			blessing.display_name, Mage.BLESSING_POWER_SCALE]
-	mage_label.text = "%s\n%s" % [line, primary.summary()]
+	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if Mage.active_is_blessing else "主"
+	var line := "出战：%s（%s）" % [active.display_name if active else "无", tag]
+	if Mage.blessing != null:
+		line += "　TAB ⇄"
+	var summary := active.summary() if active != null else ""
+	mage_label.text = "%s\n%s" % [line, summary]
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -329,7 +352,19 @@ func _on_interact_target_changed(target: Node3D) -> void:
 	var label := "交互"
 	if target.has_method("get_prompt"):
 		label = str(target.get_prompt())
-	prompt_label.text = "[E] %s" % label
+	prompt_label.text = "[F] %s" % label
+
+
+func _on_game_saved() -> void:
+	_show_toast("已存档")
+
+
+func _on_game_loaded() -> void:
+	_show_toast("已读档")
+
+
+func _on_load_failed(reason: String) -> void:
+	_show_toast("读档失败：%s" % reason)
 
 
 func _show_toast(message: String) -> void:

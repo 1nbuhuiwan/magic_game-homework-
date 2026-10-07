@@ -7,6 +7,9 @@ extends Node
 
 signal player_spawned(player: Node3D)
 
+## 玩家倒下（血条归零）。死亡结算界面听这个。
+signal player_died()
+
 signal player_health_changed(current: float, maximum: float)
 signal player_mana_changed(current: float, maximum: float)
 signal player_xp_changed(current: float, maximum: float)

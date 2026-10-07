@@ -21,6 +21,14 @@ var mana_regen: float = 6.0
 var story_flags: Dictionary = {}
 ## 闪避/处决的无敌帧。为 true 时免疫一切伤害。
 var invulnerable: bool = false
+## 这一局是不是已经倒下了。倒下之后不再吃任何伤害，等结算界面处理。
+var dead: bool = false
+## 这一局杀了多少只。结算界面要用。
+var kills: int = 0
+
+
+func _ready() -> void:
+	EventBus.enemy_died.connect(_on_enemy_died)
 
 
 func _process(delta: float) -> void:
@@ -33,6 +41,8 @@ func reset() -> void:
 	xp_to_next = XP_BASE
 	health = max_health
 	mana = max_mana
+	dead = false
+	kills = 0
 	story_flags.clear()
 	_emit_all()
 
@@ -60,7 +70,7 @@ func spend_mana(amount: float) -> bool:
 
 
 func damage_player(amount: float) -> void:
-	if amount <= 0.0 or health <= 0.0 or invulnerable:
+	if amount <= 0.0 or health <= 0.0 or invulnerable or dead:
 		return
 	health = maxf(0.0, health - amount)
 	EventBus.player_health_changed.emit(health, max_health)
@@ -70,7 +80,7 @@ func damage_player(amount: float) -> void:
 
 
 func heal_player(amount: float) -> void:
-	if amount <= 0.0:
+	if amount <= 0.0 or dead:
 		return
 	health = minf(max_health, health + amount)
 	EventBus.player_health_changed.emit(health, max_health)
@@ -101,8 +111,12 @@ func _restore_mana(delta: float) -> void:
 
 
 func _on_player_down() -> void:
-	# 骨架阶段先只报一句。正式版在这里接死亡结算 / 复活点。
-	push_warning("玩家生命归零：这里接失败结算流程。")
+	dead = true
+	EventBus.player_died.emit()
+
+
+func _on_enemy_died(_enemy: Node3D, _at: Vector3) -> void:
+	kills += 1
 
 
 func to_dict() -> Dictionary:
@@ -112,6 +126,7 @@ func to_dict() -> Dictionary:
 		"xp_to_next": xp_to_next,
 		"health": health,
 		"mana": mana,
+		"kills": kills,
 		"story_flags": story_flags.duplicate(true),
 	}
 
@@ -122,6 +137,8 @@ func from_dict(data: Dictionary) -> void:
 	xp_to_next = float(data.get("xp_to_next", XP_BASE))
 	health = float(data.get("health", max_health))
 	mana = float(data.get("mana", max_mana))
+	kills = int(data.get("kills", 0))
+	dead = false
 	story_flags = (data.get("story_flags", {}) as Dictionary).duplicate(true)
 	_emit_all()
 

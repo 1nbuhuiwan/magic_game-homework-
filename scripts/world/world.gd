@@ -28,8 +28,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		SaveSystem.load_game()
 		get_viewport().set_input_as_handled()
 	elif key == KEY_TAB:
-		# 开发用：把主法师和祝福对调，方便快速比较两种组合的手感。
-		Mage.swap()
+		# 在主法师和祝福之间切出手权：主属性 ↔ 副属性（0.8 倍）。
+		Mage.toggle_active()
 		get_viewport().set_input_as_handled()
 	elif key == KEY_ESCAPE and not DialogueSystem.is_active():
 		# 回主菜单，方便反复试不同的出战组合。
