@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/town.gd" id="script_1"]
 [ext_resource type="Script" path="res://scripts/world/door.gd" id="script_2"]
@@ -37,6 +37,11 @@ texture_filter = 0
 uv1_scale = Vector3(20.8, 16.8, 20.8)
 [sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
 size = Vector3(52.0, 0.5, 42.0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_surround"]
+size = Vector2(120.0, 120.0)
+[sub_resource type="StandardMaterial3D" id="Mat_surround"]
+albedo_color = Color(0.08, 0.10, 0.07, 1)
+shading_mode = 0
 [sub_resource type="PlaneMesh" id="PlaneMesh_path0"]
 size = Vector2(4.2, 12.0)
 [sub_resource type="StandardMaterial3D" id="Mat_path0"]
@@ -61,8 +66,10 @@ size = Vector2(4.2, 12.0)
 albedo_texture = ExtResource("texture2d_4")
 texture_filter = 0
 uv1_scale = Vector3(1.489, 4.255, 1.489)
-[sub_resource type="BoxShape3D" id="BoxShape3D_wall"]
-size = Vector3(5.89, 3.0, 0.6)
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_x"]
+size = Vector3(49.6, 3.0, 0.6)
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z"]
+size = Vector3(0.6, 3.0, 39.6)
 [sub_resource type="SphereShape3D" id="SphereShape3D_home"]
 radius = 1.8
 
@@ -79,6 +86,10 @@ material_override = SubResource("Mat_ground")
 [node name="Collision" type="CollisionShape3D" parent="Ground"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
 shape = SubResource("BoxShape3D_ground")
+[node name="Surround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("PlaneMesh_surround")
+material_override = SubResource("Mat_surround")
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
 
@@ -236,125 +247,21 @@ transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 13.99, 0.0, -9.13)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Wall0" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.0, 0, 1.0, 0, 1, 0, -1.0, 0, 0.0, 22.5, 1.5, 0.0)
-shape = SubResource("BoxShape3D_wall")
+[node name="North" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, -19.5)
+shape = SubResource("BoxShape3D_wall_x")
 
-[node name="Wall1" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, -0.2079, 22.008, 1.5, 4.678)
-shape = SubResource("BoxShape3D_wall")
+[node name="South" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, 19.5)
+shape = SubResource("BoxShape3D_wall_x")
 
-[node name="Wall2" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.4067, 0, 0.9135, 0, 1, 0, -0.9135, 0, -0.4067, 20.555, 1.5, 9.152)
-shape = SubResource("BoxShape3D_wall")
+[node name="West" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, 1.5, 0.0)
+shape = SubResource("BoxShape3D_wall_z")
 
-[node name="Wall3" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.5878, 0, 0.809, 0, 1, 0, -0.809, 0, -0.5878, 18.203, 1.5, 13.225)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall4" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.7431, 0, 0.6691, 0, 1, 0, -0.6691, 0, -0.7431, 15.055, 1.5, 16.721)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall5" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 11.25, 1.5, 19.486)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall6" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, -0.9511, 6.953, 1.5, 21.399)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall7" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, -0.9945, 2.352, 1.5, 22.377)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall8" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.9945, 0, -0.1045, 0, 1, 0, 0.1045, 0, -0.9945, -2.352, 1.5, 22.377)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall9" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.9511, 0, -0.309, 0, 1, 0, 0.309, 0, -0.9511, -6.953, 1.5, 21.399)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall10" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.866, 0, -0.5, 0, 1, 0, 0.5, 0, -0.866, -11.25, 1.5, 19.486)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall11" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.7431, 0, -0.6691, 0, 1, 0, 0.6691, 0, -0.7431, -15.055, 1.5, 16.721)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall12" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.5878, 0, -0.809, 0, 1, 0, 0.809, 0, -0.5878, -18.203, 1.5, 13.225)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall13" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.4067, 0, -0.9135, 0, 1, 0, 0.9135, 0, -0.4067, -20.555, 1.5, 9.152)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall14" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, -0.2079, -22.008, 1.5, 4.678)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall15" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(-0.0, 0, -1.0, 0, 1, 0, 1.0, 0, -0.0, -22.5, 1.5, 0.0)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall16" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.2079, 0, -0.9781, 0, 1, 0, 0.9781, 0, 0.2079, -22.008, 1.5, -4.678)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall17" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.4067, 0, -0.9135, 0, 1, 0, 0.9135, 0, 0.4067, -20.555, 1.5, -9.152)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall18" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.5878, 0, -0.809, 0, 1, 0, 0.809, 0, 0.5878, -18.203, 1.5, -13.225)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall19" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.7431, 0, -0.6691, 0, 1, 0, 0.6691, 0, 0.7431, -15.055, 1.5, -16.721)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall20" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.866, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866, -11.25, 1.5, -19.486)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall21" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.9511, 0, -0.309, 0, 1, 0, 0.309, 0, 0.9511, -6.953, 1.5, -21.399)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall22" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.9945, 0, -0.1045, 0, 1, 0, 0.1045, 0, 0.9945, -2.352, 1.5, -22.377)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall23" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, 0.9945, 2.352, 1.5, -22.377)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall24" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, 0.9511, 6.953, 1.5, -21.399)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall25" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.866, 0, 0.5, 0, 1, 0, -0.5, 0, 0.866, 11.25, 1.5, -19.486)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall26" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.7431, 0, 0.6691, 0, 1, 0, -0.6691, 0, 0.7431, 15.055, 1.5, -16.721)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall27" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.5878, 0, 0.809, 0, 1, 0, -0.809, 0, 0.5878, 18.203, 1.5, -13.225)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall28" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.4067, 0, 0.9135, 0, 1, 0, -0.9135, 0, 0.4067, 20.555, 1.5, -9.152)
-shape = SubResource("BoxShape3D_wall")
-
-[node name="Wall29" type="CollisionShape3D" parent="Boundary"]
-transform = Transform3D(0.2079, 0, 0.9781, 0, 1, 0, -0.9781, 0, 0.2079, 22.008, 1.5, -4.678)
-shape = SubResource("BoxShape3D_wall")
+[node name="East" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.5, 0.0)
+shape = SubResource("BoxShape3D_wall_z")
 [node name="HomeDoor" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -8.4)
 collision_layer = 0
@@ -371,6 +278,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0, -5.6)
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("script_18")
 target_path = NodePath("../Player")
+yaw = -45.0
 distance = 21.0
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]

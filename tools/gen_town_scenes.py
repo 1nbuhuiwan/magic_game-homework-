@@ -162,6 +162,23 @@ ambient_light_color = Color(0.55, 0.58, 0.72, 1)
 ambient_light_energy = 0.45"""
 
 
+def add_surround(sc, size, color):
+    """地板外面再铺一层很暗的大地面。
+
+    不铺的话，地板边缘之外就是环境背景色，看起来像房子浮在虚空里。
+    这层没有碰撞，纯粹是"把画面填满"。
+    """
+    sc.add_sub('[sub_resource type="PlaneMesh" id="PlaneMesh_surround"]\n'
+               'size = Vector2(%s, %s)' % (size, size))
+    sc.add_sub('[sub_resource type="StandardMaterial3D" id="Mat_surround"]\n'
+               'albedo_color = Color(%s, 1)\n'
+               'shading_mode = 0' % color)
+    sc.add_node("""[node name="Surround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("PlaneMesh_surround")
+material_override = SubResource("Mat_surround")""")
+
+
 def add_ground(sc, size_x, size_z, tex_path, tile_units, dark=0.0):
     """铺一块地：PlaneMesh + 材质 + 碰撞。tile_units = 一张贴图铺多少米。"""
     tex = sc.ext_id("Texture2D", tex_path)
@@ -211,6 +228,33 @@ def add_boundary(sc, segments, radius, height=3.0):
     sc.add_node("\n".join(lines))
 
 
+def add_rect_boundary(sc, half_x, half_z, height=3.0, thickness=0.6):
+    """围墙。**必须贴着地板的边**。
+
+    之前这里用的是"一圈圆弧"，半径 6.2 比地板的半宽 5.5 还大，
+    玩家顺着地板边走出去就踩空了 —— 边界一定要比地板小。
+    """
+    sc.add_sub('[sub_resource type="BoxShape3D" id="BoxShape3D_wall_x"]\n'
+               'size = Vector3(%s, %s, %s)' % (round(half_x * 2 + thickness, 3),
+                                               height, thickness))
+    sc.add_sub('[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z"]\n'
+               'size = Vector3(%s, %s, %s)' % (thickness, height,
+                                               round(half_z * 2 + thickness, 3)))
+    lines = ['[node name="Boundary" type="StaticBody3D" parent="."]',
+             'collision_layer = 1',
+             'collision_mask = 0']
+    # 名字里的 x / z 是墙的**长边方向**，要和上面两个 BoxShape3D 对上
+    walls = (("North", 0.0, -half_z, 'x'), ("South", 0.0, half_z, 'x'),
+             ("West", -half_x, 0.0, 'z'), ("East", half_x, 0.0, 'z'))
+    for name, x, z, kind in walls:
+        lines += ['',
+                  '[node name="%s" type="CollisionShape3D" parent="Boundary"]' % name,
+                  'transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %s, %s, %s)'
+                  % (round(x, 3), round(height * 0.5, 2), round(z, 3)),
+                  'shape = SubResource("BoxShape3D_wall_%s")' % kind]
+    sc.add_node("\n".join(lines))
+
+
 def add_prop(sc, parent, prop, x, z, y=0.0, scale=1.0, name=None):
     rid = sc.ext_id("PackedScene", "res://scenes/props/%s.tscn" % prop)
     nm = name or ("%s_%d_%d" % (prop, round(x), round(z))).replace("-", "m")
@@ -231,7 +275,9 @@ def build_room():
 
     sc.add_node('[node name="Room" type="Node3D"]\nscript = ExtResource("%s")' % sc.script_id)
     # 根节点必须先写出来，之后挂的才都算它的孩子
-    add_ground(sc, 11.0, 8.0, "res://assets/sprites/room_floor.png", 2.82)
+    add_ground(sc, 12.0, 9.0, "res://assets/sprites/room_floor.png", 2.82)
+    # 地板外面垫一层暗地面，免得边缘之外直接是虚空
+    add_surround(sc, 60.0, "0.09, 0.07, 0.06")
     sc.add_node("""[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
 
@@ -242,7 +288,6 @@ light_color = Color(1, 0.93, 0.82, 1)
 [node name="Props" type="Node3D" parent="."]""")
 
     # 北墙：一排墙板，z 统一压在 -4.0
-    walls = [" 北墙"]
     for i, x in enumerate((-5.6, -2.8, 0.0, 2.8, 5.6)):
         add_prop(sc, "Props", "room_wall", x, -4.0, name="Wall%d" % i)
 
@@ -252,18 +297,20 @@ light_color = Color(1, 0.93, 0.82, 1)
     add_prop(sc, "Props", "table", 3.4, 0.8)
     add_prop(sc, "Props", "candle", 3.4, 0.8, y=0.86)
     add_prop(sc, "Props", "rug", -0.6, 1.3)
-    add_prop(sc, "Props", "door_mat", 0.0, 3.2)
+    add_prop(sc, "Props", "door_mat", 0.0, 3.4)
 
     # 挂墙的窗：抬到墙中间高度
-    add_prop(sc, "Props", "room_window", -1.4, -3.6, y=1.62)
+    add_prop(sc, "Props", "room_window", -1.4, -3.7, y=1.62)
 
-    add_boundary(sc, 24, 6.2)
+    # 围墙贴着地板边。地板半宽 6 / 半深 4.5，墙收进来一点，
+    # 绝不能让墙跑到地板外面 —— 那样玩家顺着地板边就踩空了。
+    add_rect_boundary(sc, 5.7, 4.2)
 
     # 出口：南边那道门口，按 F 去镇上
     sc.add_sub("""[sub_resource type="SphereShape3D" id="SphereShape3D_door"]
 radius = 1.4""")
     sc.add_node("""[node name="ExitDoor" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 3.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 3.9)
 collision_layer = 0
 collision_mask = 16
 script = ExtResource("%s")
@@ -273,11 +320,13 @@ target_scene = "res://scenes/town/town.tscn"
 [node name="Shape" type="CollisionShape3D" parent="ExitDoor"]
 shape = SubResource("SphereShape3D_door")""" % door_id)
 
-    add_player_and_ui(sc, spawn=(0.0, 2.0), distance=19.0)
+    # 屋里把相机转正（yaw = 0）。45° 视角下沿 X 轴排的一列墙，在屏幕上
+    # 会画成一条斜着的阶梯；转正之后墙才是一条平整的横带。
+    add_player_and_ui(sc, spawn=(0.0, 2.0), distance=19.0, yaw=0.0)
     write(TOWN_DIR / "room.tscn", sc.text().split("\n"))
 
 
-def add_player_and_ui(sc, spawn, distance):
+def add_player_and_ui(sc, spawn, distance, yaw=-45.0):
     player_id = sc.ext_id("PackedScene", "res://scenes/player/player.tscn")
     cam_id = sc.ext_id("Script", "res://scripts/camera/camera_rig.gd")
     hud_id = sc.ext_id("PackedScene", "res://scenes/ui/hud.tscn")
@@ -290,6 +339,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %s, 0, %s)
 [node name="CameraRig" type="Node3D" parent="."]
 script = ExtResource("%s")
 target_path = NodePath("../Player")
+yaw = %s
 distance = %s
 
 [node name="Camera3D" type="Camera3D" parent="CameraRig"]
@@ -305,7 +355,7 @@ far = 200.0
 script = ExtResource("%s")
 
 [node name="PauseMenu" parent="." instance=ExtResource("%s")]"""
-        % (player_id, spawn[0], spawn[1], cam_id, distance, hud_id, dlg_id,
+        % (player_id, spawn[0], spawn[1], cam_id, yaw, distance, hud_id, dlg_id,
            book_id, pause_id))
 
 
@@ -316,6 +366,7 @@ def build_town():
 
     sc.add_node('[node name="Town" type="Node3D"]\nscript = ExtResource("%s")' % sc.script_id)
     add_ground(sc, 52.0, 42.0, "res://assets/sprites/ground.png", 2.5)
+    add_surround(sc, 120.0, "0.08, 0.10, 0.07")
     sc.add_node("""[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("Environment_main")
 
@@ -388,7 +439,8 @@ light_energy = 1.0
         add_prop(sc, "Props", "rock",
                  math.cos(a) * 18.0, math.sin(a) * 14.5, name="Rock%d" % i)
 
-    add_boundary(sc, 30, 22.5)
+    # 同样贴住地板边：地板 52x42，半宽 26 / 半深 21，墙收进来一点
+    add_rect_boundary(sc, 24.5, 19.5)
 
     # 家门：站在门口按 F 回房间
     sc.add_sub("""[sub_resource type="SphereShape3D" id="SphereShape3D_home"]
