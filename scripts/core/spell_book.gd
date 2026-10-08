@@ -25,6 +25,37 @@ enum Arch {
 const MAX_EQUIP := 6
 const MAX_STAR := 3
 
+## 一件东西要么是魔法书（可反复放、有冷却），要么是魔法卷轴（一次性）。
+enum Kind { BOOK, SCROLL }
+## 卷轴还分两种：
+##   PLAIN   —— 普通卷轴，只能在背包里撕开用一次。
+##   BLESSED —— 祝福卷轴，除了能用，还能插进法器（占 E 键那一格）。
+enum ScrollKind { NONE, PLAIN, BLESSED }
+
+## 卷轴名单。**不在这个表里的一律是魔法书。**
+##
+## 划分是 2026-10-08 定的：13 本书 + 14 张卷轴。
+## 被动那 6 本（贪婪/静心/保温/除湿/生命力/专注）归到祝福卷轴 ——
+## 它们的效果本来就是"往好处加一点"，做成一次性的祝福正合适。
+const SCROLL_KIND := {
+	# 普通卷轴：攻击、护盾这类
+	"chain_lightning": ScrollKind.PLAIN,
+	"poison_cloud": ScrollKind.PLAIN,
+	"flame_cloak": ScrollKind.PLAIN,
+	"static_field": ScrollKind.PLAIN,
+	"stone_shield": ScrollKind.PLAIN,
+	"frost_armor": ScrollKind.PLAIN,
+	"tide_pulse": ScrollKind.PLAIN,
+	"minor_shield": ScrollKind.PLAIN,
+	# 祝福卷轴：可以插进法器
+	"greed": ScrollKind.BLESSED,
+	"calm": ScrollKind.BLESSED,
+	"insulation": ScrollKind.BLESSED,
+	"dry_ward": ScrollKind.BLESSED,
+	"vitality": ScrollKind.BLESSED,
+	"focus": ScrollKind.BLESSED,
+}
+
 ## 星级带来的变化：每星 +45% 威力、副作用 -28%
 const POWER_PER_STAR := 0.45
 const SIDE_REDUCE_PER_STAR := 0.28
@@ -33,8 +64,17 @@ const SIDE_REDUCE_PER_STAR := 0.28
 var books: Dictionary = {}
 ## 背包里的书 id（测试阶段装全部）
 var owned: Array[String] = []
+## 背包里的卷轴：id -> 张数。测试阶段每种给 1 张。
+var scroll_bag: Dictionary = {}
 ## 已装备的 6 格，空位是 ""
 var equipped: Array[String] = []
+## 出战的是哪一格。右下角那个转盘转的就是它。
+var active_slot: int = 0
+## 法器上插着的祝福卷轴（空字符串 = 没插）。插上之后 E 优先放它，放完就没。
+var weapon_scroll: String = ""
+## 已经撕开过的被动卷轴攒下的永久加成：加成型别 -> 累计值。
+## 被动魔法书是"装着就生效"，被动卷轴是"撕一次永久生效"，后者记在这里。
+var scroll_bonus: Dictionary = {}
 ## id -> 星级
 var stars: Dictionary = {}
 ## id -> 剩余冷却
@@ -65,11 +105,58 @@ func _ready() -> void:
 	_build()
 	owned.clear()
 	for k in books.keys():
-		owned.append(str(k))
+		var id := str(k)
+		if not is_scroll(id):
+			owned.append(id)
+		else:
+			scroll_bag[id] = 1          # 测试阶段每种卷轴给一张
 	equipped.resize(MAX_EQUIP)
 	equipped.fill("")
 	# 表里已经删掉的书，装备栏里也不能留着
 	discard_unknown_equipped()
+
+
+# ── 书 / 卷轴 的区分 ───────────────────────────────────────────────────
+
+
+func is_scroll(id: String) -> bool:
+	return SCROLL_KIND.has(id)
+
+
+func kind_of(id: String) -> int:
+	return Kind.SCROLL if is_scroll(id) else Kind.BOOK
+
+
+func scroll_kind(id: String) -> int:
+	return SCROLL_KIND.get(id, ScrollKind.NONE)
+
+
+## 能插进法器的只有祝福卷轴。
+func is_blessed(id: String) -> bool:
+	return scroll_kind(id) == ScrollKind.BLESSED
+
+
+## 全部是魔法书的 id（按等级排），给背包左半边用。
+func book_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id in owned:
+		if not is_scroll(id):
+			out.append(id)
+	return out
+
+
+## 背包里的卷轴 id（有货的），给背包右半边用。
+func scroll_ids() -> Array[String]:
+	var out: Array[String] = []
+	for id in scroll_bag:
+		if int(scroll_bag[id]) > 0:
+			out.append(str(id))
+	out.sort()
+	return out
+
+
+func scroll_count(id: String) -> int:
+	return int(scroll_bag.get(id, 0))
 
 
 func _process(delta: float) -> void:
@@ -114,6 +201,8 @@ func bonus(kind: String) -> float:
 		if row[0] != kind:
 			continue
 		total += float(row[1]) * float(star_of(id) + 1)
+	# 撕开过的被动卷轴：那是一次性的永久加成，不留痕迹就白撕了
+	total += float(scroll_bonus.get(kind, 0.0))
 	return total
 
 
@@ -126,6 +215,10 @@ func to_dict() -> Dictionary:
 	return {
 		"equipped": equipped.duplicate(),
 		"stars": stars.duplicate(),
+		"scroll_bag": scroll_bag.duplicate(),
+		"weapon_scroll": weapon_scroll,
+		"active_slot": active_slot,
+		"scroll_bonus": scroll_bonus.duplicate(),
 	}
 
 
@@ -149,6 +242,20 @@ func from_dict(data: Dictionary) -> void:
 				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
 	# 老存档里可能有后来被删掉的书，装着的要清掉
 	discard_unknown_equipped()
+	var bag: Variant = data.get("scroll_bag", null)
+	if bag is Dictionary:
+		scroll_bag.clear()
+		for key in (bag as Dictionary).keys():
+			var id := str(key)
+			if books.has(id) and is_scroll(id):
+				scroll_bag[id] = int((bag as Dictionary)[key])
+	weapon_scroll = str(data.get("weapon_scroll", ""))
+	if not is_blessed(weapon_scroll) or scroll_count(weapon_scroll) <= 0:
+		weapon_scroll = ""
+	active_slot = clampi(int(data.get("active_slot", 0)), 0, MAX_EQUIP - 1)
+	var persistent: Variant = data.get("scroll_bonus", null)
+	if persistent is Dictionary:
+		scroll_bonus = (persistent as Dictionary).duplicate()
 	changed.emit()
 
 
@@ -176,6 +283,9 @@ func equip(slot: int, id: String) -> void:
 	# 已经被删掉的书不能再装进来 —— 老存档里可能还留着它的 id。
 	if not books.has(id):
 		return
+	# 卷轴不占魔法书的格子，它走背包 / 法器那条线。
+	if is_scroll(id):
+		return
 	# 同一本书不能占两格
 	for i in equipped.size():
 		if equipped[i] == id:
@@ -198,6 +308,94 @@ func discard_unknown_equipped() -> int:
 
 func is_equipped(id: String) -> bool:
 	return id in equipped
+
+
+# ── 出战的那一本（右下角转盘转的就是它）───────────────────────────────
+
+
+## 当前出战的书。转盘上摊开的那本。
+func active_id() -> String:
+	if active_slot < 0 or active_slot >= equipped.size():
+		return ""
+	return equipped[active_slot]
+
+
+## 往前 / 往后转一格。空格子会跳过；一本都没装就转不动。
+func rotate_active(step: int = 1) -> bool:
+	if equipped.is_empty():
+		return false
+	var n := equipped.size()
+	for _i in n:
+		active_slot = posmod(active_slot + step, n)
+		if equipped[active_slot] != "":
+			changed.emit()
+			return true
+	return false
+
+
+## E 键：放出战魔法书的法术。
+## 法器上插着祝福卷轴的话**优先放卷轴**，放完槽就空了（一次性）。
+func cast_active() -> bool:
+	if weapon_scroll != "" and books.has(weapon_scroll):
+		var spent := weapon_scroll
+		weapon_scroll = ""
+		_apply_scroll(spent)
+		changed.emit()
+		return true
+	var id := active_id()
+	if id == "" or not books.has(id):
+		return false
+	return trigger(id)
+
+
+# ── 卷轴：撕开用一次就没了 ─────────────────────────────────────────────
+
+
+## 从背包里撕开一张。不看冷却，撕开就放，用完这张就没了。
+func use_scroll(id: String) -> bool:
+	if not is_scroll(id) or not books.has(id) or scroll_count(id) <= 0:
+		return false
+	_take_scroll(id)
+	_apply_scroll(id)
+	changed.emit()
+	return true
+
+
+## 把祝福卷轴插进法器。**普通卷轴插不上。**
+func attach_scroll(id: String) -> bool:
+	if not is_blessed(id) or scroll_count(id) <= 0:
+		return false
+	weapon_scroll = id
+	changed.emit()
+	return true
+
+
+func detach_scroll() -> void:
+	if weapon_scroll == "":
+		return
+	weapon_scroll = ""
+	changed.emit()
+
+
+func _take_scroll(id: String) -> void:
+	var left := scroll_count(id) - 1
+	if left > 0:
+		scroll_bag[id] = left
+	else:
+		scroll_bag.erase(id)
+	if weapon_scroll == id and scroll_count(id) <= 0:
+		weapon_scroll = ""
+
+
+## 卷轴的"放一次"。被动类是永久加成，其余走和魔法书一样的施法。
+func _apply_scroll(id: String) -> void:
+	var b: Dictionary = books[id]
+	if b["arch"] == Arch.STAT_BUFF:
+		var kind := str(BUFFS[id][0]) if BUFFS.has(id) else ""
+		if kind != "":
+			scroll_bonus[kind] = float(scroll_bonus.get(kind, 0.0)) + float(BUFFS[id][1])
+			return
+	_cast(id)
 
 
 ## 被动类（STAT_BUFF / ON_KILL / MULTI_MOD）只装备就生效，不占触发。

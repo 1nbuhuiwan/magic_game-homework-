@@ -27,8 +27,8 @@ func _ready() -> void:
 	_add(PRIEST, "skill_priest", "X", 14.0, 6.0)
 	_add(WARRIOR, "skill_warrior", "C", 18.0, 10.0)
 	_add(HERO, "skill_hero", "V", 10.0, 0.0)
-	# 魔法师：还没做，implemented = false，activate() 会直接拒绝。
-	_add(MAGE, "skill_mage", "E", 0.0, 0.0, false)
+	# 魔法师：E = 放出战魔法书的法术（法器上插了祝福卷轴就先放卷轴）。
+	_add(MAGE, "skill_mage", "E", 0.0, 0.0, true)
 
 
 func _process(delta: float) -> void:
@@ -51,6 +51,10 @@ func activate(id: String) -> bool:
 			slot["_active"] = slot["duration"]
 		HERO:
 			_cast_hero()
+		MAGE:
+			# 交给魔法书系统：它自己管冷却，也管法器上插着的卷轴。
+			if not SpellBook.cast_active():
+				return false
 	slot["_cd"] = slot["cooldown"]
 	return true
 
