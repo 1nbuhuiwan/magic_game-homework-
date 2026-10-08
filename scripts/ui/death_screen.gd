@@ -9,6 +9,9 @@ extends CanvasLayer
 const PANEL_SIZE := Vector2(520, 400)
 
 var _panel: Control = null
+## 整块界面（灰 + 面板）。要藏就整块藏，不能只藏面板 ——
+## 灰和面板是兄弟节点，只藏面板的话那层灰会一直糊在游戏画面上。
+var _root: Control = null
 var _stats: VBoxContainer = null
 var _restart_button: Button = null
 ## 已经选过了，别再响应第二次（按钮和快捷键会同时触发）。
@@ -18,20 +21,20 @@ var _done: bool = false
 func _ready() -> void:
 	_build()
 	EventBus.player_died.connect(_on_player_died)
-	_panel.visible = false
+	_root.visible = false
 
 
 func _on_player_died() -> void:
 	_done = false
 	_refresh_stats()
-	_panel.visible = true
+	_root.visible = true
 	# 冻住整局：怪停下、输入失效，只有这块面板还活着（process_mode = ALWAYS）。
 	get_tree().paused = true
 	_restart_button.grab_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _panel.visible or _done:
+	if not _root.visible or _done:
 		return
 	if event.is_action_pressed("ui_accept"):
 		_restart()
@@ -102,17 +105,19 @@ func _add_row(label: String, value: String) -> void:
 
 
 func _build() -> void:
-	var root := Control.new()
-	root.anchor_right = 1.0
-	root.anchor_bottom = 1.0
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
+	_root = Control.new()
+	_root.anchor_right = 1.0
+	_root.anchor_bottom = 1.0
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
 
 	var dim := ColorRect.new()
 	dim.anchor_right = 1.0
 	dim.anchor_bottom = 1.0
 	dim.color = Color(0.04, 0.03, 0.06, 0.72)
-	root.add_child(dim)
+	# 灰只负责压暗，别抢鼠标。
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
 
 	_panel = Control.new()
 	_panel.anchor_left = 0.5
@@ -125,7 +130,7 @@ func _build() -> void:
 	_panel.offset_bottom = PANEL_SIZE.y * 0.5
 	_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_panel.grow_vertical = Control.GROW_DIRECTION_BOTH
-	root.add_child(_panel)
+	_root.add_child(_panel)
 
 	var frame := PanelContainer.new()
 	frame.anchor_right = 1.0
