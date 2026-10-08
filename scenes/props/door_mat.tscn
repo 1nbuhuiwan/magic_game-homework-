@@ -15,7 +15,7 @@ albedo_texture = ExtResource("2_shadow_tex")
 [node name="DoorMat" type="Node3D"]
 
 [node name="Shadow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.0, 0.02, 0.0)
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 

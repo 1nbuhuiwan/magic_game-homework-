@@ -126,7 +126,7 @@ func _cast(spell: SpellData, power: float) -> void:
 
 	var direction := _aim_direction()
 	var origin := global_position + Vector3.UP * muzzle_height
-	# 局内等级越高，一次打出去的弹丸越多，扇形也越张 —— 慢慢变成散弹枪。
+	# 局内等级越高，一次打出去的弹丸越多 —— 1、3、5、7……以自己为圆心铺满一圈。
 	var level := GameState.level
 	var base_count := maxi(1, spell.projectile_count)
 	var count := Progression.projectile_count(base_count, level)
@@ -134,14 +134,15 @@ func _cast(spell: SpellData, power: float) -> void:
 	# 多出来的弹丸按折数算威力；折数填 1.0 时这个系数正好是 1。
 	var pellet_power := power * (float(base_count) + float(extra) * extra_pellet_damage_scale) \
 			/ float(count)
-	# 过湿会打滑，散射变大。
-	var spread := deg_to_rad(Progression.spread_degrees(spell.spread_degrees, level)) \
-			* PlayerEffects.spread_scale()
-
+	# 过湿会打滑：每发都抖一下，抖多少跟着湿度走（不湿时是 0）。
+	var wobble := deg_to_rad(spell.spread_degrees) \
+			* maxf(0.0, PlayerEffects.spread_scale() - 1.0)
+	var step := Progression.ring_step_radians(count)
 	for i in count:
-		var angle := 0.0
-		if count > 1:
-			angle = lerpf(-spread * 0.5, spread * 0.5, float(i) / float(count - 1))
+		# 第 0 发不旋转 —— 所以不管打出去几发，总有一发正对着瞄准方向。
+		var angle := step * float(i)
+		if wobble > 0.0:
+			angle += randf_range(-wobble, wobble)
 		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, pellet_power)
 
 

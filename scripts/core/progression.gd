@@ -5,27 +5,31 @@ extends RefCounted
 ## 所有「等级 → 数值」的换算都放这里。施法、HUD、以后的升级三选一
 ## 都读同一份，免得两边各写一套最后对不上。
 
-## 每多少级多发一颗弹丸。
-const LEVELS_PER_EXTRA_PROJECTILE := 2
-## 最多多发几颗。不封顶的话，等级一高就变成一堵墙，屏幕和性能都受不了。
-const MAX_EXTRA_PROJECTILES := 8
-## 每多一颗弹丸，扇形再张开多少度。
-##
-## 光加数量不加角度，只是弹幕变密；加了角度才是"散弹枪"——
-## 单发打得散，但一片怪一起挨。两条曲线要一起来。
-const EXTRA_SPREAD_PER_PROJECTILE := 7.0
+## 每多少级涨一次弹幕。
+const LEVELS_PER_STEP := 2
+## 每涨一次多几发。**必须是偶数**：基础 1 发，加 2 才能保持 1、3、5、7……
+const PROJECTILES_PER_STEP := 2
+## 上限。铺满一圈之后，再多屏幕上就全是自己的弹了。
+const MAX_PROJECTILES := 15
 
 
-## 这个等级比 1 级多打几发。
-static func extra_projectiles(level: int) -> int:
-	return clampi(level / LEVELS_PER_EXTRA_PROJECTILE, 0, MAX_EXTRA_PROJECTILES)
+## 这个等级一共涨过几次。
+static func steps(level: int) -> int:
+	return clampi(level / LEVELS_PER_STEP, 0,
+			(MAX_PROJECTILES - 1) / PROJECTILES_PER_STEP)
 
 
 ## 实际打出去的弹丸数。`base` 是法术自己写的数量。
+## 1 级 1 发，2 级 3 发，4 级 5 发，6 级 7 发……封顶 15 发。
 static func projectile_count(base: int, level: int) -> int:
-	return maxi(1, base) + extra_projectiles(level)
+	return mini(MAX_PROJECTILES, maxi(1, base) + steps(level) * PROJECTILES_PER_STEP)
 
 
-## 扇形总张角（度）。基础张角 + 多出来的弹丸撑开的角度。
-static func spread_degrees(base_degrees: float, level: int) -> float:
-	return base_degrees + EXTRA_SPREAD_PER_PROJECTILE * float(extra_projectiles(level))
+## 相邻两发之间隔多少弧度。
+##
+## 施法那边是按「以主角为圆心铺满一圈」排的，所以这里算的是 360° / 发数。
+## 只有一发时不铺圈，直接对准目标。
+static func ring_step_radians(count: int) -> float:
+	if count <= 1:
+		return 0.0
+	return TAU / float(count)

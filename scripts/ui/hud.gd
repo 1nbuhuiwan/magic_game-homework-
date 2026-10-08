@@ -353,13 +353,16 @@ func _on_xp_changed(current: float, maximum: float) -> void:
 func _on_leveled_up(level: int) -> void:
 	_refresh_level_label(level)
 	# 弹丸数变了才特意报出来 —— 这是升级里最直观的那一下。
-	if Progression.extra_projectiles(level) > Progression.extra_projectiles(level - 1):
-		_show_toast("升级！ Lv.%d　弹丸 +1（共 %d 发）" % [level, _pellet_count(level)])
+	var before := _pellet_count(level - 1)
+	var now := _pellet_count(level)
+	if now > before:
+		_show_toast("升级！ Lv.%d　弹幕 +%d（共 %d 发）"
+			% [level, now - before, now])
 	else:
 		_show_toast("升级！ Lv.%d" % level)
 
 
-## 等级那一行带上当前弹丸数，玩家能看见自己正在变成散弹枪。
+## 等级那一行带上当前弹幕数，玩家能看见自己正在变成移动炮台。
 func _refresh_level_label(level: int) -> void:
 	level_label.text = "Lv.%d　弹丸 %d 发" % [level, _pellet_count(level)]
 

@@ -12,16 +12,26 @@ enum Phase { SURVIVE, BOSS, CLEARED, MYSTERY }
 const ROOM_SCENE := "res://scenes/town/room.tscn"
 
 const SURVIVE_TIME := 120.0
-## 刷怪圈半径。再往外是岩石（12.7 起，带碰撞）和树（13.7 起），
-## 卡在这以内刷，才不会有怪直接卡在石头里。
-const SPAWN_RADIUS := 10.5
-## 竞技场边界。玩家和怪都不能跑出森林，免得跑进没有内容的空地。
-const ARENA_RADIUS := 14.0
+## 空地面积相对第一版的倍数。
+##
+## **注意是按面积算的**：面积 = πr²，所以「大 8 倍」是半径 ×√8 ≈ 2.83，
+## 不是半径 ×8（那会变成半径 112 米，镜头里只剩一片草）。
+@export var arena_area_scale: float = 8.0
+## 第一版的空地半径。现在的半径 = 这个 × √面积倍数。
+@export var base_arena_radius: float = 14.0
 const WALL_SEGMENTS := 30
 
-@export var spawn_interval_start: float = 3.0
-@export var spawn_interval_end: float = 0.9
-@export var max_enemies: int = 34
+## 下面两个在 _ready 里按上面两个算出来
+var arena_radius: float = 14.0
+## 刷怪圈。留在空地里面一点，别贴着石头刷出来。
+var spawn_radius: float = 10.5
+
+## 刷怪间隔。空地大了之后按原来的节奏会显得空，所以整体收紧了。
+@export var spawn_interval_start: float = 2.2
+@export var spawn_interval_end: float = 0.7
+## 场上同时最多几只。空地大了 8 倍，但怪不能也翻 8 倍 ——
+## 那是 272 只，性能和画面都受不了。这里取个折中。
+@export var max_enemies: int = 80
 ## 难度上限。撑到最后一刻时，小怪的血量和伤害是这个倍数。
 ## 1.0 = 全程一样难，1.9 = 最后比开场强 90%。设成 1.0 就关掉强度成长。
 @export var difficulty_power_max: float = 0.9
@@ -45,6 +55,10 @@ var _restoring: bool = false
 
 func _ready() -> void:
 	add_to_group("level")
+	arena_radius = base_arena_radius * sqrt(arena_area_scale)
+	spawn_radius = arena_radius * 0.75
+	print("[第一关] 空地半径 %.1f 米（面积 ×%.1f），刷怪圈 %.1f，同时最多 %d 只"
+		% [arena_radius, arena_area_scale, spawn_radius, max_enemies])
 	_scenes = [
 		load("res://scenes/enemies/slime.tscn"),
 		load("res://scenes/enemies/beast.tscn"),
@@ -184,7 +198,7 @@ func _build_boundary() -> void:
 	body.collision_mask = 0
 	add_child(body)
 	# 每段稍微加长一点，相邻两段能咬合，不会漏出缝
-	var seg_len := TAU * ARENA_RADIUS / float(WALL_SEGMENTS) * 1.25
+	var seg_len := TAU * arena_radius / float(WALL_SEGMENTS) * 1.25
 	for i in WALL_SEGMENTS:
 		var a := TAU * float(i) / float(WALL_SEGMENTS)
 		var shape := CollisionShape3D.new()
@@ -194,7 +208,7 @@ func _build_boundary() -> void:
 		# 盒子长边要贴着圆的切线，绕 Y 转 -(a + 90°)
 		shape.transform = Transform3D(
 				Basis(Vector3.UP, -(a + PI * 0.5)),
-				Vector3(cos(a) * ARENA_RADIUS, 1.5, sin(a) * ARENA_RADIUS))
+				Vector3(cos(a) * arena_radius, 1.5, sin(a) * arena_radius))
 		body.add_child(shape)
 
 
@@ -244,7 +258,7 @@ func _spawn() -> void:
 		node.attack_windup = 0.45
 	enemies.add_child(node)
 	var a := randf() * TAU
-	var r := SPAWN_RADIUS + randf_range(-1.2, 1.2)
+	var r := spawn_radius + randf_range(-arena_radius * 0.06, arena_radius * 0.06)
 	if node is Node3D:
 		(node as Node3D).global_position = Vector3(cos(a) * r, 0.0, sin(a) * r)
 
@@ -273,7 +287,7 @@ func _spawn_boss() -> void:
 	var boss := boss_scene.instantiate()
 	enemies.add_child(boss)
 	if boss is Node3D:
-		(boss as Node3D).global_position = Vector3(SPAWN_RADIUS * 0.7, 0.0, 0.0)
+		(boss as Node3D).global_position = Vector3(arena_radius * 0.55, 0.0, 0.0)
 	EventBus.camera_shake_requested.emit(1.2, 0.8)
 	# BOSS 落地才存检查点：这时候小怪已经退场干净了，
 	# 存档里就只有一只 BOSS，而不是一堆正在淡出的杂兵。

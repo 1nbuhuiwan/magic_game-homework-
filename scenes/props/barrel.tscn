@@ -20,7 +20,7 @@ collision_layer = 1
 collision_mask = 0
 
 [node name="Shadow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0.0, 0.02, 0.0)
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 
@@ -34,6 +34,6 @@ pixel_size = 0.022
 offset = Vector2(0, 20)
 
 [node name="Body" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.7, 0.0)
 shape = SubResource("BoxShape3D_body")
 

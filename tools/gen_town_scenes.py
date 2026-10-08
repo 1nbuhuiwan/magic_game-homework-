@@ -19,10 +19,16 @@ PIXEL = 0.022
 
 
 ## 道具表：名字、贴图、画布高、占地（宽,深）、要不要碰撞
+## 房子的贴图底边是「前角」而不是地基中心（见 gen_town.py 的 house()），
+## 所以影子、碰撞体、以及摆放坐标都要把这段偏移补回来。
+## 数值 = 地基中心到前角的世界距离，方向背着镜头。
+HOUSE_PIVOT = (3.02, -3.02)
+
+## 名字、贴图、画布高、占地（宽,深）、要不要碰撞、原点偏移（可选）
 PROPS = [
-    ("house_red", "house_red", 96, (4.6, 1.9), True),
-    ("house_blue", "house_blue", 96, (4.6, 1.9), True),
-    ("house_green", "house_green", 96, (4.6, 1.9), True),
+    ("house_red", "house_red", 176, (5.5, 5.5), True, HOUSE_PIVOT),
+    ("house_blue", "house_blue", 176, (5.5, 5.5), True, HOUSE_PIVOT),
+    ("house_green", "house_green", 176, (5.5, 5.5), True, HOUSE_PIVOT),
     ("room_wall", "room_wall", 62, (2.8, 0.4), True),
     ("room_wall_window", "room_wall_window", 62, (2.8, 0.4), True),
     ("well", "well", 34, (1.3, 1.3), True),
@@ -39,7 +45,7 @@ PROPS = [
 ]
 
 
-def prop_scene(name, tex, canvas_h, size, solid):
+def prop_scene(name, tex, canvas_h, size, solid, pivot=(0.0, 0.0)):
     root_type = "StaticBody3D" if solid else "Node3D"
     height = 1.4
     out = ['[gd_scene load_steps=%d format=3]' % (6 if solid else 5), '']
@@ -67,8 +73,10 @@ def prop_scene(name, tex, canvas_h, size, solid):
         out.append('collision_layer = 1')
         out.append('collision_mask = 0')
     out.append('')
+    px, pz = pivot
     out.append('[node name="Shadow" type="MeshInstance3D" parent="."]')
-    out.append('transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)')
+    out.append('transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, %s, 0.02, %s)'
+               % (round(px, 2), round(pz, 2)))
     out.append('mesh = SubResource("QuadMesh_shadow")')
     out.append('material_override = SubResource("Mat_shadow")')
     out.append('')
@@ -84,8 +92,8 @@ def prop_scene(name, tex, canvas_h, size, solid):
     if solid:
         out.append('')
         out.append('[node name="Body" type="CollisionShape3D" parent="."]')
-        out.append('transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, %s, 0)'
-                   % round(height * 0.5, 2))
+        out.append('transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, %s, %s, %s)'
+                   % (round(px, 2), round(height * 0.5, 2), round(pz, 2)))
         out.append('shape = SubResource("BoxShape3D_body")')
     return "\n".join(out) + "\n"
 
@@ -255,11 +263,17 @@ def add_rect_boundary(sc, half_x, half_z, height=3.0, thickness=0.6):
     sc.add_node("\n".join(lines))
 
 
+PIVOT_BY_PROP = {spec[0]: spec[5] for spec in PROPS if len(spec) > 5}
+
+
 def add_prop(sc, parent, prop, x, z, y=0.0, scale=1.0, name=None):
+    """x / z 传的是**地基中心**。带 pivot 的道具会自己把节点挪到前角。"""
     rid = sc.ext_id("PackedScene", "res://scenes/props/%s.tscn" % prop)
     nm = name or ("%s_%d_%d" % (prop, round(x), round(z))).replace("-", "m")
+    px, pz = PIVOT_BY_PROP.get(prop, (0.0, 0.0))
     sc.add_node('[node name="%s" parent="%s" instance=ExtResource("%s")]\n'
-                'transform = %s' % (nm, parent, rid, transform(x, z, scale, y)))
+                'transform = %s' % (nm, parent, rid,
+                                    transform(x - px, z - pz, scale, y)))
 
 
 def build_room():
@@ -446,7 +460,7 @@ light_energy = 1.0
     sc.add_sub("""[sub_resource type="SphereShape3D" id="SphereShape3D_home"]
 radius = 1.8""")
     sc.add_node("""[node name="HomeDoor" type="Area3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -8.4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.8, -7.2)
 collision_layer = 16
 collision_mask = 0
 script = ExtResource("%s")
@@ -461,9 +475,11 @@ shape = SubResource("SphereShape3D_home")""" % door_id)
 
 
 def main() -> None:
-    for name, tex, canvas_h, size, solid in PROPS:
+    for spec in PROPS:
+        name, tex, canvas_h, size, solid = spec[:5]
+        pivot = spec[5] if len(spec) > 5 else (0.0, 0.0)
         write(PROP_DIR / ("%s.tscn" % name),
-              prop_scene(name, tex, canvas_h, size, solid).split("\n"))
+              prop_scene(name, tex, canvas_h, size, solid, pivot).split("\n"))
     build_room()
     build_town()
     print("done")
