@@ -27,6 +27,7 @@ Mage="*res://scripts/core/mage.gd"
 Statuses="*res://scripts/core/statuses.gd"
 Skills="*res://scripts/core/skills.gd"
 SpellBook="*res://scripts/core/spell_book.gd"
+SceneRouter="*res://scripts/core/scene_router.gd"
 
 [display]
 

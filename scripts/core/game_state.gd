@@ -23,6 +23,9 @@ var story_flags: Dictionary = {}
 var invulnerable: bool = false
 ## 这一局是不是已经倒下了。倒下之后不再吃任何伤害，等结算界面处理。
 var dead: bool = false
+## 剧情用：被打晕。和死亡不一样 —— 不掉血、不走结算，只是交不出操作。
+## 设置之后玩家免疫一切伤害，免得"被剧情打晕"变成"被剧情打死"。
+var unconscious: bool = false
 ## 这一局杀了多少只。结算界面要用。
 var kills: int = 0
 
@@ -42,6 +45,7 @@ func reset() -> void:
 	health = max_health
 	mana = max_mana
 	dead = false
+	unconscious = false
 	kills = 0
 	story_flags.clear()
 	_emit_all()
@@ -70,7 +74,7 @@ func spend_mana(amount: float) -> bool:
 
 
 func damage_player(amount: float) -> void:
-	if amount <= 0.0 or health <= 0.0 or invulnerable or dead:
+	if amount <= 0.0 or health <= 0.0 or invulnerable or dead or unconscious:
 		return
 	health = maxf(0.0, health - amount)
 	EventBus.player_health_changed.emit(health, max_health)

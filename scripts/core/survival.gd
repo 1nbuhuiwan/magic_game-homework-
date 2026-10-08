@@ -25,6 +25,9 @@ const WET_TEMPERATURE_DAMPING := 0.5   ## 最湿时温度变化只剩 50%
 const DRY_TEMPERATURE_AMPLIFY := 0.6   ## 最干时温度变化放大到 160%
 
 var stats: Dictionary = {}
+## 关掉之后三条数值都不再随时间漂移。
+## 镇上和屋里没有天气、也没有危险，不该站在自己房间里失温。
+var active: bool = true
 
 
 func _ready() -> void:
@@ -34,6 +37,8 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if not active:
+		return
 	_apply_couplings()
 	for stat: SurvivalStat in stats.values():
 		stat.tick(delta)

@@ -162,6 +162,11 @@ func _update_level_banner() -> void:
 		_level_label.text = "第一关 · 通关"
 		_level_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
 		_set_boss_bar(false)
+	elif _level.phase == 3:    # Phase.MYSTERY
+		# 打完之后冒出来的那个东西。身份不明，所以只显示问号。
+		_level_label.text = "？？？"
+		_level_label.add_theme_color_override("font_color", Color(0.78, 0.62, 1.0))
+		_set_boss_bar(false)
 	else:
 		var t: float = _level.time_left
 		_level_label.text = "存活 %d:%02d" % [int(t) / 60, int(t) % 60]

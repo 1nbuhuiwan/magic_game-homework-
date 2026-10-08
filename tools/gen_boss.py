@@ -22,6 +22,17 @@ CLAW = (226, 216, 196)
 EYE = (30, 22, 20)
 OUTLINE = (34, 26, 24)
 
+# ── 神秘人 ─────────────────────────────────────────────────────────────
+# 全黑的长袍 + 两点发光的眼睛。看不出脸，才是"？？？"该有的样子。
+MW, MH = 110, 152
+ROBE = (58, 48, 86)
+ROBE_D = (36, 30, 58)
+ROBE_L = (84, 72, 118)
+ROBE_RIM = (128, 106, 176)
+VOID = (14, 12, 24)
+GLOW_EYE = (196, 226, 255)
+GLOW_AURA = (150, 120, 220)
+
 
 def _c(t, a=255):
     return (t[0], t[1], t[2], a)
@@ -84,10 +95,67 @@ def bear() -> Image.Image:
     return back
 
 
+def mystery() -> Image.Image:
+    """神秘人。画布 110x152：比熊更高更窄，是个人形，但看不清是谁。"""
+    big = Image.new("RGBA", (MW * SS, MH * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(big)
+    s = SS
+
+    def poly(pts, col, a=255):
+        d.polygon([(x * s, y * s) for x, y in pts], fill=_c(col, a))
+
+    def ell(x0, y0, x1, y1, col, a=255):
+        d.ellipse((x0 * s, y0 * s, x1 * s - 1, y1 * s - 1), fill=_c(col, a))
+
+    # 脚下的雾：袍摆散开，看着像没踩在地上
+    for cx, r, a in ((34, 24, 60), (55, 32, 84), (78, 22, 60)):
+        ell(cx - r, 136, cx + r, 152, GLOW_AURA, a)
+
+    # 整个剪影一次画完：兜帽尖 → 肩 → 袍摆，下摆带锯齿。
+    # 分开画会变成"甜筒上扣个球"，一次画完才是披风。
+    outline = [(55, 2), (73, 24), (79, 50), (80, 70)]
+    outline += [(86, 104), (93, 130)]                      # 右腰 → 右下摆
+    hem_x = 89
+    step = 0
+    while hem_x > 20:                                      # 右下摆 → 左下摆的锯齿
+        outline.append((hem_x, 128 + (10 if step % 2 == 0 else 0)))
+        hem_x -= 11
+        step += 1
+    outline += [(18, 130), (25, 104), (30, 70), (31, 50), (37, 24)]
+    poly(outline, ROBE)
+
+    # 右半边压暗，左边缘提亮
+    poly([(55, 4), (73, 26), (79, 50), (80, 70), (86, 104), (93, 130), (55, 130)], ROBE_D)
+    poly([(55, 2), (48, 14), (40, 46), (34, 74), (30, 108), (28, 128), (36, 128),
+          (42, 100), (48, 68), (52, 40)], ROBE_L)
+
+    # 兜帽里的黑：什么都看不见。收小一点，帽尖才留得出来
+    ell(42, 30, 68, 58, VOID)
+    ell(45, 33, 65, 55, VOID)
+
+    # 只有两点发光的眼睛
+    ell(47, 40, 55, 47, GLOW_AURA)
+    ell(58, 40, 66, 47, GLOW_AURA)
+    ell(49, 42, 53, 45, GLOW_EYE)
+    ell(60, 42, 64, 45, GLOW_EYE)
+
+    img = big.resize((MW, MH), Image.LANCZOS)
+    a = img.getchannel("A")
+    grown = a.filter(ImageFilter.MaxFilter(5))
+    ring = Image.frombytes("L", img.size,
+        bytes(min(255, max(0, grown.getpixel((x, y)) - a.getpixel((x, y))))
+              for y in range(MH) for x in range(MW)))
+    back = Image.new("RGBA", img.size, _c(OUTLINE))
+    back.putalpha(ring)
+    back.alpha_composite(img)
+    return back
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     bear().save(OUT / "bear.png")
-    print(f"BOSS 美术已生成 → {OUT / 'bear.png'}")
+    mystery().save(OUT / "mystery.png")
+    print(f"BOSS 美术已生成 → {OUT}")
 
 
 if __name__ == "__main__":

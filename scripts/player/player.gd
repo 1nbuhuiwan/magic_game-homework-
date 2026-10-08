@@ -51,6 +51,18 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 剧情里被打晕：完全交不出操作，原地停住，整个人发灰。
+	if GameState.unconscious:
+		velocity.x = 0.0
+		velocity.z = 0.0
+		if is_on_floor():
+			velocity.y = 0.0
+		else:
+			velocity.y -= gravity * delta
+		move_and_slide()
+		rig.set_motion(0.0, _facing_left)
+		rig.set_tint(Color(0.42, 0.40, 0.5))
+		return
 	_tick_dodge(delta)
 	_read_input()
 	_apply_movement(delta)

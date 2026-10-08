@@ -6,7 +6,10 @@ extends Node3D
 ##
 ## 阶段和剩余时间供 HUD 读取（挂在 level 组里）。
 
-enum Phase { SURVIVE, BOSS, CLEARED }
+enum Phase { SURVIVE, BOSS, CLEARED, MYSTERY }
+
+## 通关之后醒来的地方。
+const ROOM_SCENE := "res://scenes/town/room.tscn"
 
 const SURVIVE_TIME := 120.0
 ## 刷怪圈半径。再往外是岩石（12.7 起，带碰撞）和树（13.7 起），
@@ -23,6 +26,8 @@ const WALL_SEGMENTS := 30
 ## 1.0 = 全程一样难，1.9 = 最后比开场强 90%。设成 1.0 就关掉强度成长。
 @export var difficulty_power_max: float = 0.9
 @export var boss_scene: PackedScene
+## 通关之后冒出来的那个「？？？」。
+@export var mystery_scene: PackedScene
 
 var phase: int = Phase.SURVIVE
 var time_left: float = SURVIVE_TIME
@@ -110,6 +115,9 @@ func _collect_enemies() -> Array:
 	var list: Array = []
 	for child in enemies.get_children():
 		if not (child is Node3D) or child.is_queued_for_deletion():
+			continue
+		# 只存真正参战的怪。「？？？」不在 enemy 组里，别把它存进去。
+		if not child.is_in_group("enemy"):
 			continue
 		# 正在退场的（BOSS 登场时那一批）不算数，读档时不该把它们叫回来。
 		if child.get("_retreating") == true:
@@ -281,3 +289,47 @@ func _on_enemy_died(enemy: Node3D, _at: Vector3) -> void:
 		return
 	phase = Phase.CLEARED
 	EventBus.camera_shake_requested.emit(0.6, 0.5)
+	_play_aftermath()
+
+
+## 通关过场：熊倒下 → 「？？？」现身 → 把主角打晕 → 黑屏 → 醒在屋里。
+##
+## 全程把 unconcious 打开，所以玩家不会在这段里被打死 ——
+## 这段是剧情，不是战斗，绝不能滑进死亡结算。
+func _play_aftermath() -> void:
+	await _wait(1.2)
+	if _aborted():
+		return
+	phase = Phase.MYSTERY
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if mystery_scene == null or player == null:
+		return
+	var ghost: Node3D = mystery_scene.instantiate()
+	enemies.add_child(ghost)
+	ghost.global_position = player.global_position + Vector3(3.4, 0.0, -2.6)
+	EventBus.camera_shake_requested.emit(1.1, 0.7)
+	# 从这一刻起玩家已经动不了了，也打不动
+	GameState.unconscious = true
+
+	await _wait(2.1)
+	if _aborted():
+		return
+	ghost.play_knockout()
+	EventBus.camera_shake_requested.emit(1.6, 0.9)
+
+	await _wait(1.1)
+	if _aborted():
+		return
+	await SceneRouter.fade_to_black(1.5)
+	await _wait(0.8)
+	SceneRouter.go_to(ROOM_SCENE, 0.0)
+
+
+## 暂停时不该继续推进剧情，所以计时器一律 process_always = false。
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds, false).timeout
+
+
+## 玩家可能中途退出这一关（暂停里回主菜单），协程要自己停。
+func _aborted() -> bool:
+	return not is_inside_tree()
