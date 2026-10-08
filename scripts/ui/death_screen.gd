@@ -2,11 +2,18 @@ extends CanvasLayer
 ## 死亡结算。
 ##
 ## 血条归零 → 冻住整局 → 弹出这块面板，报一下这局打到哪，
-## 然后给两条路：**重新开始**（同一套法师组合，直接从第一关重开）和**回主菜单**。
+## 然后给两条路：**回存档点**和**回主菜单**。
 ##
-## 重新开始不是重新选角色 —— Mage 是全局单例，出战组合跨场景保留。
+## 回哪去由「有没有存档点」决定：
+##   * 有存档点（去过小镇）→ 读回存档点，复活在小镇。
+##     **等级会回滚到上次进小镇那一刻** —— 这一关里升的级不作数。
+##   * 没有（第一关就是梦）→ 重开本关。
+##
+## 回存档点不是重新选角色 —— 存档里就带着出战组合。
 
 const PANEL_SIZE := Vector2(520, 400)
+## 存档点在小镇，所以「复活」就是回这里。
+const TOWN_SCENE := "res://scenes/town/town.tscn"
 
 var _panel: Control = null
 ## 整块界面（灰 + 面板）。要藏就整块藏，不能只藏面板 ——
@@ -45,19 +52,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
 		# 顺序不能反：下面两个都会换场景，换完 get_viewport() 就是 null 了。
 		get_viewport().set_input_as_handled()
-		_restart()
+		_respawn()
 	elif event.is_action_pressed("cancel"):
 		get_viewport().set_input_as_handled()
 		_to_menu()
 
 
-func _restart() -> void:
+## 回存档点（小镇）；没有存档点就重开这一关。
+func _respawn() -> void:
 	if _done:
 		return
 	_done = true
 	_resume()
-	# 只重开这一关，不经过选人界面。
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	if SaveSystem.has_save():
+		# 读回存档点：等级、经验、法师组合、魔法书全部回滚到那一刻。
+		SaveSystem.load_game()
+		get_tree().change_scene_to_file(TOWN_SCENE)
+	else:
+		get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 
 func _to_menu() -> void:
@@ -90,8 +102,15 @@ func _refresh_stats() -> void:
 			elapsed = level.SURVIVE_TIME - level.time_left
 	_add_row("打到这里", phase_text)
 	_add_row("存活时间", "%d:%02d" % [int(elapsed) / 60, int(elapsed) % 60])
-	_add_row("等级", "Lv.%d" % GameState.level)
+	# 等级会回滚到存档点，所以直接写清楚掉到几级
+	var checkpoint := SaveSystem.checkpoint_level()
+	if checkpoint >= 0 and checkpoint != GameState.level:
+		_add_row("等级", "Lv.%d → 回到 Lv.%d" % [GameState.level, checkpoint])
+	else:
+		_add_row("等级", "Lv.%d" % GameState.level)
 	_add_row("击杀", "%d 只" % GameState.kills)
+	_restart_button.text = ("回到小镇（存档点 Lv.%d）" % checkpoint) if checkpoint >= 0 \
+			else "重新开始本关（还没有存档点）"
 
 
 func _add_row(label: String, value: String) -> void:
@@ -180,8 +199,8 @@ func _build() -> void:
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(spacer)
 
-	_restart_button = _make_button("重新开始（同一套法师组合）", Color(0.34, 0.20, 0.42))
-	_restart_button.pressed.connect(_restart)
+	_restart_button = _make_button("回到小镇", Color(0.36, 0.24, 0.46))
+	_restart_button.pressed.connect(_respawn)
 	column.add_child(_restart_button)
 
 	var menu_button := _make_button("回主菜单（重新选人）", Color(0.22, 0.20, 0.30))
@@ -189,7 +208,7 @@ func _build() -> void:
 	column.add_child(menu_button)
 
 	var key_hint := Label.new()
-	key_hint.text = "Enter 重开　Esc 回主菜单"
+	key_hint.text = "Enter 继续　Esc 回主菜单"
 	key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key_hint.add_theme_font_size_override("font_size", 12)
 	key_hint.add_theme_color_override("font_color", Color(0.58, 0.56, 0.66))

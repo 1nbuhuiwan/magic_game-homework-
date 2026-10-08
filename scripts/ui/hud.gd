@@ -56,6 +56,7 @@ func _ready() -> void:
 	SaveSystem.game_saved.connect(_on_game_saved)
 	SaveSystem.game_loaded.connect(_on_game_loaded)
 	SaveSystem.load_failed.connect(_on_load_failed)
+	EventBus.checkpoint_saved.connect(_on_checkpoint_saved)
 
 	prompt_label.text = ""
 	toast_label.text = ""
@@ -386,6 +387,11 @@ func _on_interact_target_changed(target: Node3D) -> void:
 
 func _on_game_saved() -> void:
 	_show_toast("已存档")
+
+
+## 到小镇了。这里是存档点，说清楚一点，别和 F5 手动存档混起来。
+func _on_checkpoint_saved() -> void:
+	_show_toast("存档点 · Lv.%d 已记录" % GameState.level)
 
 
 func _on_game_loaded() -> void:

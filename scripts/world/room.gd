@@ -34,9 +34,9 @@ func _wake_up() -> void:
 	# 只有第一次（也就是从梦里的关卡醒过来那次）才重置 + 说话。
 	if GameState.has_flag(WOKE_FLAG):
 		return
-	# 梦里的东西一律不带出来。注意顺序：reset 会清掉剧情开关，
-	# 所以旗子必须在 reset 之后再插。
-	GameState.reset()
+	# 醒过来清掉的是"梦里的伤"：血、蓝、三条数值、状态。
+	# **等级和经验留着** —— 那是主角真学到的东西，不是梦。
+	GameState.reset_run()
 	Survival.reset()
 	Skills.reset()
 	GameState.set_flag(WOKE_FLAG, true)

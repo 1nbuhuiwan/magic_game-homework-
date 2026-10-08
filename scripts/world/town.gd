@@ -18,3 +18,15 @@ func _ready() -> void:
 	Survival.active = false
 	# 镇子里不该有残血或者残留状态
 	Statuses.reset()
+	_checkpoint()
+
+
+## 小镇就是存档点：进来就存一次。
+##
+## 存的是**这一刻**的角色状态（等级、经验、法师组合、魔法书星级）。
+## 之后进关卡再升的级不会自动写回来 —— 死了会读回这一份，
+## 也就是等级回滚到「上一次进小镇那一刻」。
+func _checkpoint() -> void:
+	var err := SaveSystem.save_game()
+	if err == OK:
+		EventBus.checkpoint_saved.emit()

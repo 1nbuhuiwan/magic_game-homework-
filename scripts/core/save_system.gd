@@ -102,6 +102,27 @@ func save_path(slot: int = 1) -> String:
 	return ProjectSettings.globalize_path(_slot_path(slot))
 
 
+## 只看一眼存档点里记的等级，不真的读档。
+## 结算界面要拿它和当前等级对比，好让玩家看见"会回滚到几级"。
+## 没有存档就返回 -1。
+func checkpoint_level(slot: int = 1) -> int:
+	var path := _slot_path(slot)
+	if not FileAccess.file_exists(path):
+		return -1
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return -1
+	var raw := file.get_as_text()
+	file.close()
+	var parsed: Variant = JSON.parse_string(raw)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return -1
+	var state: Variant = (parsed as Dictionary).get("state", {})
+	if typeof(state) != TYPE_DICTIONARY:
+		return -1
+	return int((state as Dictionary).get("level", -1))
+
+
 func _slot_path(slot: int) -> String:
 	return "user://save_slot_%02d.json" % slot
 

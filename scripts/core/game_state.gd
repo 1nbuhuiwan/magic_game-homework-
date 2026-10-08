@@ -38,17 +38,28 @@ func _process(delta: float) -> void:
 	_restore_mana(delta)
 
 
-func reset() -> void:
-	level = 1
-	xp = 0.0
-	xp_to_next = XP_BASE
+## 进关卡时调这个：**只清单局状态，等级和经验留着**。
+##
+## 等级是「角色成长」，跨关累积；进小镇会把它写进存档点。
+## 所以这里绝不能把 level / xp 清掉 —— 清了就变成每关从头，
+## 玩家在关卡里升的级一进下一关就没了。
+func reset_run() -> void:
 	health = max_health
 	mana = max_mana
 	dead = false
 	unconscious = false
 	kills = 0
-	story_flags.clear()
+	# story_flags 是跨关的剧情进度，也不清
 	_emit_all()
+
+
+## 真正从头开始（主菜单选了法师 = 新游戏）。存档点也一并作废。
+func reset_all() -> void:
+	level = 1
+	xp = 0.0
+	xp_to_next = XP_BASE
+	story_flags.clear()
+	reset_run()
 
 
 func add_xp(amount: float) -> void:

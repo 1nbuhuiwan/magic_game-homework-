@@ -14,7 +14,8 @@ func _ready() -> void:
 	# 回到战斗关卡：三条数值重新开始漂。
 	# （镇上和屋里把 Survival.active 关了，这里要开回来。）
 	Survival.active = true
-	GameState.reset()
+	# 只清单局状态。**等级和经验留着** —— 那是角色成长，跨关累积。
+	GameState.reset_run()
 	Survival.reset()
 	Statuses.reset()
 	Skills.reset()
