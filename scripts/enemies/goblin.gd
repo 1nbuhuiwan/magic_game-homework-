@@ -17,6 +17,8 @@ var _throw_windup: float = 0.0
 
 func _ready() -> void:
 	super()
+	# 石头是哥布林的输出，不走 contact_damage，得自己按强度放大一次。
+	throw_damage *= power_scale
 	_throw_cooldown = randf_range(0.4, throw_interval)
 
 

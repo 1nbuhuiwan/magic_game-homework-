@@ -19,10 +19,15 @@ const WALL_SEGMENTS := 30
 @export var spawn_interval_start: float = 3.0
 @export var spawn_interval_end: float = 0.9
 @export var max_enemies: int = 34
+## 难度上限。撑到最后一刻时，小怪的血量和伤害是这个倍数。
+## 1.0 = 全程一样难，1.9 = 最后比开场强 90%。设成 1.0 就关掉强度成长。
+@export var difficulty_power_max: float = 0.9
 @export var boss_scene: PackedScene
 
 var phase: int = Phase.SURVIVE
 var time_left: float = SURVIVE_TIME
+## 0~1 的难度进度。跟着倒计时走，会写进存档。
+var difficulty: float = 0.0
 
 var _spawn_timer: float = 2.0
 var _scenes: Array[PackedScene] = []
@@ -62,11 +67,13 @@ func _load_save_after_ready() -> void:
 	SaveSystem.load_game(SaveSystem.pending_slot())
 
 
-## 存档用：存档时打到哪个阶段、还剩多少秒。
+## 存档用：打到哪个阶段、还剩多少秒、难度多少、场上还有哪些怪。
 func to_dict() -> Dictionary:
 	return {
 		"phase": phase,
 		"time_left": time_left,
+		"difficulty": difficulty,
+		"enemies": _collect_enemies(),
 	}
 
 
@@ -75,15 +82,89 @@ func from_dict(data: Dictionary) -> void:
 		return
 	var saved_phase := int(data.get("phase", Phase.SURVIVE))
 	time_left = clampf(float(data.get("time_left", SURVIVE_TIME)), 0.0, SURVIVE_TIME)
+	# 难度正常是跟着倒计时推出来的；存档里记一份，是为了以后改了曲线
+	# 也不会把老存档的强度解读错。
+	difficulty = clampf(
+			float(data.get("difficulty", 1.0 - time_left / SURVIVE_TIME)), 0.0, 1.0)
+	_clear_enemies()
+	_restore_enemies(data.get("enemies", []))
 	if saved_phase == Phase.BOSS:
-		# 存档点就在 BOSS 战：直接重开这场 BOSS，不重复倒计时。
+		phase = Phase.BOSS
 		time_left = 0.0
 		_restoring = true
-		_start_boss()
+		# 存档里带着 BOSS 就原样接上（血量也接着算）；
+		# 老存档没这个字段，那就补一个满血的出来。
+		if get_tree().get_first_node_in_group("boss") == null:
+			_spawn_boss()
 		_restoring = false
 	elif saved_phase == Phase.CLEARED:
 		phase = Phase.CLEARED
 		time_left = 0.0
+	else:
+		phase = Phase.SURVIVE
+
+
+## 把场上的怪整个打包：种类、位置、血量、属性、强度。
+## 不存这一份的话，读档回来就是一片空场，要等三十多秒才重新攒起来。
+func _collect_enemies() -> Array:
+	var list: Array = []
+	for child in enemies.get_children():
+		if not (child is Node3D) or child.is_queued_for_deletion():
+			continue
+		# 正在退场的（BOSS 登场时那一批）不算数，读档时不该把它们叫回来。
+		if child.get("_retreating") == true:
+			continue
+		var pos := (child as Node3D).global_position
+		var entry := {
+			"scene": child.scene_file_path,
+			"pos": [pos.x, pos.y, pos.z],
+		}
+		if "health" in child:
+			entry["health"] = child.health
+		if "element" in child:
+			entry["element"] = int(child.element)
+		if "power_scale" in child:
+			entry["power_scale"] = float(child.power_scale)
+		list.append(entry)
+	return list
+
+
+func _clear_enemies() -> void:
+	for child in enemies.get_children():
+		# 先摘下来再 free：不然这一帧里新旧怪会混在一起数。
+		enemies.remove_child(child)
+		child.queue_free()
+
+
+func _restore_enemies(list: Variant) -> void:
+	if not (list is Array):
+		return
+	for raw in (list as Array):
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw
+		var path := str(entry.get("scene", ""))
+		if path.is_empty() or not ResourceLoader.exists(path):
+			continue
+		var packed: PackedScene = load(path)
+		if packed == null:
+			continue
+		var node := packed.instantiate()
+		# 同样：属性、强度要在 add_child 之前设好。
+		if "element" in node:
+			node.element = int(entry.get("element", Elements.Kind.NONE))
+		if "power_scale" in node:
+			node.power_scale = float(entry.get("power_scale", 1.0))
+		enemies.add_child(node)
+		if node is Node3D:
+			var pos: Variant = entry.get("pos", null)
+			if pos is Array and (pos as Array).size() == 3:
+				# y 夹到 0 以上：存档正好落在跳起来的瞬间也不会卡在半空
+				(node as Node3D).global_position = Vector3(
+						float(pos[0]), maxf(0.0, float(pos[1])), float(pos[2]))
+		if "health" in node:
+			node.health = clampf(float(entry.get("health", node.max_health)),
+					1.0, node.max_health)
 
 
 ## 沿竞技场边缘摆一圈不可见的碰撞墙。
@@ -116,11 +197,17 @@ func _process(delta: float) -> void:
 	_spawn_timer -= delta
 	# 越到后面刷得越密
 	var progress := 1.0 - time_left / SURVIVE_TIME
+	difficulty = clampf(progress, 0.0, 1.0)
 	if _spawn_timer <= 0.0 and _alive_count() < max_enemies:
 		_spawn_timer = lerpf(spawn_interval_start, spawn_interval_end, progress)
 		_spawn()
 	if time_left <= 0.0:
 		_start_boss()
+
+
+## 当前这波怪的强度倍率，交给 EnemyBase.power_scale。
+func power_scale() -> float:
+	return 1.0 + difficulty_power_max * difficulty
 
 
 func phase_name() -> String:
@@ -139,28 +226,29 @@ func _alive_count() -> int:
 func _spawn() -> void:
 	var scene := _scenes[randi() % _scenes.size()]
 	var node := scene.instantiate()
+	# 属性、强度都得在 add_child **之前**设：
+	# _ready 里要拿它们算血量上限、给精灵上色，晚了就全白做。
+	if "element" in node:
+		node.element = _elements[randi() % _elements.size()]
+	if "power_scale" in node:
+		node.power_scale = power_scale()
+	if "attack_windup" in node:
+		node.attack_windup = 0.45
 	enemies.add_child(node)
 	var a := randf() * TAU
 	var r := SPAWN_RADIUS + randf_range(-1.2, 1.2)
 	if node is Node3D:
 		(node as Node3D).global_position = Vector3(cos(a) * r, 0.0, sin(a) * r)
-	# 随机属性，逼玩家在相克上做取舍
-	if "element" in node:
-		node.element = _elements[randi() % _elements.size()]
-	if "attack_windup" in node:
-		node.attack_windup = 0.45
 
 
 func _start_boss() -> void:
 	phase = Phase.BOSS
+	difficulty = 1.0
 	# 小怪退场
 	for e in enemies.get_children():
 		if e.has_method("retreat"):
 			e.retreat()
 	EventBus.camera_shake_requested.emit(0.8, 0.5)
-	# 进 BOSS 战自动存一次档，这就是这一关的检查点。
-	if not _restoring:
-		SaveSystem.save_game()
 	# 留一拍再放 BOSS，别和退场挤在一起。
 	# 第二个参数 false = 暂停时这个计时器也停，不然暂停里 BOSS 会偷偷登场。
 	await get_tree().create_timer(2.2, false).timeout
@@ -168,6 +256,10 @@ func _start_boss() -> void:
 	# 不检查的话，协程会在一个已经释放的节点上继续跑。
 	if not is_inside_tree():
 		return
+	_spawn_boss()
+
+
+func _spawn_boss() -> void:
 	if boss_scene == null:
 		return
 	var boss := boss_scene.instantiate()
@@ -175,6 +267,10 @@ func _start_boss() -> void:
 	if boss is Node3D:
 		(boss as Node3D).global_position = Vector3(SPAWN_RADIUS * 0.7, 0.0, 0.0)
 	EventBus.camera_shake_requested.emit(1.2, 0.8)
+	# BOSS 落地才存检查点：这时候小怪已经退场干净了，
+	# 存档里就只有一只 BOSS，而不是一堆正在淡出的杂兵。
+	if not _restoring:
+		SaveSystem.save_game()
 
 
 ## BOSS 倒下 = 第一关通关。

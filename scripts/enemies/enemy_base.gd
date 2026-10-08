@@ -30,6 +30,15 @@ extends CharacterBody3D
 @export_group("掉落")
 @export var xp_reward: float = 4.0
 
+@export_group("关卡强度")
+## 关卡给的强度倍率。1.0 = 面板上写的原始数值。
+##
+## **必须在 add_child 之前设好** —— `_ready` 里会拿它算血量上限，
+## 之后再改就只会得到一只"一出生就残血"的怪。
+@export var power_scale: float = 1.0
+## 强度涨了，经验也得跟着涨一点，不然玩家升级跟不上难度。
+const XP_SCALE_RATIO := 0.6
+
 @onready var sprite: Sprite3D = $Sprite
 
 var health: float = 0.0
@@ -42,6 +51,11 @@ var _flash_tween: Tween = null
 
 
 func _ready() -> void:
+	# 先按关卡强度放大，再定血量 —— 顺序反了怪会残血。
+	if not is_equal_approx(power_scale, 1.0):
+		max_health *= power_scale
+		contact_damage *= power_scale
+		xp_reward *= 1.0 + (power_scale - 1.0) * XP_SCALE_RATIO
 	health = max_health
 	sprite.modulate = Elements.tint(element)
 	player = get_tree().get_first_node_in_group("player") as Node3D
