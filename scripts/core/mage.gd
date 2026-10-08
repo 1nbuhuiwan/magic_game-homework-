@@ -155,10 +155,21 @@ func _load_all() -> void:
 	var file_names := dir.get_files()
 	file_names.sort()
 	for file_name in file_names:
-		if not file_name.ends_with(".tres"):
+		# **导出成包之后这里会变成 "00_pyromancer.tres.remap"。**
+		# Godot 打包时会把 .tres / .tscn / .gd 转成二进制格式，
+		# 并在旁边放一个 <原名>.remap 指过去，所以目录里列出来的是 .remap。
+		# 不剥掉这个后缀的话一个文件都匹配不上，Mage.all 就是空的 ——
+		# 表现是选人界面整片空白（而且编辑器里完全正常，只有导出版会犯）。
+		var clean_name := file_name.trim_suffix(".remap")
+		if not clean_name.ends_with(".tres"):
 			continue
-		var res: Variant = load("%s/%s" % [MAGE_DIR, file_name])
+		# load() 用原路径就行，引擎自己会走 remap。
+		var res: Variant = load("%s/%s" % [MAGE_DIR, clean_name])
 		if res is MageData:
 			all.append(res)
 		else:
-			push_warning("法师文件格式不对：%s" % file_name)
+			push_warning("法师文件格式不对：%s" % clean_name)
+	# 一个都没读到的话，选人界面会是一整片空白 —— 那种失败太安静了，
+	# 这里直接报出来。（导出版最容易栽在 .remap 上，见上面的注释。）
+	if all.is_empty():
+		push_error("一个法师都没读到，选人界面会是空的。检查 %s 里有没有 .tres。" % MAGE_DIR)
