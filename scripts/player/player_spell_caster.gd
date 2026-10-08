@@ -21,6 +21,9 @@ enum Role {
 @export var aim_mode: AimMode = AimMode.NEAREST_ENEMY
 @export var acquire_range: float = 14.0
 @export var muzzle_height: float = 0.9
+## 升级多出来的那些弹丸威力打几折。
+## 1.0 = 每颗都是满伤，升级收益最爽；调小一点可以让"变散弹"涨得没那么猛。
+@export_range(0.2, 1.0, 0.05) var extra_pellet_damage_scale: float = 1.0
 
 var _cooldown: float = 0.0
 var _facing: Vector3 = Vector3.FORWARD
@@ -123,15 +126,23 @@ func _cast(spell: SpellData, power: float) -> void:
 
 	var direction := _aim_direction()
 	var origin := global_position + Vector3.UP * muzzle_height
-	var count := maxi(1, spell.projectile_count)
+	# 局内等级越高，一次打出去的弹丸越多，扇形也越张 —— 慢慢变成散弹枪。
+	var level := GameState.level
+	var base_count := maxi(1, spell.projectile_count)
+	var count := Progression.projectile_count(base_count, level)
+	var extra := maxi(0, count - base_count)
+	# 多出来的弹丸按折数算威力；折数填 1.0 时这个系数正好是 1。
+	var pellet_power := power * (float(base_count) + float(extra) * extra_pellet_damage_scale) \
+			/ float(count)
 	# 过湿会打滑，散射变大。
-	var spread := deg_to_rad(spell.spread_degrees) * PlayerEffects.spread_scale()
+	var spread := deg_to_rad(Progression.spread_degrees(spell.spread_degrees, level)) \
+			* PlayerEffects.spread_scale()
 
 	for i in count:
 		var angle := 0.0
 		if count > 1:
 			angle = lerpf(-spread * 0.5, spread * 0.5, float(i) / float(count - 1))
-		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, power)
+		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, pellet_power)
 
 
 func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,

@@ -323,6 +323,8 @@ func _refresh_mage_label() -> void:
 		line += "　TAB ⇄"
 	var summary := active.summary() if active != null else ""
 	mage_label.text = "%s\n%s" % [line, summary]
+	# 换法师可能换了基础弹数，等级那一行跟着重算。
+	_refresh_level_label(GameState.level)
 
 
 func _on_health_changed(current: float, maximum: float) -> void:
@@ -338,11 +340,30 @@ func _on_mana_changed(current: float, maximum: float) -> void:
 func _on_xp_changed(current: float, maximum: float) -> void:
 	xp_bar.max_value = maximum
 	xp_bar.value = current
+	# 读档之后等级是直接改的，不会走 _on_leveled_up，
+	# 所以这里也刷一下，免得等级那一行停在上一次的值。
+	_refresh_level_label(GameState.level)
 
 
 func _on_leveled_up(level: int) -> void:
-	level_label.text = "Lv.%d" % level
-	_show_toast("升级！ Lv.%d" % level)
+	_refresh_level_label(level)
+	# 弹丸数变了才特意报出来 —— 这是升级里最直观的那一下。
+	if Progression.extra_projectiles(level) > Progression.extra_projectiles(level - 1):
+		_show_toast("升级！ Lv.%d　弹丸 +1（共 %d 发）" % [level, _pellet_count(level)])
+	else:
+		_show_toast("升级！ Lv.%d" % level)
+
+
+## 等级那一行带上当前弹丸数，玩家能看见自己正在变成散弹枪。
+func _refresh_level_label(level: int) -> void:
+	level_label.text = "Lv.%d　弹丸 %d 发" % [level, _pellet_count(level)]
+
+
+## 当前出战法术一次打几发。
+func _pellet_count(level: int) -> int:
+	var spell := Mage.active_spell()
+	var base := spell.projectile_count if spell != null else 1
+	return Progression.projectile_count(base, level)
 
 
 func _on_interact_target_changed(target: Node3D) -> void:
@@ -381,4 +402,4 @@ func _sync_from_state() -> void:
 	_on_health_changed(GameState.health, GameState.max_health)
 	_on_mana_changed(GameState.mana, GameState.max_mana)
 	_on_xp_changed(GameState.xp, GameState.xp_to_next)
-	level_label.text = "Lv.%d" % GameState.level
+	_refresh_level_label(GameState.level)
