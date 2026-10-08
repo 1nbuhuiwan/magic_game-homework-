@@ -233,6 +233,30 @@ def table() -> None:
     _save(_ink_outline(img), 2, OUT_DIR / "table.png")
 
 
+def table_candle() -> None:
+    """桌上放着蜡烛。画布 34x28 → 1.50 x 1.23 米。
+
+    蜡烛和桌子画在同一张图里：分成两个精灵的话，广告牌各自转向相机，
+    相机一动蜡烛就会从桌面上飘出去。画布比空桌高 8 像素，就是蜡烛的高度。
+    """
+    img, d = _art(34, 28)
+    for x in (3, 27):                                    # 桌腿
+        d.rectangle(_box(x, 19, x + 3, 27), fill=WOOD_D)
+        d.line([(x, 19), (x, 26)], fill=WOOD)
+    d.polygon([(0, 15), (17, 9), (33, 15), (17, 21)], fill=WOOD_L)   # 桌面
+    d.polygon([(17, 21), (33, 15), (33, 18), (17, 24)], fill=WOOD)
+    d.polygon([(0, 15), (17, 21), (17, 24), (0, 18)], fill=WOOD_D)
+    # 蜡烛：底座压在第 15 行（桌面中心），往上立
+    cx = 17
+    d.ellipse(_box(cx - 4, 12, cx + 4, 16), fill=STONE_D)
+    d.ellipse(_box(cx - 3, 12, cx + 3, 15), fill=STONE_L)
+    d.rectangle(_box(cx - 1, 9, cx + 1, 13), fill=STONE)
+    d.rectangle(_box(cx - 2, 4, cx + 2, 10), fill=(240, 234, 216, 255))
+    d.rectangle(_box(cx - 2, 4, cx - 1, 10), fill=(255, 252, 240, 255))
+    d.polygon([(cx, 0), (cx + 2, 2), (cx, 4), (cx - 2, 2)], fill=GLOW)
+    _save(_ink_outline(img), 2, OUT_DIR / "table_candle.png")
+
+
 def bookshelf() -> None:
     """书架。画布 26x42 → 1.14 x 1.85 米。"""
     img, d = _art(26, 42)
@@ -275,15 +299,30 @@ def candle() -> None:
     _save(_ink_outline(img), 2, OUT_DIR / "candle.png")
 
 
-def room_window() -> None:
-    """挂墙上的窗。画布 20x26 → 0.88 x 1.14 米。"""
-    img, d = _art(20, 26)
-    d.rectangle(_box(0, 0, 20, 26), fill=WOOD_D)
-    d.rectangle(_box(2, 2, 18, 24), fill=GLASS)
-    d.rectangle(_box(2, 2, 18, 9), fill=GLASS_L)
-    d.line([(10, 2), (10, 23)], fill=WOOD_D)
-    d.line([(2, 13), (17, 13)], fill=WOOD_D)
-    _save(_ink_outline(img), 2, OUT_DIR / "room_window.png")
+def room_wall_window() -> None:
+    """带窗的墙。画布 64x62，和 room_wall 完全一样，只是中间开了扇窗。
+
+    **窗必须画在墙里，不能做成另一个精灵。**
+    广告牌会各自转向相机，相机又跟着人走 —— 两个精灵叠着放，
+    移动时窗就会沿着墙滑走。只有画在同一张贴图里才不会脱开。
+    """
+    img, d = _art(64, 62)
+    d.rectangle(_box(0, 0, 64, 62), fill=(126, 92, 62, 255))
+    for x in range(0, 64, 8):
+        d.line([(x, 0), (x, 61)], fill=(96, 68, 46, 255))
+        d.line([(x + 1, 0), (x + 1, 61)], fill=(150, 114, 78, 255))
+    d.rectangle(_box(0, 0, 64, 7), fill=(104, 76, 52, 255))
+    d.line([(0, 7), (63, 7)], fill=(74, 52, 36, 255))
+    d.rectangle(_box(0, 52, 64, 62), fill=(96, 100, 112, 255))
+    d.rectangle(_box(0, 52, 64, 55), fill=(132, 136, 148, 255))
+    # 窗
+    d.rectangle(_box(18, 14, 46, 42), fill=WOOD_D)
+    d.rectangle(_box(20, 16, 44, 40), fill=GLASS)
+    d.rectangle(_box(20, 16, 44, 26), fill=GLASS_L)
+    d.line([(31, 16), (31, 39)], fill=WOOD_D)
+    d.line([(20, 28), (43, 28)], fill=WOOD_D)
+    d.line([(19, 15), (44, 15)], fill=WOOD_L)
+    _save(_ink_outline(img), 2, OUT_DIR / "room_wall_window.png")
 
 
 def door_mat() -> None:
@@ -323,12 +362,13 @@ def main() -> None:
     crate()
     wood_floor()
     room_wall()
+    room_wall_window()
     bed()
     table()
+    table_candle()
     bookshelf()
     rug()
     candle()
-    room_window()
     door_mat()
     path()
     print("done")

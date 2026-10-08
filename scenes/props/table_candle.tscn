@@ -1,10 +1,10 @@
 [gd_scene load_steps=6 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/candle.png" id="1_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/table_candle.png" id="1_tex"]
 [ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow_tex"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_shadow"]
-size = Vector2(0.31, 0.31)
+size = Vector2(1.75, 1.75)
 
 [sub_resource type="StandardMaterial3D" id="Mat_shadow"]
 transparency = 1
@@ -13,9 +13,9 @@ cull_mode = 2
 albedo_texture = ExtResource("2_shadow_tex")
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
-size = Vector3(0.25, 1.4, 0.25)
+size = Vector3(1.4, 1.4, 0.9)
 
-[node name="Candle" type="StaticBody3D"]
+[node name="TableCandle" type="StaticBody3D"]
 collision_layer = 1
 collision_mask = 0
 
@@ -31,7 +31,7 @@ texture = ExtResource("1_tex")
 billboard = 1
 alpha_cut = 1
 pixel_size = 0.022
-offset = Vector2(0, 16)
+offset = Vector2(0, 28)
 
 [node name="Body" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)

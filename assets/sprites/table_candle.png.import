@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwhhwp3a68jni"
-path="res://.godot/imported/room_window.png-d14365d1344bdb157e885bc5cf673d6c.ctex"
+uid="uid://bkh57d1cjhvnj"
+path="res://.godot/imported/table_candle.png-d4e1c5985eb2726ff1ca72748a4cc9e4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/room_window.png"
-dest_files=["res://.godot/imported/room_window.png-d14365d1344bdb157e885bc5cf673d6c.ctex"]
+source_file="res://assets/sprites/table_candle.png"
+dest_files=["res://.godot/imported/table_candle.png-d4e1c5985eb2726ff1ca72748a4cc9e4.ctex"]
 
 [params]
 

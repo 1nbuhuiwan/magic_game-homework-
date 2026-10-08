@@ -24,6 +24,7 @@ PROPS = [
     ("house_blue", "house_blue", 96, (4.6, 1.9), True),
     ("house_green", "house_green", 96, (4.6, 1.9), True),
     ("room_wall", "room_wall", 62, (2.8, 0.4), True),
+    ("room_wall_window", "room_wall_window", 62, (2.8, 0.4), True),
     ("well", "well", 34, (1.3, 1.3), True),
     ("fence", "fence", 22, (1.3, 0.35), True),
     ("signpost", "signpost", 34, (0.4, 0.4), True),
@@ -31,11 +32,10 @@ PROPS = [
     ("crate", "crate", 15, (0.7, 0.6), True),
     ("bed", "bed", 28, (2.0, 1.1), True),
     ("table", "table", 20, (1.4, 0.9), True),
+    ("table_candle", "table_candle", 28, (1.4, 0.9), True),
     ("bookshelf", "bookshelf", 42, (1.1, 0.5), True),
-    ("candle", "candle", 16, (0.25, 0.25), True),
     ("rug", "rug", 26, (1.9, 1.1), False),
     ("door_mat", "door_mat", 12, (0.9, 0.55), False),
-    ("room_window", "room_window", 26, (0.9, 0.2), False),
 ]
 
 
@@ -287,20 +287,20 @@ light_color = Color(1, 0.93, 0.82, 1)
 
 [node name="Props" type="Node3D" parent="."]""")
 
-    # 北墙：一排墙板，z 统一压在 -4.0
+    # 北墙：一排墙板，z 统一压在 -4.0。
+    # 其中一块换成带窗的贴图 —— 窗是画在墙里的，不是单独一个精灵，
+    # 不然相机一动窗就会沿着墙滑。
     for i, x in enumerate((-5.6, -2.8, 0.0, 2.8, 5.6)):
-        add_prop(sc, "Props", "room_wall", x, -4.0, name="Wall%d" % i)
+        kind = "room_wall_window" if i == 1 else "room_wall"
+        add_prop(sc, "Props", kind, x, -4.0, name="Wall%d" % i)
 
     # 家具。都往中间靠一点：左边那半屏被 HUD 盖着，摆过去就看不见了。
     add_prop(sc, "Props", "bed", -2.4, -2.3)
     add_prop(sc, "Props", "bookshelf", 3.2, -3.4)
-    add_prop(sc, "Props", "table", 3.4, 0.8)
-    add_prop(sc, "Props", "candle", 3.4, 0.8, y=0.86)
+    # 桌子连同桌上的蜡烛是一张图，理由同上
+    add_prop(sc, "Props", "table_candle", 3.4, 0.8)
     add_prop(sc, "Props", "rug", -0.6, 1.3)
     add_prop(sc, "Props", "door_mat", 0.0, 3.4)
-
-    # 挂墙的窗：抬到墙中间高度
-    add_prop(sc, "Props", "room_window", -1.4, -3.7, y=1.62)
 
     # 围墙贴着地板边。地板半宽 6 / 半深 4.5，墙收进来一点，
     # 绝不能让墙跑到地板外面 —— 那样玩家顺着地板边就踩空了。
@@ -311,8 +311,8 @@ light_color = Color(1, 0.93, 0.82, 1)
 radius = 1.4""")
     sc.add_node("""[node name="ExitDoor" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 3.9)
-collision_layer = 0
-collision_mask = 16
+collision_layer = 16
+collision_mask = 0
 script = ExtResource("%s")
 prompt = "推门出去"
 target_scene = "res://scenes/town/town.tscn"
@@ -447,8 +447,8 @@ light_energy = 1.0
 radius = 1.8""")
     sc.add_node("""[node name="HomeDoor" type="Area3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, -8.4)
-collision_layer = 0
-collision_mask = 16
+collision_layer = 16
+collision_mask = 0
 script = ExtResource("%s")
 prompt = "回屋里"
 target_scene = "res://scenes/town/room.tscn"
