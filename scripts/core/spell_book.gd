@@ -68,6 +68,8 @@ func _ready() -> void:
 		owned.append(str(k))
 	equipped.resize(MAX_EQUIP)
 	equipped.fill("")
+	# 表里已经删掉的书，装备栏里也不能留着
+	discard_unknown_equipped()
 
 
 func _process(delta: float) -> void:
@@ -145,6 +147,8 @@ func from_dict(data: Dictionary) -> void:
 			var id := str(key)
 			if books.has(id):
 				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
+	# 老存档里可能有后来被删掉的书，装着的要清掉
+	discard_unknown_equipped()
 	changed.emit()
 
 
@@ -169,12 +173,27 @@ func upgrade(id: String) -> bool:
 func equip(slot: int, id: String) -> void:
 	if slot < 0 or slot >= MAX_EQUIP:
 		return
+	# 已经被删掉的书不能再装进来 —— 老存档里可能还留着它的 id。
+	if not books.has(id):
+		return
 	# 同一本书不能占两格
 	for i in equipped.size():
 		if equipped[i] == id:
 			equipped[i] = ""
 	equipped[slot] = id
 	changed.emit()
+
+
+## 把已经不存在的书从装备栏里踢掉。删书之后读老存档要靠它。
+func discard_unknown_equipped() -> int:
+	var cleared := 0
+	for i in equipped.size():
+		if equipped[i] != "" and not books.has(equipped[i]):
+			equipped[i] = ""
+			cleared += 1
+	if cleared > 0:
+		changed.emit()
+	return cleared
 
 
 func is_equipped(id: String) -> bool:
@@ -331,9 +350,7 @@ func _build() -> void:
 		["absolute_zero", "绝对零度", 1, E.ICE, A.GLOBAL_BURST, 40.0, 16.0, Survival.HUMIDITY, -30.0],
 		["abyss_gaze", "深渊凝视", 1, E.DARK, A.GLOBAL_BURST, 45.0, 15.0, Survival.SANITY, -26.0],
 		["primal_storm", "元素风暴", 1, E.ARCANE, A.GLOBAL_BURST, 70.0, 18.0, "", 0.0],
-		["time_slow", "时间缓流", 1, E.WIND, A.SLOW_FIELD, 30.0, 20.0, "", 0.0],
 		["mana_overload", "魔力过载", 1, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, Survival.TEMPERATURE, 18.0],
-		["soul_siphon", "灵魂虹吸", 1, E.DARK, A.ON_KILL, 26.0, 0.0, Survival.SANITY, 4.0],
 		["sanctuary", "不朽庇护", 1, E.ARCANE, A.SHIELD, 90.0, 20.0, "", 0.0],
 		["flame_nova", "火焰新星", 2, E.FIRE, A.NOVA, 34.0, 5.0, Survival.TEMPERATURE, 6.0],
 		["frost_spike", "冰霜尖刺", 2, E.ICE, A.NOVA, 28.0, 5.5, Survival.HUMIDITY, -7.0],
@@ -344,20 +361,13 @@ func _build() -> void:
 		["static_field", "静电力场", 2, E.WIND, A.AURA, 13.0, 0.0, "", 0.0],
 		["stone_shield", "岩石护盾", 2, E.WATER, A.SHIELD, 55.0, 12.0, "", 0.0],
 		["frost_armor", "寒冰护甲", 2, E.ICE, A.SHIELD, 45.0, 12.0, Survival.HUMIDITY, -6.0],
-		["split_shot", "法术分裂", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
-		["pierce", "元素穿透", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
-		["echo", "回响", 2, E.ARCANE, A.MULTI_MOD, 1.0, 0.0, "", 0.0],
-		["blink", "移形换影", 2, E.ARCANE, A.NOVA, 22.0, 6.0, "", 0.0],
-		["leech", "汲魔", 2, E.DARK, A.ON_KILL, 12.0, 0.0, Survival.SANITY, 3.0],
 		["spark", "火花", 3, E.FIRE, A.PROJECTILE, 12.0, 1.6, Survival.TEMPERATURE, 2.0],
 		["ice_shard", "冰锥", 3, E.ICE, A.PROJECTILE, 11.0, 1.6, Survival.HUMIDITY, -2.5],
 		["gale_blade", "疾风刃", 3, E.WIND, A.PROJECTILE, 9.0, 1.1, "", 0.0],
 		["tide_pulse", "潮涌", 3, E.WATER, A.NOVA, 12.0, 3.0, Survival.HUMIDITY, 3.0],
-		["shadow_tendril", "暗影触手", 3, E.DARK, A.NOVA, 13.0, 3.2, Survival.SANITY, -3.0],
 		["minor_shield", "魔法护盾", 3, E.ARCANE, A.SHIELD, 28.0, 9.0, "", 0.0],
 		["haste", "疾行", 3, E.WIND, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
 		["greed", "贪婪", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
-		["magnet", "磁力", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
 		["calm", "静心", 3, E.ARCANE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
 		["insulation", "保温", 3, E.FIRE, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
 		["dry_ward", "除湿", 3, E.WIND, A.STAT_BUFF, 0.0, 0.0, "", 0.0],
