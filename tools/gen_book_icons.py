@@ -32,7 +32,7 @@ LEATHER = (58, 44, 46)
 LEATHER_LIGHT = (82, 62, 62)
 PAGE = (222, 214, 196)
 
-## 这 14 张是卷轴，不是魔法书（和 spell_book.gd 的 SCROLL_KIND 一致）
+## 这 14 张是卷轴，不是魔法书（和 spell_book.gd 的 SCROLL_IDS 一致）
 SCROLLS = {
     "chain_lightning", "poison_cloud", "flame_cloak", "static_field",
     "stone_shield", "frost_armor", "tide_pulse", "minor_shield",

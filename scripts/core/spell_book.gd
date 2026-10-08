@@ -34,29 +34,28 @@ enum Kind { BOOK, SCROLL }
 ##   BLESSED —— 祝福卷轴，除了能用，还能插进法器（占 E 键那一格）。
 enum ScrollKind { NONE, PLAIN, BLESSED }
 
-## 卷轴名单。**不在这个表里的一律是魔法书。**
+## 卷轴名单。**不在这个名单里的一律是魔法书。**
 ##
-## 划分是 2026-10-08 定的：13 本书 + 14 张卷轴。
-## 被动那 6 本（贪婪/静心/保温/除湿/生命力/专注）归到祝福卷轴 ——
-## 它们的效果本来就是"往好处加一点"，做成一次性的祝福正合适。
-const SCROLL_KIND := {
-	# 普通卷轴：攻击、护盾这类
-	"chain_lightning": ScrollKind.PLAIN,
-	"poison_cloud": ScrollKind.PLAIN,
-	"flame_cloak": ScrollKind.PLAIN,
-	"static_field": ScrollKind.PLAIN,
-	"stone_shield": ScrollKind.PLAIN,
-	"frost_armor": ScrollKind.PLAIN,
-	"tide_pulse": ScrollKind.PLAIN,
-	"minor_shield": ScrollKind.PLAIN,
-	# 祝福卷轴：可以插进法器
-	"greed": ScrollKind.BLESSED,
-	"calm": ScrollKind.BLESSED,
-	"insulation": ScrollKind.BLESSED,
-	"dry_ward": ScrollKind.BLESSED,
-	"vitality": ScrollKind.BLESSED,
-	"focus": ScrollKind.BLESSED,
-}
+## 这是"哪些东西算卷轴"的固定事实（13 本书 + 14 张卷轴），
+## 不随玩家的选择变化 —— 玩家能改的只是"其中哪几张算祝福卷轴"。
+const SCROLL_IDS := [
+	# 攻击、护盾这类
+	"chain_lightning", "poison_cloud", "flame_cloak", "static_field",
+	"stone_shield", "frost_armor", "tide_pulse", "minor_shield",
+	# 被动类，默认算祝福
+	"greed", "calm", "insulation", "dry_ward", "vitality", "focus",
+]
+
+## 祝福卷轴的**默认**划分（2026-10-08 定的）：被动那 6 张。
+## 它们的效果本来就是"往好处加一点"，做成能插在法器上的一次性祝福正合适。
+## 玩家可以在背包里「编辑祝福卷轴」界面自行增删，改完存进存档。
+const DEFAULT_BLESSED := [
+	"greed", "calm", "insulation", "dry_ward", "vitality", "focus",
+]
+
+## 当前哪些卷轴算祝福卷轴（玩家可增删，会存档）。核心数据，别直接改，
+## 走 set_blessed()，那样才会广播 changed 让界面和法杖跟着更新。
+var blessed: Array[String] = []
 
 ## 星级带来的变化：每星 +45% 威力、副作用 -28%
 const POWER_PER_STAR := 0.45
@@ -115,6 +114,10 @@ const BUFFS := {
 
 func _ready() -> void:
 	_build()
+	# 祝福卷轴默认就是那 6 张被动卷轴；读档时 from_dict() 会覆盖掉。
+	blessed.clear()
+	for sid in DEFAULT_BLESSED:
+		blessed.append(sid)
 	owned.clear()
 	for k in books.keys():
 		var id := str(k)
@@ -139,7 +142,7 @@ func _ready() -> void:
 
 
 func is_scroll(id: String) -> bool:
-	return SCROLL_KIND.has(id)
+	return SCROLL_IDS.has(id)
 
 
 func kind_of(id: String) -> int:
@@ -147,12 +150,52 @@ func kind_of(id: String) -> int:
 
 
 func scroll_kind(id: String) -> int:
-	return SCROLL_KIND.get(id, ScrollKind.NONE)
+	if not SCROLL_IDS.has(id):
+		return ScrollKind.NONE
+	return ScrollKind.BLESSED if id in blessed else ScrollKind.PLAIN
 
 
 ## 能插进法器的只有祝福卷轴。
 func is_blessed(id: String) -> bool:
-	return scroll_kind(id) == ScrollKind.BLESSED
+	return id in blessed
+
+
+## 全部卷轴 id（不分普通/祝福），按固定名单顺序，给「编辑祝福卷轴」界面用。
+func all_scroll_ids() -> Array[String]:
+	var out: Array[String] = []
+	for sid in SCROLL_IDS:
+		out.append(str(sid))
+	return out
+
+
+## 当前的祝福卷轴 id（有货没货都算），按名单顺序。
+func blessed_ids() -> Array[String]:
+	var out: Array[String] = []
+	for sid in SCROLL_IDS:
+		if sid in blessed:
+			out.append(str(sid))
+	return out
+
+
+## 玩家勾选"这张算祝福卷轴"。回写并立刻广播，法杖/背包跟着更新。
+##
+## 取消祝福时，如果它正插在法杖上，要先拔回背包 ——
+## 不然会留一根"普通卷轴"占着法器，那是非法状态。
+func set_blessed(id: String, on: bool) -> bool:
+	if not SCROLL_IDS.has(id):
+		return false
+	var has := id in blessed
+	if on == has:
+		return false
+	if on:
+		blessed.append(id)
+	else:
+		blessed.erase(id)
+		for i in weapon_scrolls.size():
+			if weapon_scrolls[i] == id:
+				detach_scroll(i)
+	changed.emit()
+	return true
 
 
 ## 全部是魔法书的 id（按等级排），给背包左半边用。
@@ -237,6 +280,7 @@ func to_dict() -> Dictionary:
 		"equipped": equipped.duplicate(),
 		"stars": stars.duplicate(),
 		"scroll_bag": scroll_bag.duplicate(),
+		"blessed": blessed.duplicate(),
 		"weapon_scrolls": weapon_scrolls.duplicate(),
 		"active_slot": active_slot,
 		"scroll_bonus": scroll_bonus.duplicate(),
@@ -263,6 +307,19 @@ func from_dict(data: Dictionary) -> void:
 				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
 	# 老存档里可能有后来被删掉的书，装着的要清掉
 	discard_unknown_equipped()
+	# 祝福卷轴划分：老存档没有这一项，就用默认那 6 张。
+	# **要在读 weapon_scrolls 之前**，否则 is_blessed() 还是旧的默认值，
+	# 会把玩家自己加进去的祝福卷轴从法杖上误判掉。
+	blessed.clear()
+	var saved_blessed: Variant = data.get("blessed", null)
+	if saved_blessed is Array:
+		for key in (saved_blessed as Array):
+			var bid := str(key)
+			if SCROLL_IDS.has(bid):
+				blessed.append(bid)
+	else:
+		for sid in DEFAULT_BLESSED:
+			blessed.append(sid)
 	var bag: Variant = data.get("scroll_bag", null)
 	if bag is Dictionary:
 		scroll_bag.clear()

@@ -18,25 +18,15 @@
 1. ✅ 祝福卷轴插在法器上就一直插着，用法器放它**不消耗**（拔下来才回背包）。
 2. ✅ 做了法杖：`STAFF` 常量 + `assets/sprites/ui/staff.png`（3 个卷轴槽 `WEAPON_SLOTS`）。
 3. ✅ 做了皮箱背包 UI（`scripts/ui/book_ui.gd` 重写，`assets/sprites/ui/case_frame.png`）。
-4. ❌ **还没做：让用户自己挑"现在卷轴里哪些是祝福卷轴"。**
-   目前仍写死在 `scripts/core/spell_book.gd` 的 `SCROLL_KIND` 表里（6 个 BLESSED：
-   greed / calm / insulation / dry_ward / vitality / focus，共 14 张卷轴）。
-   要做成可交互的挑选界面，选完回写这张表。
+4. ✅ 让用户自己挑"现在卷轴里哪些是祝福卷轴"。
+   `spell_book.gd` 拆成 `SCROLL_IDS`（14 张卷轴的固定名单）+ 可变的 `blessed`；
+   玩家在背包浮层「编辑祝福卷轴」里勾选，走 `SpellBook.set_blessed()` 回写并存档。
+   默认仍是那 6 张被动（greed / calm / insulation / dry_ward / vitality / focus）。
 
-## 未提交的改动（都在磁盘上，没丢）
+## 进度
 
-```
- M scripts/core/spell_book.gd     # weapon_scrolls 槽位、attach/detach、_staff_bonus
- M scripts/ui/book_ui.gd          # 皮箱背包界面
-?? assets/sprites/ui/case_frame.png  (+ .import)
-?? assets/sprites/ui/staff.png       (+ .import)
-?? tools/gen_case.py                 # 生成上面两张图
-?? tools/_bag.gd / _bag.tscn         # 临时截图工具（下划线前缀，可留可删）
-?? docs/bag_case.png                 # 背包截图
-```
-
-最近一次提交：`6949d48 新版 HUD：弧形数值表盘 + 转盘式魔法书 + 小地图，E 键放出战法术`
-建议下一步先把这个 checkpoint 提交掉，再动功能。
+前三个要求 + 第四个（祝福卷轴挑选界面）都做完了。挑选界面截图见
+`docs/bless_editor.png`；自检脚本 `tools/_bless.tscn`（跑完打印 TEST PASS/FAIL 并重拍截图）。
 
 ## 上轮踩过的两个坑（别重蹈）
 
