@@ -72,11 +72,21 @@ var scroll_bag: Dictionary = {}
 var equipped: Array[String] = []
 ## 出战的是哪一格。右下角那个转盘转的就是它。
 var active_slot: int = 0
-## 法器上插着的祝福卷轴（空字符串 = 没插）。插上之后 E 优先放它，放完就没。
-var weapon_scroll: String = ""
+## 法器（法杖）上的卷轴槽。插上就是**插着**，用法器放它不会消耗掉。
+## 空字符串 = 这个槽空着。
+var weapon_scrolls: Array[String] = []
 ## 已经撕开过的被动卷轴攒下的永久加成：加成型别 -> 累计值。
 ## 被动魔法书是"装着就生效"，被动卷轴是"撕一次永久生效"，后者记在这里。
 var scroll_bonus: Dictionary = {}
+
+## 法器（法杖）。目前只有一把，以后可以多几把。
+const STAFF := {
+	"id": "apprentice_staff",
+	"name": "学徒法杖",
+	"desc": "杖头嵌着一颗引路的晶石。祝福卷轴能插进杖身。",
+}
+## 法杖上有几个卷轴槽
+const WEAPON_SLOTS := 3
 ## id -> 星级
 var stars: Dictionary = {}
 ## id -> 剩余冷却
@@ -114,6 +124,13 @@ func _ready() -> void:
 			scroll_bag[id] = 1          # 测试阶段每种卷轴给一张
 	equipped.resize(MAX_EQUIP)
 	equipped.fill("")
+	# 法杖上的卷轴槽（插着不消耗）
+	weapon_scrolls.resize(WEAPON_SLOTS)
+	weapon_scrolls.fill("")
+	# 测试阶段先给 3 张祝福卷轴，方便直接看到"插在法杖上"的样子
+	scroll_bag["vitality"] = 1
+	scroll_bag["focus"] = 1
+	scroll_bag["insulation"] = 1
 	# 表里已经删掉的书，装备栏里也不能留着
 	discard_unknown_equipped()
 
@@ -205,6 +222,8 @@ func bonus(kind: String) -> float:
 		total += float(row[1]) * float(star_of(id) + 1)
 	# 撕开过的被动卷轴：那是一次性的永久加成，不留痕迹就白撕了
 	total += float(scroll_bonus.get(kind, 0.0))
+	# 插在法杖上的被动祝福卷轴：插着就一直生效，拔掉才没
+	total += _staff_bonus(kind)
 	return total
 
 
@@ -218,7 +237,7 @@ func to_dict() -> Dictionary:
 		"equipped": equipped.duplicate(),
 		"stars": stars.duplicate(),
 		"scroll_bag": scroll_bag.duplicate(),
-		"weapon_scroll": weapon_scroll,
+		"weapon_scrolls": weapon_scrolls.duplicate(),
 		"active_slot": active_slot,
 		"scroll_bonus": scroll_bonus.duplicate(),
 	}
@@ -251,9 +270,15 @@ func from_dict(data: Dictionary) -> void:
 			var id := str(key)
 			if books.has(id) and is_scroll(id):
 				scroll_bag[id] = int((bag as Dictionary)[key])
-	weapon_scroll = str(data.get("weapon_scroll", ""))
-	if not is_blessed(weapon_scroll) or scroll_count(weapon_scroll) <= 0:
-		weapon_scroll = ""
+	weapon_scrolls.resize(WEAPON_SLOTS)
+	weapon_scrolls.fill("")
+	var staff: Variant = data.get("weapon_scrolls", null)
+	if staff is Array:
+		var arr: Array = staff
+		for i in mini(arr.size(), WEAPON_SLOTS):
+			var sid := str(arr[i])
+			if is_blessed(sid) and books.has(sid):
+				weapon_scrolls[i] = sid
 	active_slot = clampi(int(data.get("active_slot", 0)), 0, MAX_EQUIP - 1)
 	var persistent: Variant = data.get("scroll_bonus", null)
 	if persistent is Dictionary:
@@ -337,18 +362,36 @@ func rotate_active(step: int = 1) -> bool:
 
 
 ## E 键：放出战魔法书的法术。
-## 法器上插着祝福卷轴的话**优先放卷轴**，放完槽就空了（一次性）。
+##
+## 法杖上插着的祝福卷轴**不占键位**，它是"焊"在杖上的：
+##   * 被动型（加属性）→ 插着就一直生效，见 bonus()
+##   * 主动型（放法术）→ 按 E 时跟着一起放，用各自的冷却；**不会消耗**
 func cast_active() -> bool:
-	if weapon_scroll != "" and books.has(weapon_scroll):
-		var spent := weapon_scroll
-		weapon_scroll = ""
-		_apply_scroll(spent)
-		changed.emit()
-		return true
+	var fired := false
 	var id := active_id()
-	if id == "" or not books.has(id):
-		return false
-	return trigger(id)
+	if id != "" and books.has(id) and trigger(id):
+		fired = true
+	# 杖上的主动型祝福卷轴跟着一起放
+	for sid in weapon_scrolls:
+		if sid == "" or not books.has(sid):
+			continue
+		if books[sid]["arch"] == Arch.STAT_BUFF:
+			continue
+		if trigger(sid):
+			fired = true
+	return fired
+
+
+## 插在法杖上的被动卷轴，一直生效。
+func _staff_bonus(kind: String) -> float:
+	var total := 0.0
+	for sid in weapon_scrolls:
+		if sid == "" or not BUFFS.has(sid):
+			continue
+		var row: Array = BUFFS[sid]
+		if row[0] == kind:
+			total += float(row[1])
+	return total
 
 
 # ── 卷轴：撕开用一次就没了 ─────────────────────────────────────────────
@@ -364,20 +407,35 @@ func use_scroll(id: String) -> bool:
 	return true
 
 
-## 把祝福卷轴插进法器。**普通卷轴插不上。**
-func attach_scroll(id: String) -> bool:
+## 把祝福卷轴插进法杖。**普通卷轴插不上。**
+##
+## 插上去会把它从背包里拿走（转到杖上），**插着就一直插着** ——
+## 用法杖放它不消耗，要拿下来才会回到背包。
+## slot 传 -1 表示自动找第一个空槽。
+func attach_scroll(id: String, slot: int = -1) -> bool:
 	if not is_blessed(id) or scroll_count(id) <= 0:
 		return false
-	weapon_scroll = id
+	if slot < 0:
+		slot = weapon_scrolls.find("")
+	if slot < 0 or slot >= WEAPON_SLOTS:
+		return false
+	# 已经插在别的槽上就先拔下来
+	detach_scroll(weapon_scrolls.find(id))
+	_take_scroll(id)
+	weapon_scrolls[slot] = id
 	changed.emit()
 	return true
 
 
-func detach_scroll() -> void:
-	if weapon_scroll == "":
-		return
-	weapon_scroll = ""
+## 拔下来，回背包。
+func detach_scroll(slot: int) -> bool:
+	if slot < 0 or slot >= weapon_scrolls.size() or weapon_scrolls[slot] == "":
+		return false
+	var id := weapon_scrolls[slot]
+	weapon_scrolls[slot] = ""
+	scroll_bag[id] = scroll_count(id) + 1
 	changed.emit()
+	return true
 
 
 func _take_scroll(id: String) -> void:
@@ -386,8 +444,6 @@ func _take_scroll(id: String) -> void:
 		scroll_bag[id] = left
 	else:
 		scroll_bag.erase(id)
-	if weapon_scroll == id and scroll_count(id) <= 0:
-		weapon_scroll = ""
 
 
 ## 卷轴的"放一次"。被动类是永久加成，其余走和魔法书一样的施法。

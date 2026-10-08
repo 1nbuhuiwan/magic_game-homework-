@@ -1,288 +1,305 @@
 extends CanvasLayer
-## 魔法书界面：装备栏 + 背包（B）+ 转盘（长按 R）。
+## 背包：一个打开的皮箱。
 ##
-## 全部用代码搭，因为转盘是环形排布，用场景文件摆反而麻烦。
+##   左半边 —— 魔法书：上面 6 格是出战的（和右下角转盘同一份数据），下面是书库
+##   右半边 —— 法器与魔法卷轴：法杖 + 3 个卷轴槽，下面是卷轴库
+##
+## 卷轴一次性：点一下就是撕开用掉。祝福卷轴多一个「插」按钮，插进法杖之后
+## **一直插着**，用法杖放它不消耗；拔下来才回背包。
+##
+## 界面全部代码搭建，不写场景文件 —— 布局改得频繁，写 .tscn 反而难维护。
 
-const ICON_DIR := "res://assets/sprites/ui/books"
-const SLOT_SIZE := Vector2(48, 48)
-const WHEEL_RADIUS := 150.0
+const CASE := "res://assets/sprites/ui/case_frame.png"
+const BOOK_ICON := "res://assets/sprites/ui/books"
+const SCROLL_ICON := "res://assets/sprites/ui/scrolls"
+const STAFF_ICON := "res://assets/sprites/ui/staff.png"
+
+const CASE_POS := Vector2(200, 90)
+const LEFT := Vector2(320, 224)
+const RIGHT := Vector2(876, 224)
+const CELL := 92.0
+const GAP := 8.0
+const SLOT := 62.0
+const COLS := 4
 
 var _root: Control
-var _slot_holder: HBoxContainer
-var _slot_nodes: Array[Control] = []
-var _bag: Panel
-var _bag_grid: GridContainer
-var _wheel: Control
-var _wheel_nodes: Array[Control] = []
-var _wheel_open := false
-var _wheel_pick := -1
+var _case: TextureRect
+var _canvas: Control
+var _title_left: Label
+var _title_right: Label
 
 
 func _ready() -> void:
-	layer = 4
+	layer = 8
 	add_to_group("modal_ui")
 	_root = Control.new()
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	# 装备栏和转盘**已经搬到 HUD 上**（右下角那个会转的转盘），
-	# 这里不再重复画一遍。剩下的只有背包 ——
-	# 下一步要把背包改成"打开的皮箱"（左半边魔法书、右半边魔法卷轴）。
-	_build_bag()
+
+	var dim := ColorRect.new()
+	dim.anchor_right = 1.0
+	dim.anchor_bottom = 1.0
+	dim.color = Color(0.03, 0.03, 0.05, 0.66)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(dim)
+
+	_case = TextureRect.new()
+	_case.texture = load(CASE)
+	_case.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_case.position = CASE_POS
+	_case.size = Vector2(1200, 720)
+	_case.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_case.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_case)
+
+	# 网格画在这层上，刷新时整层重来
+	_canvas = Control.new()
+	_canvas.anchor_right = 1.0
+	_canvas.anchor_bottom = 1.0
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_canvas)
+
+	_title_left = _title("魔法书 · 上排是出战的", Vector2(LEFT.x, LEFT.y - 48))
+	_title_right = _title("法器 · 魔法卷轴", Vector2(RIGHT.x, RIGHT.y - 48))
+
 	SpellBook.changed.connect(_refresh)
+	_root.visible = false
 	_refresh()
+
+
+## 皮箱开着的时候，别的界面别来抢 Esc。
+func is_modal_open() -> bool:
+	return _root.visible
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("book_bag"):
-		_bag.visible = not _bag.visible
-		if _bag.visible:
-			_refresh_bag()
+		toggle()
 		get_viewport().set_input_as_handled()
-	elif _bag.visible and event.is_action_pressed("cancel"):
-		_bag.visible = false
+	elif _root.visible and event.is_action_pressed("cancel"):
+		close()
 		get_viewport().set_input_as_handled()
 
 
-## 背包或转盘开着的时候，别的界面（比如暂停）别来抢 Esc。
-func is_modal_open() -> bool:
-	return _bag.visible or _wheel_open
+func toggle() -> void:
+	if _root.visible:
+		close()
+	else:
+		open()
 
 
-func _process(_delta: float) -> void:
-	_update_slot_cooldowns()
-	if _wheel_open:
-		_track_mouse()
-
-
-# ── 装备栏 ─────────────────────────────────────────────────────────────
-
-func _build_slots() -> void:
-	_slot_holder = HBoxContainer.new()
-	_slot_holder.add_theme_constant_override("separation", 6)
-	_slot_holder.anchor_top = 1.0
-	_slot_holder.anchor_bottom = 1.0
-	_slot_holder.offset_left = 24.0
-	_slot_holder.offset_top = -72.0
-	_slot_holder.offset_right = 24.0 + SPellWidth()
-	_root.add_child(_slot_holder)
-	for i in SpellBook.MAX_EQUIP:
-		var box := Panel.new()
-		box.custom_minimum_size = SLOT_SIZE
-		box.add_theme_stylebox_override("panel", _slot_style(false))
-		_slot_holder.add_child(box)
-		var icon := TextureRect.new()
-		icon.anchor_right = 1.0
-		icon.anchor_bottom = 1.0
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(icon)
-		var cd := Label.new()
-		cd.anchor_right = 1.0
-		cd.anchor_bottom = 1.0
-		cd.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cd.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		cd.add_theme_font_size_override("font_size", 18)
-		cd.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		box.add_child(cd)
-		_slot_nodes.append(box)
-
-
-func SPellWidth() -> float:
-	return (SLOT_SIZE.x + 6.0) * SpellBook.MAX_EQUIP
-
-
-func _slot_style(active: bool) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.08, 0.08, 0.12, 0.8)
-	s.border_width_left = 2
-	s.border_width_top = 2
-	s.border_width_right = 2
-	s.border_width_bottom = 2
-	s.border_color = Color(1.0, 0.85, 0.45) if active else Color(0.5, 0.5, 0.6, 0.6)
-	s.corner_radius_top_left = 6
-	s.corner_radius_top_right = 6
-	s.corner_radius_bottom_right = 6
-	s.corner_radius_bottom_left = 6
-	return s
-
-
-func _update_slot_cooldowns() -> void:
-	for i in _slot_nodes.size():
-		var id: String = SpellBook.equipped[i] if i < SpellBook.equipped.size() else ""
-		var label := _slot_nodes[i].get_child(1) as Label
-		var cd := float(SpellBook.cooldowns.get(id, 0.0))
-		label.text = "%d" % ceili(cd) if cd > 0.5 else ""
-
-
-# ── 背包 ───────────────────────────────────────────────────────────────
-
-func _build_bag() -> void:
-	_bag = Panel.new()
-	_bag.visible = false
-	_bag.anchor_left = 0.5
-	_bag.anchor_top = 0.5
-	_bag.anchor_right = 0.5
-	_bag.anchor_bottom = 0.5
-	_bag.offset_left = -520.0
-	_bag.offset_top = -300.0
-	_bag.offset_right = 520.0
-	_bag.offset_bottom = 300.0
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.06, 0.06, 0.1, 0.96)
-	s.border_width_left = 1
-	s.border_width_top = 1
-	s.border_width_right = 1
-	s.border_width_bottom = 1
-	s.border_color = Color(0.6, 0.55, 0.9, 0.5)
-	s.corner_radius_top_left = 10
-	s.corner_radius_top_right = 10
-	s.corner_radius_bottom_right = 10
-	s.corner_radius_bottom_left = 10
-	_bag.add_theme_stylebox_override("panel", s)
-	_root.add_child(_bag)
-
-	var title := Label.new()
-	title.text = "魔法书背包（点击装备／再点卸下，最多 6 本）　　长按 R 出转盘，点转盘上的书释放"
-	title.add_theme_font_size_override("font_size", 20)
-	title.position = Vector2(24, 14)
-	_bag.add_child(title)
-
-	_bag_grid = GridContainer.new()
-	_bag_grid.columns = 9
-	_bag_grid.add_theme_constant_override("h_separation", 10)
-	_bag_grid.add_theme_constant_override("v_separation", 10)
-	_bag_grid.position = Vector2(24, 52)
-	_bag.add_child(_bag_grid)
-
-
-func _refresh_bag() -> void:
-	for c in _bag_grid.get_children():
-		c.queue_free()
-	for id in SpellBook.owned:
-		_bag_grid.add_child(_make_entry(id))
-
-
-func _make_entry(id: String) -> Control:
-	var b: Dictionary = SpellBook.books[id]
-	var box := VBoxContainer.new()
-	box.custom_minimum_size = Vector2(100, 0)
-	box.add_theme_constant_override("separation", 2)
-
-	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(96, 96)
-	btn.expand_icon = true
-	btn.icon = load("%s/%s.png" % [ICON_DIR, id])
-	var equipped := SpellBook.is_equipped(id)
-	btn.modulate = Color.WHITE if equipped else Color(1, 1, 1, 0.75)
-	btn.pressed.connect(_toggle_equip.bind(id))
-	box.add_child(btn)
-
-	var name_label := Label.new()
-	name_label.text = "%s  %s" % [b["name"], "★".repeat(SpellBook.star_of(id))]
-	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_label.add_theme_font_size_override("font_size", 12)
-	box.add_child(name_label)
-
-	var up := Button.new()
-	up.text = "升级 (%d/%d)" % [SpellBook.star_of(id), SpellBook.MAX_STAR]
-	up.add_theme_font_size_override("font_size", 11)
-	up.disabled = SpellBook.star_of(id) >= SpellBook.MAX_STAR
-	up.pressed.connect(_upgrade.bind(id))
-	box.add_child(up)
-	return box
-
-
-func _toggle_equip(id: String) -> void:
-	if SpellBook.is_equipped(id):
-		SpellBook.equip(SpellBook.equipped.find(id), "")
-	elif _free_slot() >= 0:
-		SpellBook.equip(_free_slot(), id)
-	_refresh_bag()
+func open() -> void:
+	_root.visible = true
 	_refresh()
 
 
-func _upgrade(id: String) -> void:
-	SpellBook.upgrade(id)
-	_refresh_bag()
+func close() -> void:
+	_root.visible = false
 
 
-func _free_slot() -> int:
-	for i in SpellBook.equipped.size():
-		if SpellBook.equipped[i] == "":
-			return i
-	return -1
-
-
-# ── 转盘 ───────────────────────────────────────────────────────────────
-
-func _build_wheel() -> void:
-	_wheel = Control.new()
-	_wheel.visible = false
-	_wheel.anchor_left = 0.5
-	_wheel.anchor_top = 0.5
-	_wheel.anchor_right = 0.5
-	_wheel.anchor_bottom = 0.5
-	_wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_wheel)
-	for i in SpellBook.MAX_EQUIP:
-		var box := Panel.new()
-		box.custom_minimum_size = Vector2(56, 56)
-		box.size = Vector2(56, 56)
-		var a := TAU * float(i) / float(SpellBook.MAX_EQUIP) - PI * 0.5
-		box.position = Vector2(cos(a) * WHEEL_RADIUS - 28.0, sin(a) * WHEEL_RADIUS - 28.0)
-		box.add_theme_stylebox_override("panel", _slot_style(false))
-		_wheel.add_child(box)
-		var icon := TextureRect.new()
-		icon.anchor_right = 1.0
-		icon.anchor_bottom = 1.0
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		box.add_child(icon)
-		_wheel_nodes.append(box)
-
-
-func _open_wheel() -> void:
-	_wheel_open = true
-	_wheel.visible = true
-	_wheel_pick = -1
-	for i in _wheel_nodes.size():
-		var id: String = SpellBook.equipped[i] if i < SpellBook.equipped.size() else ""
-		var icon := _wheel_nodes[i].get_child(0) as TextureRect
-		icon.texture = load("%s/%s.png" % [ICON_DIR, id]) if id != "" else null
-		_wheel_nodes[i].modulate = Color(1, 1, 1, 0.5)
-
-
-func _track_mouse() -> void:
-	var m := _wheel.get_local_mouse_position()
-	var best := -1
-	var best_d := WHEEL_RADIUS * 0.9
-	for i in _wheel_nodes.size():
-		var d := m.distance_to(_wheel_nodes[i].position + Vector2(28, 28))
-		if d < best_d:
-			best_d = d
-			best = i
-	if best == _wheel_pick:
-		return
-	_wheel_pick = best
-	for i in _wheel_nodes.size():
-		_wheel_nodes[i].modulate = Color(1, 1, 1, 1) if i == best else Color(1, 1, 1, 0.5)
-
-
-func _close_wheel(apply: bool) -> void:
-	_wheel_open = false
-	_wheel.visible = false
-	if apply and _wheel_pick >= 0:
-		var id: String = SpellBook.equipped[_wheel_pick] if _wheel_pick < SpellBook.equipped.size() else ""
-		if id != "":
-			SpellBook.trigger(id)
+# ── 刷新 ───────────────────────────────────────────────────────────────
 
 
 func _refresh() -> void:
-	for i in _slot_nodes.size():
-		var id: String = SpellBook.equipped[i] if i < SpellBook.equipped.size() else ""
-		var icon := _slot_nodes[i].get_child(0) as TextureRect
-		icon.texture = load("%s/%s.png" % [ICON_DIR, id]) if id != "" else null
-		_slot_nodes[i].add_theme_stylebox_override("panel", _slot_style(id != ""))
+	if _canvas == null:
+		return
+	for c in _canvas.get_children():
+		c.queue_free()
+
+	# ── 左：出战的 6 格 ────────────────────────────────────────────
+	for i in SpellBook.MAX_EQUIP:
+		var id: String = SpellBook.equipped[i]
+		var b := _slot_button(LEFT + Vector2(i * (SLOT + 6.0), 0.0), SLOT,
+				_book_tex(id), str(SpellBook.books[id]["name"]) if id != "" else "",
+				i == SpellBook.active_slot and id != "")
+		if id != "":
+			b.pressed.connect(_unequip.bind(i))
+		_canvas.add_child(b)
+
+	# ── 左：书库 ──────────────────────────────────────────────────
+	var ids := SpellBook.book_ids()
+	for i in ids.size():
+		var id: String = ids[i]
+		var at := LEFT + Vector2((i % COLS) * (CELL + GAP), 82.0 + (i / COLS) * (CELL + GAP))
+		var b := _cell(at, _book_tex(id), str(SpellBook.books[id]["name"]),
+				SpellBook.is_equipped(id))
+		b.pressed.connect(_equip_toggle.bind(id))
+		_canvas.add_child(b)
+
+	# ── 右：法杖 + 卷轴槽 ─────────────────────────────────────────
+	var staff := _slot_button(RIGHT, 76.0, load(STAFF_ICON),
+			str(SpellBook.STAFF["name"]), true)
+	staff.tooltip_text = str(SpellBook.STAFF["desc"])
+	_canvas.add_child(staff)
+	for i in SpellBook.WEAPON_SLOTS:
+		var sid := SpellBook.weapon_scrolls[i] if i < SpellBook.weapon_scrolls.size() else ""
+		var at := RIGHT + Vector2(92.0 + i * (SLOT + 8.0), 4.0)
+		var b := _slot_button(at, SLOT, _scroll_tex(sid),
+				str(SpellBook.books[sid]["name"]) if sid != "" else "", sid != "")
+		if sid != "":
+			b.pressed.connect(_detach.bind(i))
+		_canvas.add_child(b)
+
+	# ── 右：卷轴库 ────────────────────────────────────────────────
+	var sids := SpellBook.scroll_ids()
+	for i in sids.size():
+		var id: String = sids[i]
+		var at := RIGHT + Vector2((i % COLS) * (CELL + GAP), 82.0 + (i / COLS) * (CELL + GAP))
+		_canvas.add_child(_scroll_cell(at, id))
+	if sids.is_empty():
+		_canvas.add_child(_hint("背包里没有卷轴了", RIGHT + Vector2(0, 100)))
+
+
+## 卷轴格：点一下撕开用掉；祝福卷轴右下角多一个「插」按钮。
+func _scroll_cell(at: Vector2, id: String) -> Control:
+	var holder := Control.new()
+	holder.position = at
+	holder.size = Vector2(CELL, CELL)
+	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var b := _cell(Vector2.ZERO, _scroll_tex(id),
+			"%s ×%d" % [SpellBook.books[id]["name"], SpellBook.scroll_count(id)], false)
+	b.tooltip_text = "%s　点击 = 撕开使用（一次性）" % SpellBook.books[id]["name"]
+	b.pressed.connect(_use.bind(id))
+	holder.add_child(b)
+
+	if SpellBook.is_blessed(id):
+		var pin := Button.new()
+		pin.text = "插"
+		pin.size = Vector2(30, 26)
+		pin.position = Vector2(CELL - 32, CELL - 28)
+		pin.add_theme_font_size_override("font_size", 13)
+		pin.add_theme_stylebox_override("normal", _flat(Color(0.42, 0.32, 0.16)))
+		pin.add_theme_stylebox_override("hover", _flat(Color(0.58, 0.44, 0.22)))
+		pin.add_theme_stylebox_override("pressed", _flat(Color(0.68, 0.52, 0.26)))
+		pin.tooltip_text = "插进法杖（插着不消耗）"
+		pin.pressed.connect(_attach.bind(id))
+		holder.add_child(pin)
+	return holder
+
+
+func _use(id: String) -> void:
+	SpellBook.use_scroll(id)
+
+
+func _attach(id: String) -> void:
+	SpellBook.attach_scroll(id)
+
+
+func _detach(slot: int) -> void:
+	SpellBook.detach_scroll(slot)
+
+
+func _equip_toggle(id: String) -> void:
+	if SpellBook.is_equipped(id):
+		for i in SpellBook.MAX_EQUIP:
+			if SpellBook.equipped[i] == id:
+				SpellBook.equipped[i] = ""
+				break
+		SpellBook.changed.emit()
+		return
+	for i in SpellBook.MAX_EQUIP:
+		if SpellBook.equipped[i] == "":
+			SpellBook.equip(i, id)
+			return
+
+
+func _unequip(i: int) -> void:
+	SpellBook.equipped[i] = ""
+	SpellBook.changed.emit()
+
+
+# ── 控件小工具 ─────────────────────────────────────────────────────────
+
+
+func _book_tex(id: String) -> Texture2D:
+	return load("%s/%s.png" % [BOOK_ICON, id]) if id != "" else null
+
+
+func _scroll_tex(id: String) -> Texture2D:
+	return load("%s/%s.png" % [SCROLL_ICON, id]) if id != "" else null
+
+
+func _cell(at: Vector2, tex: Texture2D, label: String, marked: bool) -> Button:
+	var b := Button.new()
+	b.position = at
+	b.size = Vector2(CELL, CELL)
+	b.add_theme_stylebox_override("normal", _flat(Color(0.13, 0.10, 0.15, 0.85),
+			Color(0.72, 0.62, 0.42) if marked else Color(0.40, 0.34, 0.42)))
+	b.add_theme_stylebox_override("hover", _flat(Color(0.20, 0.16, 0.24, 0.95),
+			Color(0.90, 0.78, 0.52)))
+	b.add_theme_stylebox_override("pressed", _flat(Color(0.26, 0.20, 0.30, 1.0)))
+	b.add_theme_stylebox_override("focus", _flat(Color(0.20, 0.16, 0.24, 0.95),
+			Color(0.90, 0.78, 0.52)))
+	var icon := TextureRect.new()
+	icon.texture = tex
+	# **顺序要紧**：先关掉「按贴图算最小尺寸」，再设 size，
+	# 否则会被 64x64 的贴图顶住，怎么设都缩不小。
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon.position = Vector2(8, 4)
+	icon.size = Vector2(CELL - 16, CELL - 26)
+	b.add_child(icon)
+	var cap := Label.new()
+	cap.text = label
+	cap.anchor_right = 1.0
+	cap.offset_top = CELL - 22.0
+	cap.offset_bottom = CELL - 4.0
+	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap.clip_text = true
+	cap.add_theme_font_size_override("font_size", 12)
+	cap.add_theme_color_override("font_color", Color(0.94, 0.92, 1.0))
+	cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(cap)
+	return b
+
+
+func _slot_button(at: Vector2, size_px: float, tex: Texture2D, label: String,
+		marked: bool) -> Button:
+	var b := _cell(at, tex, label, marked)
+	b.size = Vector2(size_px, size_px)
+	var cap: Label = b.get_child(1)
+	cap.offset_top = size_px - 20.0
+	cap.offset_bottom = size_px - 3.0
+	var icon: TextureRect = b.get_child(0)
+	icon.position = Vector2(6, 3)
+	icon.size = Vector2(size_px - 12, size_px - 24)
+	return b
+
+
+func _title(text: String, at: Vector2) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = at
+	l.size = Vector2(440, 34)
+	l.add_theme_font_size_override("font_size", 22)
+	l.add_theme_color_override("font_color", Color(0.98, 0.88, 0.68))
+	l.add_theme_color_override("font_outline_color", Color(0.10, 0.06, 0.06))
+	l.add_theme_constant_override("outline_size", 7)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(l)
+	return l
+
+
+func _hint(text: String, at: Vector2) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.position = at
+	l.size = Vector2(460, 20)
+	l.add_theme_font_size_override("font_size", 13)
+	l.add_theme_color_override("font_color", Color(0.72, 0.68, 0.78))
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func _flat(bg: Color, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(6)
+	return s
