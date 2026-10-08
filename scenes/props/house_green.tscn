@@ -1,39 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=2 format=3]
 
-[ext_resource type="Texture2D" path="res://assets/sprites/house_green.png" id="1_tex"]
-[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow_tex"]
-
-[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
-size = Vector2(6.88, 6.88)
-
-[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
-transparency = 1
-shading_mode = 0
-cull_mode = 2
-albedo_texture = ExtResource("2_shadow_tex")
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
-size = Vector3(5.5, 1.4, 5.5)
+[ext_resource type="Script" path="res://scripts/props/town_house.gd" id="1_house"]
 
 [node name="HouseGreen" type="StaticBody3D"]
 collision_layer = 1
 collision_mask = 0
-
-[node name="Shadow" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 3.02, 0.02, -3.02)
-mesh = SubResource("QuadMesh_shadow")
-material_override = SubResource("Mat_shadow")
-
-[node name="Sprite" type="Sprite3D" parent="."]
-texture_filter = 0
-cast_shadow = 0
-texture = ExtResource("1_tex")
-billboard = 1
-alpha_cut = 1
-pixel_size = 0.022
-offset = Vector2(0, 176)
-
-[node name="Body" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.02, 0.7, -3.02)
-shape = SubResource("BoxShape3D_body")
+script = ExtResource("1_house")
+roof_color = Color(0.33, 0.46, 0.30, 1)
 

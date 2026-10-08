@@ -52,132 +52,59 @@ LINEN = (238, 232, 220, 255)
 LINEN_D = (198, 190, 176, 255)
 
 
-def house(kind: str) -> None:
-    """立体房子。画布 184x176。
+def house_wall() -> None:
+    """外墙抹灰。画布 64x64，四方连续 —— 贴到立方体的四个侧面上。"""
+    img, d = _art(64, 64)
+    d.rectangle(_box(0, 0, 64, 64), fill=PLASTER)
+    rng = 12345
+    for _ in range(60):                       # 抹灰的斑驳
+        rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+        x = 2 + rng % 60
+        rng = (rng * 1103515245 + 12345) & 0x7FFFFFFF
+        y = 2 + rng % 60
+        d.point((x, y), fill=PLASTER_D if rng % 2 else PLASTER_L)
+    for y in (0, 32):                          # 两道灰缝，接缝处对得上
+        d.line([(0, y), (63, y)], fill=PLASTER_D)
+    _save(img, 2, OUT_DIR / "house_wall.png")
 
-    原来的房子是"正对着镜头的门脸"，贴在草地上像张纸片。这版按 45° 俯视
-    真正投出来画：屋顶是一个菱形（俯视看到的面），下面挂着两片墙
-    —— 左墙（-X 面）和右墙（+Z 面），这两个面才朝着镜头。
 
-    投影关系（相机 yaw = -45°，pitch = -45°）：
-        世界 (x, z) → 屏幕 x = 0.707(x + z)，屏幕 y = 0.5(x - z)
-    所以 5.5 x 5.5 米的房子，俯视是个宽 160、高 113 像素的菱形。
+def house_roof() -> None:
+    """屋瓦。画布 64x64，四方连续。画成灰阶，颜色靠材质 albedo_color 染。"""
+    img, d = _art(64, 64)
+    d.rectangle(_box(0, 0, 64, 64), fill=(196, 196, 196, 255))
+    for row in range(4):                       # 一排排瓦片，错缝
+        y = row * 16
+        for i in range(5):
+            x = i * 16 - (8 if row % 2 else 0)
+            d.rectangle(_box(x + 1, y + 1, x + 15, y + 15), fill=(226, 226, 226, 255))
+            d.line([(x, y), (x + 15, y)], fill=(150, 150, 150, 255))
+            d.line([(x, y), (x, y + 15)], fill=(166, 166, 166, 255))
+            d.line([(x + 15, y), (x + 15, y + 15)], fill=(140, 140, 140, 255))
+    _save(img, 2, OUT_DIR / "house_roof.png")
 
-    **节点原点在房子的"前角"（离镜头最近的墙角）**，不是地基中心 ——
-    因为 Sprite3D 的 offset 只能把贴图底边对齐到地面，而贴图底边就是前角。
-    地基中心的偏移由场景里的 pivot 补（见 gen_town_scenes.py）。
-    """
-    roof, roof_d, roof_l = ROOFS[kind]
-    img, d = _art(184, 176)
 
-    cx, cy = 92, 78                 # 菱形（地基）中心
-    hw, hh = 80, 57                 # 菱形半宽 / 半高
-    wh = 40                         # 墙高（屏幕像素）
+def house_door() -> None:
+    """门。画布 32x48。"""
+    img, d = _art(32, 48)
+    d.rectangle(_box(0, 0, 32, 48), fill=WOOD_D)
+    d.rectangle(_box(2, 2, 30, 48), fill=WOOD)
+    for x in (2, 11, 20):
+        d.line([(x, 2), (x, 47)], fill=WOOD_D)
+        d.line([(x + 1, 2), (x + 1, 47)], fill=WOOD_L)
+    d.rectangle(_box(2, 2, 30, 5), fill=WOOD_L)
+    d.ellipse(_box(22, 24, 27, 29), fill=(232, 200, 120, 255))
+    _save(_ink_outline(img), 2, OUT_DIR / "house_door.png")
 
-    left = (cx - hw, cy)
-    bottom = (cx, cy + hh)
-    right = (cx + hw, cy)
 
-    def wall(p_top_l, p_top_r, top_col, side_col):
-        """一片墙：上沿是菱形的一条下边，往下拉出一个平行四边形。"""
-        t_l = (p_top_l[0], p_top_l[1] + wh)
-        t_r = (p_top_r[0], p_top_r[1] + wh)
-        d.polygon([p_top_l, p_top_r, t_r, t_l], fill=top_col)
-        d.line([p_top_l, p_top_r], fill=side_col)
-        d.line([p_top_r, t_r], fill=side_col)
-        d.line([t_l, t_r], fill=side_col)
-        return t_l, t_r
-
-    def along(p0, p1, t):
-        return (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t)
-
-    def panel(top0, top1, t0, t1, v0, v1, fill, frame=None):
-        """在墙面上贴一块四边形（窗 / 门）。
-
-        `top0→top1` 是这面墙的上沿，t 是沿墙的位置，v 是从上沿往下的比例。
-        墙面的竖直方向在屏幕上就是 +y，所以 v 直接换成像素往下推。
-        """
-        pa, pb = along(top0, top1, t0), along(top0, top1, t1)
-        quad = [(pa[0], pa[1] + wh * v0), (pb[0], pb[1] + wh * v0),
-                (pb[0], pb[1] + wh * v1), (pa[0], pa[1] + wh * v1)]
-        d.polygon(quad, fill=fill)
-        if frame is not None:
-            d.line([quad[0], quad[1]], fill=frame)
-            d.line([quad[3], quad[2]], fill=frame)
-            d.line([quad[0], quad[3]], fill=frame)
-            d.line([quad[1], quad[2]], fill=frame)
-        return quad
-
-    # ── 左墙（-X 面，受光面）──────────────────────────────────────
-    lf_top_b, lf_top_t = wall(left, bottom, PLASTER_L, PLASTER_D)
-    # 木构架：竖柱
-    for t in (0.18, 0.5, 0.82):
-        d.line([along(left, bottom, t), along(lf_top_b, lf_top_t, t)], fill=WOOD_D)
-    # 左墙的窗（带窗框和十字棂）
-    panel(left, bottom, 0.2, 0.46, 0.18, 0.62, GLOW, WOOD_D)
-    panel(left, bottom, 0.23, 0.43, 0.23, 0.57, GLASS_L, None)
-    q = along(left, bottom, 0.33)
-    d.line([(q[0], q[1] + wh * 0.22), (q[0], q[1] + wh * 0.58)], fill=WOOD_D)
-    # 左墙下方再开一扇小的
-    panel(left, bottom, 0.58, 0.8, 0.24, 0.62, GLOW, WOOD_D)
-
-    # ── 右墙（+Z 面，门开在这一面）──────────────────────────────
-    rt_top_b, rt_top_r = wall(bottom, right, PLASTER, PLASTER_D)
-    for t in (0.62, 0.86):
-        d.line([along(bottom, right, t), along(rt_top_b, rt_top_r, t)], fill=WOOD_D)
-    # 门
-    panel(bottom, right, 0.14, 0.5, 0.06, 1.0, WOOD_D, None)
-    panel(bottom, right, 0.18, 0.46, 0.12, 1.0, WOOD, WOOD_D)
-    knob = along(bottom, right, 0.44)
-    d.ellipse(_box(int(knob[0]) - 2, int(knob[1]) + int(wh * 0.6),
-                   int(knob[0]) + 3, int(knob[1]) + int(wh * 0.6) + 5),
-              fill=(232, 200, 120, 255))
-    # 右墙的窗
-    panel(bottom, right, 0.6, 0.82, 0.18, 0.58, GLOW, WOOD_D)
-    panel(bottom, right, 0.63, 0.79, 0.23, 0.53, GLASS_L, None)
-    # 墙基石：两片墙的下沿各压一条
-    for top_a, top_b in ((left, bottom), (bottom, right)):
-        a1, b1 = along(top_a, top_b, 0.0), along(top_a, top_b, 1.0)
-        d.line([(a1[0], a1[1] + wh - 9), (b1[0], b1[1] + wh - 9)], fill=STONE_L)
-        d.line([(a1[0], a1[1] + wh - 3), (b1[0], b1[1] + wh - 3)], fill=STONE_D)
-
-    # ── 屋顶：一个方锥 ─────────────────────────────────────────
-    ow, oh = hw + 8, hh + 6
-    eave = [(cx - ow, cy), (cx, cy + oh), (cx + ow, cy), (cx, cy - oh)]
-    rw, rh, rise = 24, 17, 34
-    ridge = [(cx - rw, cy - rise), (cx, cy + rh - rise),
-             (cx + rw, cy - rise), (cx, cy - rh - rise)]
-    # 两片看得见的坡面
-    d.polygon([eave[0], eave[1], ridge[1], ridge[0]], fill=roof_l)
-    d.polygon([eave[1], eave[2], ridge[2], ridge[1]], fill=roof)
-    # 屋脊顶面
-    d.polygon(ridge, fill=roof_d)
-    # 檐口的厚度
-    d.line([eave[0], eave[1]], fill=roof_d)
-    d.line([eave[1], eave[2]], fill=roof_d)
-    d.line([(eave[0][0], eave[0][1] + 2), (eave[1][0], eave[1][1] + 2)], fill=roof_d)
-    d.line([(eave[1][0], eave[1][1] + 2), (eave[2][0], eave[2][1] + 2)], fill=roof_d)
-    # 瓦垄：从屋脊往檐口拉几道
-    for t in (0.18, 0.36, 0.64, 0.82):
-        a = (ridge[0][0] + (ridge[1][0] - ridge[0][0]) * t,
-             ridge[0][1] + (ridge[1][1] - ridge[0][1]) * t)
-        b = (eave[0][0] + (eave[1][0] - eave[0][0]) * t,
-             eave[0][1] + (eave[1][1] - eave[0][1]) * t)
-        d.line([a, b], fill=roof_d)
-        a2 = (ridge[1][0] + (ridge[2][0] - ridge[1][0]) * t,
-              ridge[1][1] + (ridge[2][1] - ridge[1][1]) * t)
-        b2 = (eave[1][0] + (eave[2][0] - eave[1][0]) * t,
-              eave[1][1] + (eave[2][1] - eave[1][1]) * t)
-        d.line([a2, b2], fill=roof_d)
-    # 烟囱：立在屋脊靠后的位置
-    d.polygon([(cx + 22, cy - 46), (cx + 40, cy - 36), (cx + 40, cy - 6),
-               (cx + 22, cy - 16)], fill=STONE)
-    d.polygon([(cx + 40, cy - 36), (cx + 52, cy - 42), (cx + 52, cy - 12),
-               (cx + 40, cy - 6)], fill=STONE_D)
-    d.polygon([(cx + 22, cy - 46), (cx + 34, cy - 52), (cx + 52, cy - 42),
-               (cx + 40, cy - 36)], fill=STONE_L)
-
-    _save(_ink_outline(img), 2, OUT_DIR / ("house_%s.png" % kind))
+def house_window() -> None:
+    """窗。画布 32x32，里面透出暖光。"""
+    img, d = _art(32, 32)
+    d.rectangle(_box(0, 0, 32, 32), fill=WOOD_D)
+    d.rectangle(_box(3, 3, 29, 29), fill=GLOW)
+    d.rectangle(_box(3, 3, 29, 13), fill=GLASS_L)
+    d.line([(16, 3), (16, 28)], fill=WOOD_D)
+    d.line([(3, 16), (28, 16)], fill=WOOD_D)
+    _save(_ink_outline(img), 2, OUT_DIR / "house_window.png")
 
 
 # ── 镇上零碎 ───────────────────────────────────────────────────────────
@@ -436,8 +363,10 @@ def path() -> None:
 
 def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    for kind in ROOFS:
-        house(kind)
+    house_wall()
+    house_roof()
+    house_door()
+    house_window()
     well()
     fence()
     signpost()

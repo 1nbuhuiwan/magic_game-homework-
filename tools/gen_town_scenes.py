@@ -19,16 +19,16 @@ PIXEL = 0.022
 
 
 ## 道具表：名字、贴图、画布高、占地（宽,深）、要不要碰撞
-## 房子的贴图底边是「前角」而不是地基中心（见 gen_town.py 的 house()），
-## 所以影子、碰撞体、以及摆放坐标都要把这段偏移补回来。
-## 数值 = 地基中心到前角的世界距离，方向背着镜头。
-HOUSE_PIVOT = (3.02, -3.02)
+## 房子不用精灵，直接用 3D 几何体 —— 广告牌会跟着相机转，
+## 而房子有明确的正反面，一转就露馅。屋顶颜色见 HOUSES。
+HOUSES = {
+    "house_red": "0.71, 0.31, 0.25",
+    "house_blue": "0.29, 0.38, 0.55",
+    "house_green": "0.33, 0.46, 0.30",
+}
 
 ## 名字、贴图、画布高、占地（宽,深）、要不要碰撞、原点偏移（可选）
 PROPS = [
-    ("house_red", "house_red", 176, (5.5, 5.5), True, HOUSE_PIVOT),
-    ("house_blue", "house_blue", 176, (5.5, 5.5), True, HOUSE_PIVOT),
-    ("house_green", "house_green", 176, (5.5, 5.5), True, HOUSE_PIVOT),
     ("room_wall", "room_wall", 62, (2.8, 0.4), True),
     ("room_wall_window", "room_wall_window", 62, (2.8, 0.4), True),
     ("well", "well", 34, (1.3, 1.3), True),
@@ -386,6 +386,7 @@ environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 light_energy = 1.0
+shadow_enabled = true
 
 [node name="Paths" type="Node3D" parent="."]
 
@@ -474,7 +475,23 @@ shape = SubResource("SphereShape3D_home")""" % door_id)
     write(TOWN_DIR / "town.tscn", sc.text().split("\n"))
 
 
+def house_scene(name, roof_color):
+    """房子场景：一个 StaticBody3D + 脚本，几何体由脚本在 _ready 里搭。"""
+    return """[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/town_house.gd" id="1_house"]
+
+[node name="%s" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_house")
+roof_color = Color(%s, 1)
+""" % (_pascal(name), roof_color)
+
+
 def main() -> None:
+    for name, roof_color in HOUSES.items():
+        write(PROP_DIR / ("%s.tscn" % name), house_scene(name, roof_color).split("\n"))
     for spec in PROPS:
         name, tex, canvas_h, size, solid = spec[:5]
         pivot = spec[5] if len(spec) > 5 else (0.0, 0.0)

@@ -95,6 +95,7 @@ environment = SubResource("Environment_main")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 light_energy = 1.0
+shadow_enabled = true
 
 [node name="Paths" type="Node3D" parent="."]
 
@@ -116,15 +117,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.0, 0.012, -1.0)
 mesh = SubResource("PlaneMesh_path3")
 material_override = SubResource("Mat_path3")
 [node name="Home" parent="Props" instance=ExtResource("packedscene_5")]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -3.02, 0.0, -7.98)
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0.0, 0.0, -11.0)
 [node name="house_blue_m15_m10" parent="Props" instance=ExtResource("packedscene_6")]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -18.02, 0.0, -6.98)
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -15.0, 0.0, -10.0)
 [node name="house_green_15_m10" parent="Props" instance=ExtResource("packedscene_7")]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 11.98, 0.0, -7.48)
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 15.0, 0.0, -10.5)
 [node name="house_blue_m17_10" parent="Props" instance=ExtResource("packedscene_6")]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -20.02, 0.0, 13.02)
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -17.0, 0.0, 10.0)
 [node name="house_green_16_11" parent="Props" instance=ExtResource("packedscene_7")]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 12.98, 0.0, 14.02)
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 16.0, 0.0, 11.0)
 [node name="Well" parent="Props" instance=ExtResource("packedscene_8")]
 transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0.0, 0.0, 4.0)
 [node name="Sign" parent="Props" instance=ExtResource("packedscene_9")]

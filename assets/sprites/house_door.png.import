@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://djogdpsy21vu1"
-path="res://.godot/imported/house_red.png-11d63c1b240128163438e931a87dca93.ctex"
+uid="uid://dfc53kvsv4op8"
+path="res://.godot/imported/house_door.png-1164055df9a57967719330a41f6a529b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/house_red.png"
-dest_files=["res://.godot/imported/house_red.png-11d63c1b240128163438e931a87dca93.ctex"]
+source_file="res://assets/sprites/house_door.png"
+dest_files=["res://.godot/imported/house_door.png-1164055df9a57967719330a41f6a529b.ctex"]
 
 [params]
 

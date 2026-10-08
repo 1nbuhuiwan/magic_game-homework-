@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dsclevr235844"
-path="res://.godot/imported/house_blue.png-f6557bb5a8f32f3a71efdeb646b67117.ctex"
+uid="uid://b8513fj46amtk"
+path="res://.godot/imported/town_map2.png-3d36b481460147592d8a06b6714d4191.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/house_blue.png"
-dest_files=["res://.godot/imported/house_blue.png-f6557bb5a8f32f3a71efdeb646b67117.ctex"]
+source_file="res://docs/town_map2.png"
+dest_files=["res://.godot/imported/town_map2.png-3d36b481460147592d8a06b6714d4191.ctex"]
 
 [params]
 
