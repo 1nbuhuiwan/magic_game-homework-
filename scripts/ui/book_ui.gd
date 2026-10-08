@@ -26,9 +26,10 @@ func _ready() -> void:
 	_root.anchor_bottom = 1.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
-	_build_slots()
+	# 装备栏和转盘**已经搬到 HUD 上**（右下角那个会转的转盘），
+	# 这里不再重复画一遍。剩下的只有背包 ——
+	# 下一步要把背包改成"打开的皮箱"（左半边魔法书、右半边魔法卷轴）。
 	_build_bag()
-	_build_wheel()
 	SpellBook.changed.connect(_refresh)
 	_refresh()
 
@@ -38,18 +39,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_bag.visible = not _bag.visible
 		if _bag.visible:
 			_refresh_bag()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("book_wheel"):
-		_open_wheel()
-		get_viewport().set_input_as_handled()
-	elif event.is_action_released("book_wheel"):
-		_close_wheel(true)
-		get_viewport().set_input_as_handled()
-	elif _wheel_open and event is InputEventMouseButton \
-			and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		# 点击转盘上亮着的那本 → 释放
-		if _wheel_pick >= 0:
-			_close_wheel(true)
 		get_viewport().set_input_as_handled()
 	elif _bag.visible and event.is_action_pressed("cancel"):
 		_bag.visible = false

@@ -32,6 +32,13 @@ LEATHER = (58, 44, 46)
 LEATHER_LIGHT = (82, 62, 62)
 PAGE = (222, 214, 196)
 
+## 这 14 张是卷轴，不是魔法书（和 spell_book.gd 的 SCROLL_KIND 一致）
+SCROLLS = {
+    "chain_lightning", "poison_cloud", "flame_cloak", "static_field",
+    "stone_shield", "frost_armor", "tide_pulse", "minor_shield",
+    "greed", "calm", "insulation", "dry_ward", "vitality", "focus",
+}
+
 ## 书 → (等级, 属性, 字形)
 BOOKS = {
     # 等级 I
@@ -243,14 +250,86 @@ def book(tier: int, element: str, glyph: str) -> Image.Image:
     for i in range(tier):
         x = 36 - (tier * 9) // 2 + i * 9
         d.rounded_rectangle((x, 47, x + 6, 53), radius=2, fill=border)
+
+
+    return img
+
+
+def open_book(tier: int, element: str, glyph: str) -> Image.Image:
+    """摊开的魔法书。右下角转盘上「出战」的那一本用它。
+
+    闭合 / 摊开是一眼能分出来的状态，所以不靠边框颜色区分 ——
+    形状本身就是状态。
+    """
+    border = TIER_COLOR[tier] + (255,)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # 两页向外斜
+    d.polygon([(4, 18), (30, 12), (30, 48), (4, 54)], fill=PAGE + (255,))
+    d.polygon([(34, 12), (60, 18), (60, 54), (34, 48)], fill=PAGE + (255,))
+    # 书脊
+    d.polygon([(28, 12), (36, 12), (36, 48), (28, 48)], fill=LEATHER + (255,))
+    # 封皮边
+    d.line([(4, 18), (30, 12)], fill=border, width=3)
+    d.line([(34, 12), (60, 18)], fill=border, width=3)
+    d.line([(4, 54), (30, 48)], fill=border, width=3)
+    d.line([(34, 48), (60, 54)], fill=border, width=3)
+    d.line([(4, 18), (4, 54)], fill=LEATHER_LIGHT + (255,), width=3)
+    d.line([(60, 18), (60, 54)], fill=LEATHER_LIGHT + (255,), width=3)
+    # 页面上假装有字
+    for i in range(4):
+        y = 22 + i * 6
+        d.line([(8, y + 2), (26, y - 1)], fill=(178, 168, 150, 255))
+        d.line([(38, y - 1), (56, y + 2)], fill=(178, 168, 150, 255))
+    # 字形贴右页
+    g = _g(20, glyph, ELEMENT_COLOR[element])
+    img.alpha_composite(g, (37, 22))
+    # 等级刻度
+    for i in range(tier):
+        x = 22 + i * 9
+        d.rounded_rectangle((x, 55, x + 6, 61), radius=2, fill=border)
+    return img
+
+
+def scroll(tier: int, element: str, glyph: str) -> Image.Image:
+    """魔法卷轴。一张卷起来的羊皮纸 —— 一次性，用掉就没了。"""
+    border = TIER_COLOR[tier] + (255,)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    # 纸面
+    d.rectangle((14, 13, 50, 51), fill=PAGE + (255,))
+    d.rectangle((14, 13, 18, 51), fill=(198, 188, 168, 255))
+    d.rectangle((46, 13, 50, 51), fill=(198, 188, 168, 255))
+    # 上下两根木轴
+    d.rounded_rectangle((5, 7, 59, 17), radius=5, fill=LEATHER + (255,),
+                        outline=border, width=2)
+    d.rounded_rectangle((5, 47, 59, 57), radius=5, fill=LEATHER + (255,),
+                        outline=border, width=2)
+    # 字形
+    g = _g(24, glyph, ELEMENT_COLOR[element])
+    img.alpha_composite(g, (20, 16))
+    # 等级刻度
+    for i in range(tier):
+        x = 22 + i * 9
+        d.rounded_rectangle((x, 41, x + 6, 47), radius=2, fill=border)
     return img
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "open").mkdir(parents=True, exist_ok=True)
+    (OUT.parent / "scrolls").mkdir(parents=True, exist_ok=True)
+    n_book = n_open = n_scroll = 0
     for name, (tier, element, glyph) in BOOKS.items():
-        book(tier, element, glyph).save(OUT / f"{name}.png")
-    print(f"生成 {len(BOOKS)} 张魔法书图标 → {OUT}")
+        if name in SCROLLS:
+            scroll(tier, element, glyph).save(OUT.parent / "scrolls" / f"{name}.png")
+            n_scroll += 1
+        else:
+            book(tier, element, glyph).save(OUT / f"{name}.png")
+            open_book(tier, element, glyph).save(OUT / "open" / f"{name}.png")
+            n_book += 1
+            n_open += 1
+    print(f"魔法书 {n_book}（闭合）+ {n_open}（摊开）+ 卷轴 {n_scroll} → {OUT.parent}")
 
 
 if __name__ == "__main__":

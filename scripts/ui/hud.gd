@@ -1,48 +1,49 @@
 extends CanvasLayer
-## 抬头显示：血条、蓝条、经验条、等级、交互提示、升级飘字。
+## 抬头显示。整套界面在代码里搭 —— 布局改动频繁，写场景文件反而更难维护。
 ##
-## 只监听 EventBus，不直接引用玩家。所以以后换角色、加第二个玩家都不用改这里。
+## 布局（按 2026-10-08 定的稿）：
+##   左下 · 三只橙色弧形表盘（温度/湿度/精神）+ 头像（外圈绿环＝经验）+ 红血条 + 蓝条
+##   底部中间 · 四个技能格（X 牧师 / C 战士 / V 勇者 / E 出战魔法书）
+##   右下 · 魔法书转盘：出战那本摊开、其余合上
+##   右上 · 小地图
+##   顶部中间 · 关卡横幅（存活倒计时 / BOSS / ？？？）+ BOSS 血条
 
 const UI_DIR := "res://assets/sprites/ui"
+const BOOK_DIR := "res://assets/sprites/ui/books"
+const SKILL_KEYS := ["X", "C", "V", "E"]
+const SKILL_SIZE := Vector2(48, 48)
+const BOOK_SLOT_H := 44.0
+const MINIMAP_SIZE := 168.0
 
-@onready var health_bar: ProgressBar = $Root/LeftPanel/HealthBar
-@onready var mana_bar: ProgressBar = $Root/LeftPanel/ManaBar
-@onready var portrait: TextureRect = $Root/LeftPanel/Portrait
-@onready var level_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/LevelLabel
-@onready var mage_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/MageLabel
-@onready var state_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/StateLabel
-@onready var affinity_label: Label = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/AffinityLabel
-@onready var skill_icons: Array[TextureRect] = [
-	$Root/SkillColumn/SlotPriest/Icon,
-	$Root/SkillColumn/SlotWarrior/Icon,
-	$Root/SkillColumn/SlotHero/Icon,
-	$Root/SkillColumn/SlotMage/Icon,
-]
-@onready var skill_tags: Array[Label] = [
-	$Root/SkillColumn/SlotPriest/Tag,
-	$Root/SkillColumn/SlotWarrior/Tag,
-	$Root/SkillColumn/SlotHero/Tag,
-	$Root/SkillColumn/SlotMage/Tag,
-]
-@onready var fog: TextureRect = $Root/Fog
-@onready var haze: TextureRect = $Root/Haze
-@onready var xp_bar: ProgressBar = $Root/LeftPanel/InfoPanel/InfoMargin/InfoLines/XpBar
-@onready var prompt_label: Label = $Root/PromptLabel
-@onready var toast_label: Label = $Root/ToastLabel
-@onready var screen_tint: ColorRect = $Root/ScreenTint
+# 底部左上的数值表盘
+const GAUGE_Y := 674.0
+const PORTRAIT_Y := 766.0
 
-## 全屏色偏的强度上限。三条数值里最严重的那个决定染色。
-const SCREEN_TINT_STRENGTH := 0.15
+var _root: Control
+var _toast: Label
+var _prompt: Label
+var _mage_line: Label
+var _status_line: Label
+var _level_banner: Label
+var _boss_panel: Control
+var _boss_bar: ProgressBar
+var _hp: ProgressBar
+var _mp: ProgressBar
+var _portrait: TextureRect
+var _xp_ring: Control
+var _skill_icons: Array[TextureRect] = []
+var _skill_tags: Array[Label] = []
+var _book_icons: Array[TextureRect] = []
+var _book_names: Array[Label] = []
+var _book_holder: Control
+var _minimap_rect: TextureRect
+var _minimap_cam: Camera3D
+var _screen_tint: ColorRect
 
 var _toast_tween: Tween = null
-var _level_label: Label = null
-var _boss_panel: Control = null
-var _boss_bar: ProgressBar = null
-var _boss_name: Label = null
 var _level: Node = null
 var _boss: Node = null
-var _clock: float = 0.0
-var _skill_ids: Array[String] = []
+var _tween: Tween = null
 
 
 func _ready() -> void:
@@ -57,190 +58,390 @@ func _ready() -> void:
 	SaveSystem.game_loaded.connect(_on_game_loaded)
 	SaveSystem.load_failed.connect(_on_load_failed)
 	EventBus.checkpoint_saved.connect(_on_checkpoint_saved)
+	SpellBook.changed.connect(_refresh_books)
+	SpellBook.rotated.connect(func(): _refresh_books(true))
 
-	prompt_label.text = ""
-	toast_label.text = ""
-	# 空标签也会占一整行高度，没内容时收起来，面板才不会留一截空白。
-	state_label.visible = false
-	affinity_label.visible = false
-	_skill_ids = [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
-	# 关卡计时横幅（搭在代码里，省得改场景）
-	_level_label = Label.new()
-	_level_label.anchor_left = 0.5
-	_level_label.anchor_right = 0.5
-	_level_label.offset_left = -200.0
-	_level_label.offset_right = 200.0
-	_level_label.offset_top = 18.0
-	_level_label.offset_bottom = 62.0
-	_level_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_level_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_level_label.add_theme_font_size_override("font_size", 30)
-	_level_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
-	_level_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
-	_level_label.add_theme_constant_override("outline_size", 10)
-	$Root.add_child(_level_label)
-	_build_boss_bar()
-	_sync_from_state()
+	_root = Control.new()
+	_root.anchor_right = 1.0
+	_root.anchor_bottom = 1.0
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_root)
+
+	_build_tint()
+	_build_bottom_left()
+	_build_skills()
+	_build_books()
+	_build_minimap()
+	_build_banners()
+
 	_on_loadout_changed(Mage.primary, Mage.blessing)
+	_refresh_books(false)
+	_sync_from_state()
 
 
-func _process(_delta: float) -> void:
-	_clock += _delta
+func _process(delta: float) -> void:
 	_update_screen_tint()
-	_update_status_banner()
-	_update_weather()
-	_update_affinity()
-	_update_skills()
+	_update_status_line()
 	_update_level_banner()
+	_update_skills()
+	_update_minimap()
 
 
-## 技能槽：可以放时显示按键字母，冷却中显示剩余秒数，生效中高亮。
-## 魔法师那格还没实装，画成灰的。
-func _update_skills() -> void:
-	for i in _skill_ids.size():
-		var id := _skill_ids[i]
-		var icon := skill_icons[i]
-		var tag := skill_tags[i]
-		if not Skills.is_implemented(id):
-			icon.modulate = Color(0.45, 0.45, 0.52, 0.75)
-			tag.text = "未装"
-			tag.add_theme_color_override("font_color", Color(0.7, 0.7, 0.78, 0.8))
-			continue
-		var key: String = Skills.slots[id]["key"]
-		if Skills.is_active(id):
-			icon.modulate = Color(1.35, 1.25, 0.85)
-			tag.text = "%d" % ceili(Skills.active_left(id))
-			tag.add_theme_color_override("font_color", Color(1.0, 0.9, 0.5))
-		elif Skills.cooldown_left(id) > 0.0:
-			icon.modulate = Color(0.5, 0.5, 0.62)
-			tag.text = "%d" % ceili(Skills.cooldown_left(id))
-			tag.add_theme_color_override("font_color", Color(0.92, 0.92, 1.0))
-		else:
-			icon.modulate = Color.WHITE
-			tag.text = key
-			tag.add_theme_color_override("font_color", Color(1, 1, 1, 0.5))
+# ── 搭建 ───────────────────────────────────────────────────────────────
 
 
-## 湿度用"看得见的东西"来表达，而不是只在条上跳数字：
-## 过湿 → 屏幕边缘压上水汽；过干 → 画面浮起热浪。
-## 水汽会真的挡住屏幕边缘来的敌人，所以这是实打实的视野惩罚。
-func _update_weather() -> void:
-	var wet := PlayerEffects.severity(Survival.HUMIDITY, true)
-	var dry := PlayerEffects.severity(Survival.HUMIDITY, false)
-	fog.modulate = Color(0.86, 0.93, 1.0, 0.92 * wet)
-	# 轻微脉动，看起来才像在流动而不是贴了张图
-	var pulse := 0.72 + 0.28 * sin(_clock * 2.2)
-	haze.modulate = Color(1.0, 0.93, 0.82, 0.42 * dry * pulse)
+func _build_tint() -> void:
+	_screen_tint = ColorRect.new()
+	_screen_tint.anchor_right = 1.0
+	_screen_tint.anchor_bottom = 1.0
+	_screen_tint.color = Color(1, 1, 1, 0)
+	_screen_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_screen_tint)
 
 
-## 冰系亲和：又湿又冷时结冰效率高，冰属性攻速提升。
-func _update_affinity() -> void:
-	var affinity := PlayerEffects.ice_affinity()
-	if affinity <= 0.01:
-		affinity_label.text = ""
-		affinity_label.visible = false
-		return
-	affinity_label.visible = true
-	affinity_label.text = "冰系亲和 +%d%%" % roundi(
-			affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0)
+## 左下：表盘 + 头像（外圈经验环）+ 血条蓝条
+func _build_bottom_left() -> void:
+	_mage_line = _label(Vector2(20, GAUGE_Y - 62), Vector2(430, 52), 15,
+			Color(0.92, 0.90, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
+	_mage_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_line = _label(Vector2(20, GAUGE_Y - 26), Vector2(430, 24), 14,
+			Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
+
+	for i in 3:
+		var gauge: Control = load("res://scenes/ui/stat_gauge.tscn").instantiate()
+		gauge.stat_id = ["temperature", "humidity", "sanity"][i]
+		gauge.title = ["温度", "湿度", "精神"][i]
+		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
+		_root.add_child(gauge)
+
+	# 头像 + 经验环
+	_xp_ring = Control.new()
+	_xp_ring.position = Vector2(14, PORTRAIT_Y - 6)
+	_xp_ring.size = Vector2(96, 96)
+	_xp_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_ring.draw.connect(_draw_xp_ring)
+	_root.add_child(_xp_ring)
+
+	_portrait = TextureRect.new()
+	_portrait.position = Vector2(26, PORTRAIT_Y + 6)
+	_portrait.size = Vector2(72, 72)
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_root.add_child(_portrait)
+
+	_hp = _bar(Vector2(116, PORTRAIT_Y + 14), Vector2(238, 16),
+			Color(0.86, 0.20, 0.24))
+	_mp = _bar(Vector2(116, PORTRAIT_Y + 36), Vector2(238, 16),
+			Color(0.26, 0.52, 0.92))
 
 
-## 关卡计时：存活阶段倒计时，BOSS 阶段改显示 BOSS。
-func _update_level_banner() -> void:
-	if _level_label == null:
-		return
-	if _level == null or not is_instance_valid(_level):
-		_level = get_tree().get_first_node_in_group("level")
-		if _level == null:
-			_level_label.text = ""
-			_set_boss_bar(false)
-			return
-	if _level.phase == 1:      # Phase.BOSS
-		_level_label.text = "BOSS"
-		_level_label.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
-		_update_boss_bar()
-	elif _level.phase == 2:    # Phase.CLEARED
-		_level_label.text = "第一关 · 通关"
-		_level_label.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
-		_set_boss_bar(false)
-	elif _level.phase == 3:    # Phase.MYSTERY
-		# 打完之后冒出来的那个东西。身份不明，所以只显示问号。
-		_level_label.text = "？？？"
-		_level_label.add_theme_color_override("font_color", Color(0.78, 0.62, 1.0))
-		_set_boss_bar(false)
-	else:
-		var t: float = _level.time_left
-		_level_label.text = "存活 %d:%02d" % [int(t) / 60, int(t) % 60]
-		_level_label.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
-		_set_boss_bar(false)
+## 底部中间：四个技能格
+func _build_skills() -> void:
+	var total := SKILL_SIZE.x * 4 + 8 * 3
+	var x := (1600.0 - total) * 0.5
+	# 前三格的图标是固定的团队技能；第四格（E）换成出战魔法书，见 _update_skills()
+	var fixed := ["priest", "warrior", "hero"]
+	for i in 4:
+		var pad := Panel.new()
+		pad.position = Vector2(x + i * (SKILL_SIZE.x + 8), 900.0 - SKILL_SIZE.y - 26)
+		pad.size = SKILL_SIZE
+		pad.add_theme_stylebox_override("panel", _box_style(Color(0.14, 0.12, 0.19, 0.92),
+				Color(0.52, 0.48, 0.62, 0.9)))
+		_root.add_child(pad)
+		var icon := TextureRect.new()
+		icon.position = Vector2(4, 3)
+		icon.size = Vector2(SKILL_SIZE.x - 8, SKILL_SIZE.y - 10)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if i < 3:
+			icon.texture = load("%s/skill_%s.png" % [UI_DIR, fixed[i]])
+		pad.add_child(icon)
+		_skill_icons.append(icon)
+		var tag := Label.new()
+		tag.anchor_right = 1.0
+		tag.offset_top = SKILL_SIZE.y - 15
+		tag.offset_bottom = SKILL_SIZE.y - 1
+		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tag.add_theme_font_size_override("font_size", 12)
+		tag.add_theme_color_override("font_color", Color(0.94, 0.92, 1.0))
+		tag.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
+		tag.add_theme_constant_override("outline_size", 5)
+		pad.add_child(tag)
+		_skill_tags.append(tag)
+		_skill_tags[i].text = SKILL_KEYS[i]
 
 
-## BOSS 血条：BOSS 没出现时整块收起来，出现了才挤到顶部横幅下面。
-func _build_boss_bar() -> void:
+## 右下：魔法书转盘。出战那本摊开、往外挪；其余合上、暗一点。
+func _build_books() -> void:
+	_book_holder = Control.new()
+	_book_holder.anchor_left = 1.0
+	_book_holder.anchor_right = 1.0
+	_book_holder.anchor_top = 1.0
+	_book_holder.anchor_bottom = 1.0
+	_book_holder.offset_left = -268.0
+	_book_holder.offset_right = -14.0
+	_book_holder.offset_top = -320.0
+	_book_holder.offset_bottom = -14.0
+	_book_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_book_holder)
+
+	for i in SpellBook.MAX_EQUIP:
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(56, 56)
+		icon.size = Vector2(56, 56)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_book_holder.add_child(icon)
+		_book_icons.append(icon)
+		var nm := Label.new()
+		nm.size = Vector2(120, 18)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		nm.add_theme_font_size_override("font_size", 13)
+		nm.add_theme_color_override("font_color", Color(0.94, 0.92, 1.0))
+		nm.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
+		nm.add_theme_constant_override("outline_size", 5)
+		_book_holder.add_child(nm)
+		_book_names.append(nm)
+
+
+## 右上：小地图。一个俯视的正交相机渲染到 SubViewport，再贴到角上。
+func _build_minimap() -> void:
+	var frame := Panel.new()
+	frame.anchor_left = 1.0
+	frame.anchor_right = 1.0
+	frame.offset_left = -MINIMAP_SIZE - 22.0
+	frame.offset_right = -22.0
+	frame.offset_top = 22.0
+	frame.offset_bottom = MINIMAP_SIZE + 22.0
+	frame.add_theme_stylebox_override("panel",
+			_box_style(Color(0.09, 0.08, 0.13, 0.85), Color(0.55, 0.50, 0.66, 0.9)))
+	_root.add_child(frame)
+
+	var vp := SubViewport.new()
+	vp.size = Vector2i(int(MINIMAP_SIZE) - 8, int(MINIMAP_SIZE) - 8)
+	vp.transparent_bg = true
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.disable_3d = false
+	add_child(vp)
+	_minimap_cam = Camera3D.new()
+	_minimap_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_minimap_cam.size = 92.0
+	_minimap_cam.rotation_degrees = Vector3(-90, 0, 0)
+	_minimap_cam.position = Vector3(0, 40, 0)
+	_minimap_cam.far = 120.0
+	vp.add_child(_minimap_cam)
+
+	_minimap_rect = TextureRect.new()
+	_minimap_rect.position = Vector2(4, 4)
+	_minimap_rect.size = Vector2(MINIMAP_SIZE - 8, MINIMAP_SIZE - 8)
+	_minimap_rect.texture = vp.get_texture()
+	_minimap_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_minimap_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_minimap_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_minimap_rect)
+
+	# 玩家在正中心，画个小点
+	var dot := ColorRect.new()
+	dot.position = Vector2(MINIMAP_SIZE * 0.5 - 3, MINIMAP_SIZE * 0.5 - 3)
+	dot.size = Vector2(6, 6)
+	dot.color = Color(1.0, 0.92, 0.5)
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(dot)
+
+
+## 顶部横幅、BOSS 血条、提示、飘字
+func _build_banners() -> void:
+	# 基准分辨率固定 1600x900（canvas_items 拉伸），所以这里直接把坐标写死，
+	# 不用锚点 —— 先给 position 再改 anchor_right 会把矩形拉成两倍宽，文字直接飞出屏幕。
+	_level_banner = _label(Vector2(0, 18), Vector2(1600, 44), 30,
+			Color(1.0, 0.94, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
+
 	_boss_panel = Control.new()
 	_boss_panel.anchor_left = 0.5
 	_boss_panel.anchor_right = 0.5
 	_boss_panel.offset_left = -260.0
 	_boss_panel.offset_right = 260.0
-	_boss_panel.offset_top = 62.0
+	_boss_panel.offset_top = 64.0
 	_boss_panel.offset_bottom = 116.0
-	_boss_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_boss_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	$Root.add_child(_boss_panel)
-
-	_boss_name = Label.new()
-	_boss_name.anchor_left = 0.0
-	_boss_name.anchor_right = 1.0
-	_boss_name.offset_bottom = 32.0
-	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss_name.text = "森林巨熊"
-	_boss_name.add_theme_font_size_override("font_size", 24)
-	_boss_name.add_theme_color_override("font_color", Color(1.0, 0.82, 0.72))
-	_boss_name.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.06))
-	_boss_name.add_theme_constant_override("outline_size", 8)
-	_boss_panel.add_child(_boss_name)
-
-	var frame := PanelContainer.new()
-	frame.anchor_left = 0.0
-	frame.anchor_right = 1.0
-	frame.offset_top = 34.0
-	frame.offset_bottom = 58.0
-	_boss_panel.add_child(frame)
-
-	_boss_bar = ProgressBar.new()
-	_boss_bar.min_value = 0.0
-	_boss_bar.max_value = 1.0
-	_boss_bar.value = 1.0
-	_boss_bar.show_percentage = false
-	_boss_bar.custom_minimum_size = Vector2(0.0, 20.0)
-	_boss_bar.add_theme_stylebox_override("fill", _bar_fill_style(Color(0.72, 0.16, 0.20)))
-	_boss_bar.add_theme_stylebox_override("background", _bar_bg_style())
-	frame.add_child(_boss_bar)
+	_root.add_child(_boss_panel)
+	var nm := _label(Vector2(0, 0), Vector2(520, 30), 22,
+			Color(1.0, 0.82, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+	nm.text = "森林巨熊"
+	nm.reparent(_boss_panel)
+	_boss_bar = _bar(Vector2.ZERO, Vector2(520, 18), Color(0.80, 0.14, 0.18))
+	_boss_bar.reparent(_boss_panel)
+	_boss_bar.position = Vector2(0, 34)
 	_set_boss_bar(false)
 
+	_prompt = _label(Vector2(0, 0), Vector2(1600, 30), 18,
+			Color(0.96, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
+	_prompt.position = Vector2(0, 768)
+	_prompt.size = Vector2(1600, 30)
+	_toast = _label(Vector2(0, 0), Vector2(1600, 30), 22,
+			Color(1.0, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
+	_toast.position = Vector2(0, 728)
+	_toast.size = Vector2(1600, 30)
 
-func _bar_fill_style(c: Color) -> StyleBoxFlat:
+
+# ── 小工具 ─────────────────────────────────────────────────────────────
+
+
+func _label(pos: Vector2, box: Vector2, font_size: int, color: Color,
+		align: int) -> Label:
+	var l := Label.new()
+	l.position = pos
+	l.size = box
+	l.horizontal_alignment = align
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", font_size)
+	l.add_theme_color_override("font_color", color)
+	l.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
+	l.add_theme_constant_override("outline_size", 6)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(l)
+	return l
+
+
+func _bar(pos: Vector2, box: Vector2, fill: Color) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.position = pos
+	bar.size = box
+	bar.min_value = 0.0
+	bar.max_value = 100.0
+	bar.value = 100.0
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := StyleBoxFlat.new()
+	f.bg_color = fill
+	f.set_corner_radius_all(4)
+	bar.add_theme_stylebox_override("fill", f)
+	bar.add_theme_stylebox_override("background", _box_style(
+			Color(0.10, 0.08, 0.14, 0.92), Color(0.5, 0.46, 0.6, 0.85)))
+	_root.add_child(bar)
+	return bar
+
+
+func _box_style(bg: Color, border: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = c
-	s.corner_radius_top_left = 3
-	s.corner_radius_top_right = 3
-	s.corner_radius_bottom_left = 3
-	s.corner_radius_bottom_right = 3
-	return s
-
-
-func _bar_bg_style() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.09, 0.07, 0.12, 0.85)
-	s.border_color = Color(0.55, 0.48, 0.65, 0.9)
+	s.bg_color = bg
+	s.border_color = border
 	s.set_border_width_all(2)
-	s.set_corner_radius_all(3)
+	s.set_corner_radius_all(5)
 	return s
 
 
-func _set_boss_bar(visible_now: bool) -> void:
+## 头像外面那圈绿环＝经验值。
+func _draw_xp_ring() -> void:
+	var center := Vector2(48, 48)
+	var radius := 44.0
+	_xp_ring.draw_arc(center, radius, 0.0, TAU, 72, Color(0.13, 0.11, 0.17, 0.9), 5.0, true)
+	var ratio := clampf(GameState.xp / maxf(GameState.xp_to_next, 0.001), 0.0, 1.0)
+	if ratio > 0.001:
+		_xp_ring.draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * ratio, 72,
+				Color(0.44, 0.88, 0.44), 5.0, true)
+
+
+# ── 魔法书转盘 ─────────────────────────────────────────────────────────
+
+
+## 重排六本书。`animate` = 转动一格时带过渡。
+func _refresh_books(animate: bool = false) -> void:
+	if _book_holder == null:
+		return
+	if _tween != null and _tween.is_valid():
+		_tween.kill()
+	if animate:
+		_tween = create_tween()
+		_tween.set_parallel(true)
+	for i in SpellBook.MAX_EQUIP:
+		var id: String = SpellBook.equipped[i]
+		var icon := _book_icons[i]
+		var nm := _book_names[i]
+		if id == "":
+			icon.visible = false
+			nm.visible = false
+			continue
+		icon.visible = true
+		nm.visible = true
+		var active := i == SpellBook.active_slot
+		icon.texture = load("%s/%s/%s.png" % [BOOK_DIR, "open" if active else "",
+				id]) if active else load("%s/%s.png" % [BOOK_DIR, id])
+		icon.pivot_offset = Vector2(28, 28)
+		var target_pos := Vector2(30.0 if active else 132.0, 26.0 + i * BOOK_SLOT_H)
+		var target_scale := Vector2(1.45, 1.45) if active else Vector2.ONE
+		var target_alpha := Color(1, 1, 1, 1) if active else Color(0.60, 0.60, 0.70, 0.85)
+		nm.text = str(SpellBook.books[id]["name"]) if active else ""
+		nm.position = Vector2(60.0, target_pos.y + 14.0)
+		if animate and icon.has_meta("placed"):
+			_tween.tween_property(icon, "position", target_pos, 0.24) \
+					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_tween.tween_property(icon, "scale", target_scale, 0.24)
+			_tween.tween_property(icon, "modulate", target_alpha, 0.24)
+		else:
+			icon.position = target_pos
+			icon.scale = target_scale
+			icon.modulate = target_alpha
+		icon.set_meta("placed", true)
+
+
+# ── 每帧刷新 ───────────────────────────────────────────────────────────
+
+
+func _update_skills() -> void:
+	var ids := [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
+	for i in ids.size():
+		var id: String = ids[i]
+		var cd := Skills.cooldown_left(id)
+		if i == 3:
+			# E 放出战魔法书的法术，所以这一格显示那本书、冷却也看那本书
+			var aid := SpellBook.active_id()
+			_skill_icons[3].texture = load("%s/%s.png" % [BOOK_DIR, aid]) if aid != "" else null
+			cd = float(SpellBook.cooldowns.get(aid, 0.0))
+		if cd > 0.05:
+			_skill_tags[i].text = "%.0f" % ceilf(cd)
+		else:
+			_skill_tags[i].text = SKILL_KEYS[i]
+		if Skills.is_active(id):
+			_skill_icons[i].modulate = Color(1.35, 1.28, 0.92)
+		elif cd > 0.05:
+			_skill_icons[i].modulate = Color(0.55, 0.55, 0.62)
+		else:
+			_skill_icons[i].modulate = Color(1, 1, 1, 1)
+
+
+func _update_level_banner() -> void:
+	if _level == null or not is_instance_valid(_level):
+		_level = get_tree().get_first_node_in_group("level")
+		if _level == null:
+			_level_banner.text = ""
+			_set_boss_bar(false)
+			return
+	if _level.phase == 1:                      # BOSS
+		_level_banner.text = "BOSS"
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
+		_update_boss_bar()
+	elif _level.phase == 2:                    # CLEARED
+		_level_banner.text = "第一关 · 通关"
+		_level_banner.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
+		_set_boss_bar(false)
+	elif _level.phase == 3:                    # MYSTERY
+		_level_banner.text = "？？？"
+		_level_banner.add_theme_color_override("font_color", Color(0.78, 0.62, 1.0))
+		_set_boss_bar(false)
+	else:
+		var t: float = _level.time_left
+		_level_banner.text = "存活 %d:%02d" % [int(t) / 60, int(t) % 60]
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
+		_set_boss_bar(false)
+
+
+func _set_boss_bar(show_it: bool) -> void:
 	if _boss_panel != null:
-		_boss_panel.visible = visible_now
+		_boss_panel.visible = show_it
 
 
 func _update_boss_bar() -> void:
@@ -251,151 +452,150 @@ func _update_boss_bar() -> void:
 		return
 	_set_boss_bar(true)
 	var mx: float = maxf(1.0, _boss.max_health)
-	_boss_bar.value = clampf(_boss.health / mx, 0.0, 1.0)
-	# 满血是深红，掉得越多越往亮橙走，一眼能看出剩多少
-	var t := clampf(_boss.health / mx, 0.0, 1.0)
-	_boss_bar.add_theme_stylebox_override("fill",
-			_bar_fill_style(Color(0.80, 0.14, 0.18).lerp(Color(1.0, 0.62, 0.16), 1.0 - t)))
+	var ratio := clampf(_boss.health / mx, 0.0, 1.0)
+	_boss_bar.max_value = mx
+	_boss_bar.value = _boss.health
+	var f := StyleBoxFlat.new()
+	f.bg_color = Color(0.80, 0.14, 0.18).lerp(Color(1.0, 0.62, 0.16), 1.0 - ratio)
+	f.set_corner_radius_all(4)
+	_boss_bar.add_theme_stylebox_override("fill", f)
 
 
-## 精神状态是限时的，所以要显示"是什么 + 还剩几秒"。
-## 后遗症用灰色，正在爆发用暖色，一眼能分出自己是在爽还是在挨罚。
-func _update_status_banner() -> void:
-	var report := Statuses.active_report()
-	if report.is_empty():
-		state_label.text = ""
-		state_label.visible = false
+## 小地图跟着主角走。相机在正上方俯视。
+func _update_minimap() -> void:
+	if _minimap_cam == null or not is_instance_valid(_minimap_cam):
 		return
-	var parts: PackedStringArray = []
-	var active := false
-	for entry in report:
-		parts.append("%s %.1fs" % [entry["name"], entry["remaining"]])
-		if not entry["aftermath"]:
-			active = true
-	state_label.text = "  ".join(parts)
-	state_label.visible = true
-	state_label.add_theme_color_override("font_color",
-			Color(1.0, 0.82, 0.45) if active else Color(0.68, 0.68, 0.74))
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p != null:
+		_minimap_cam.global_position = p.global_position + Vector3(0, 40, 0)
 
 
-## 三条数值里最严重的那条决定屏幕染色。
-## 玩家应该是先"感觉不对"，再低头看是哪一条出事。
+## 出界时整屏染色。三条数值里最严重的那个决定颜色。
 func _update_screen_tint() -> void:
-	var worst := 0.0
-	var color := Color.WHITE
-	for stat: SurvivalStat in Survival.stats.values():
-		var over := stat.over_severity()
-		if over > worst:
-			worst = over
-			color = stat.color_high
-		var under := stat.under_severity()
-		if under > worst:
-			worst = under
-			color = stat.color_low
-	screen_tint.color = Color(color.r, color.g, color.b, SCREEN_TINT_STRENGTH * worst)
+	var tint := Color(1, 1, 1, 0)
+	var heat := PlayerEffects.severity(Survival.TEMPERATURE, true)
+	var chill := PlayerEffects.severity(Survival.TEMPERATURE, false)
+	var wet := PlayerEffects.severity(Survival.HUMIDITY, true)
+	var dry := PlayerEffects.severity(Survival.HUMIDITY, false)
+	var collapse := PlayerEffects.severity(Survival.SANITY, false)
+	var frenzy := PlayerEffects.severity(Survival.SANITY, true)
+	var worst := maxf(maxf(heat, chill), maxf(maxf(wet, dry), maxf(collapse, frenzy)))
+	if worst > 0.0:
+		var c := Color(1, 1, 1)
+		if heat >= worst:
+			c = Color(1.0, 0.45, 0.3)
+		elif chill >= worst:
+			c = Color(0.45, 0.7, 1.0)
+		elif wet >= worst:
+			c = Color(0.4, 0.6, 1.0)
+		elif dry >= worst:
+			c = Color(1.0, 0.85, 0.5)
+		elif collapse >= worst:
+			c = Color(0.6, 0.45, 0.9)
+		else:
+			c = Color(1.0, 0.8, 0.4)
+		tint = Color(c.r, c.g, c.b, worst * 0.15)
+	_screen_tint.color = tint
 
 
-func _on_loadout_changed(primary: MageData, blessing: MageData) -> void:
+## 法师那一行 + 状态那一行
+func _refresh_mage_line() -> void:
+	var primary := Mage.primary
 	if primary == null:
-		mage_label.text = ""
+		_mage_line.text = ""
 		return
-	_refresh_mage_label()
+	var active := Mage.active_mage()
+	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if Mage.active_is_blessing else "主"
+	var line := "出战：%s（%s）" % [active.display_name if active else "无", tag]
+	if Mage.blessing != null:
+		line += "　TAB ⇄"
+	_mage_line.text = "%s　Lv.%d\n%s" % [line, GameState.level, active.summary() if active else ""]
+	# 头像跟着当前出战的那位法师换色
+	var palette := "arcane"
+	if active != null and active.spell != null:
+		palette = Elements.palette_name(active.spell.element)
+	_portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
 
 
-## TAB 切了出手权：整块面板换成当前出战的那位。
+func _update_status_line() -> void:
+	var parts: Array[String] = []
+	for row in Statuses.active_report():
+		parts.append("%s %.1fs" % [row["name"], row["remaining"]])
+	var affinity := PlayerEffects.ice_affinity()
+	if affinity > 0.0:
+		parts.append("冰系亲和 +%d%%" % roundi(
+				affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0))
+	_status_line.text = "　".join(parts)
+
+
+# ── 信号 ───────────────────────────────────────────────────────────────
+
+
+func _on_health_changed(current: float, maximum: float) -> void:
+	_hp.max_value = maximum
+	_hp.value = current
+
+
+func _on_mana_changed(current: float, maximum: float) -> void:
+	_mp.max_value = maximum
+	_mp.value = current
+
+
+func _on_xp_changed(current: float, maximum: float) -> void:
+	_xp_ring.queue_redraw()
+	_refresh_mage_line()
+
+
+func _on_leveled_up(level: int) -> void:
+	_refresh_mage_line()
+	var before := _pellet_count(level - 1)
+	var now := _pellet_count(level)
+	if now > before:
+		_show_toast("升级！ Lv.%d　弹幕 +%d（共 %d 发）" % [level, now - before, now])
+	else:
+		_show_toast("升级！ Lv.%d" % level)
+
+
+## 当前出战法术一次打几发。
+func _pellet_count(level: int) -> int:
+	var spell := Mage.active_spell()
+	var nb := spell.projectile_count if spell != null else 1
+	return Progression.projectile_count(nb, level)
+
+
+func _on_loadout_changed(_primary: MageData, _blessing: MageData) -> void:
+	_refresh_mage_line()
+
+
 func _on_active_changed(active: MageData, is_blessing: bool) -> void:
-	_refresh_mage_label()
+	_refresh_mage_line()
 	if active == null:
 		return
 	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if is_blessing else "主法师"
 	_show_toast("切换 → %s（%s）" % [active.display_name, tag])
 
 
-func _refresh_mage_label() -> void:
-	var primary := Mage.primary
-	if primary == null:
-		mage_label.text = ""
-		return
-	var active := Mage.active_mage()
-	# 头像和魔法师技能图标跟着**当前出战**的那位换色。
-	var palette := "arcane"
-	if active != null and active.spell != null:
-		palette = Elements.palette_name(active.spell.element)
-	portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
-	skill_icons[3].texture = load("%s/skill_mage_%s.png" % [UI_DIR, palette])
-	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if Mage.active_is_blessing else "主"
-	var line := "出战：%s（%s）" % [active.display_name if active else "无", tag]
-	if Mage.blessing != null:
-		line += "　TAB ⇄"
-	var summary := active.summary() if active != null else ""
-	mage_label.text = "%s\n%s" % [line, summary]
-	# 换法师可能换了基础弹数，等级那一行跟着重算。
-	_refresh_level_label(GameState.level)
-
-
-func _on_health_changed(current: float, maximum: float) -> void:
-	health_bar.max_value = maximum
-	health_bar.value = current
-
-
-func _on_mana_changed(current: float, maximum: float) -> void:
-	mana_bar.max_value = maximum
-	mana_bar.value = current
-
-
-func _on_xp_changed(current: float, maximum: float) -> void:
-	xp_bar.max_value = maximum
-	xp_bar.value = current
-	# 读档之后等级是直接改的，不会走 _on_leveled_up，
-	# 所以这里也刷一下，免得等级那一行停在上一次的值。
-	_refresh_level_label(GameState.level)
-
-
-func _on_leveled_up(level: int) -> void:
-	_refresh_level_label(level)
-	# 弹丸数变了才特意报出来 —— 这是升级里最直观的那一下。
-	var before := _pellet_count(level - 1)
-	var now := _pellet_count(level)
-	if now > before:
-		_show_toast("升级！ Lv.%d　弹幕 +%d（共 %d 发）"
-			% [level, now - before, now])
-	else:
-		_show_toast("升级！ Lv.%d" % level)
-
-
-## 等级那一行带上当前弹幕数，玩家能看见自己正在变成移动炮台。
-func _refresh_level_label(level: int) -> void:
-	level_label.text = "Lv.%d　弹丸 %d 发" % [level, _pellet_count(level)]
-
-
-## 当前出战法术一次打几发。
-func _pellet_count(level: int) -> int:
-	var spell := Mage.active_spell()
-	var base := spell.projectile_count if spell != null else 1
-	return Progression.projectile_count(base, level)
-
-
 func _on_interact_target_changed(target: Node3D) -> void:
 	if target == null or not is_instance_valid(target):
-		prompt_label.text = ""
+		_prompt.text = ""
 		return
 	var label := "交互"
 	if target.has_method("get_prompt"):
 		label = str(target.get_prompt())
-	prompt_label.text = "[F] %s" % label
+	_prompt.text = "[F] %s" % label
 
 
 func _on_game_saved() -> void:
 	_show_toast("已存档")
 
 
-## 到小镇了。这里是存档点，说清楚一点，别和 F5 手动存档混起来。
 func _on_checkpoint_saved() -> void:
 	_show_toast("存档点 · Lv.%d 已记录" % GameState.level)
 
 
 func _on_game_loaded() -> void:
 	_show_toast("已读档")
+	_sync_from_state()
 
 
 func _on_load_failed(reason: String) -> void:
@@ -405,15 +605,15 @@ func _on_load_failed(reason: String) -> void:
 func _show_toast(message: String) -> void:
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
-	toast_label.text = message
-	toast_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	_toast.text = message
+	_toast.modulate = Color(1, 1, 1, 1)
 	_toast_tween = create_tween()
 	_toast_tween.tween_interval(0.9)
-	_toast_tween.tween_property(toast_label, "modulate:a", 0.0, 0.6)
+	_toast_tween.tween_property(_toast, "modulate:a", 0.0, 0.6)
 
 
 func _sync_from_state() -> void:
 	_on_health_changed(GameState.health, GameState.max_health)
 	_on_mana_changed(GameState.mana, GameState.max_mana)
 	_on_xp_changed(GameState.xp, GameState.xp_to_next)
-	_refresh_level_label(GameState.level)
+	_refresh_books(false)

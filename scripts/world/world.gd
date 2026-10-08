@@ -31,6 +31,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif key == KEY_F9:
 		SaveSystem.load_game()
 		get_viewport().set_input_as_handled()
+	elif key == KEY_R:
+		# 右下角转盘转一格：换一本出战的魔法书
+		SpellBook.rotate_active(1)
+		get_viewport().set_input_as_handled()
 	elif key == KEY_TAB:
 		# 在主法师和祝福之间切出手权：主属性 ↔ 副属性（0.8 倍）。
 		Mage.toggle_active()

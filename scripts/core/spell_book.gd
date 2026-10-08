@@ -8,6 +8,8 @@ extends Node
 ## 这样加新书只要往表里加一行，不用写新逻辑。
 
 signal changed()
+## 转盘转过一格。HUD 用它决定要不要播过渡动画。
+signal rotated()
 
 ## 效果流派
 enum Arch {
@@ -329,6 +331,7 @@ func rotate_active(step: int = 1) -> bool:
 		active_slot = posmod(active_slot + step, n)
 		if equipped[active_slot] != "":
 			changed.emit()
+			rotated.emit()
 			return true
 	return false
 
