@@ -19,9 +19,15 @@ var _done: bool = false
 
 
 func _ready() -> void:
+	add_to_group("modal_ui")
 	_build()
 	EventBus.player_died.connect(_on_player_died)
 	_root.visible = false
+
+
+## 结算界面开着的时候，暂停界面不该再弹出来。
+func is_modal_open() -> bool:
+	return _root.visible
 
 
 func _on_player_died() -> void:
@@ -37,11 +43,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _root.visible or _done:
 		return
 	if event.is_action_pressed("ui_accept"):
+		# 顺序不能反：下面两个都会换场景，换完 get_viewport() 就是 null 了。
+		get_viewport().set_input_as_handled()
 		_restart()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("cancel"):
-		_to_menu()
 		get_viewport().set_input_as_handled()
+		_to_menu()
 
 
 func _restart() -> void:

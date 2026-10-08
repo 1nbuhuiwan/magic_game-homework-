@@ -20,6 +20,7 @@ var _wheel_pick := -1
 
 func _ready() -> void:
 	layer = 4
+	add_to_group("modal_ui")
 	_root = Control.new()
 	_root.anchor_right = 1.0
 	_root.anchor_bottom = 1.0
@@ -53,6 +54,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _bag.visible and event.is_action_pressed("cancel"):
 		_bag.visible = false
 		get_viewport().set_input_as_handled()
+
+
+## 背包或转盘开着的时候，别的界面（比如暂停）别来抢 Esc。
+func is_modal_open() -> bool:
+	return _bag.visible or _wheel_open
 
 
 func _process(_delta: float) -> void:

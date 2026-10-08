@@ -123,5 +123,6 @@ func _start_game() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if kind == "blessing" and event.is_action_pressed("cancel"):
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+		# 先标记已处理再换场景：换场景会把当前节点立刻摘下来。
 		get_viewport().set_input_as_handled()
+		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")

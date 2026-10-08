@@ -31,7 +31,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		# 在主法师和祝福之间切出手权：主属性 ↔ 副属性（0.8 倍）。
 		Mage.toggle_active()
 		get_viewport().set_input_as_handled()
-	elif key == KEY_ESCAPE and not DialogueSystem.is_active():
-		# 回主菜单，方便反复试不同的出战组合。
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
-		get_viewport().set_input_as_handled()
+	# ESC 交给 PauseMenu —— 以前这里直接换场景，换完再调 get_viewport()
+	# 就已经是 null 了，会把游戏干掉。

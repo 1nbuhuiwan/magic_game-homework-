@@ -129,5 +129,7 @@ func _on_back() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("cancel"):
-		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+		# 先标记已处理，再换场景 —— change_scene_to_file 会立刻把当前场景摘掉，
+		# 之后再调 get_viewport() 就是 null 了。
 		get_viewport().set_input_as_handled()
+		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")

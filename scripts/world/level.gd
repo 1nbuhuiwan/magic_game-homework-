@@ -57,6 +57,8 @@ func _ready() -> void:
 
 func _load_save_after_ready() -> void:
 	await get_tree().process_frame
+	if not is_inside_tree():
+		return
 	SaveSystem.load_game(SaveSystem.pending_slot())
 
 
@@ -159,8 +161,13 @@ func _start_boss() -> void:
 	# 进 BOSS 战自动存一次档，这就是这一关的检查点。
 	if not _restoring:
 		SaveSystem.save_game()
-	# 留一拍再放 BOSS，别和退场挤在一起
-	await get_tree().create_timer(2.2).timeout
+	# 留一拍再放 BOSS，别和退场挤在一起。
+	# 第二个参数 false = 暂停时这个计时器也停，不然暂停里 BOSS 会偷偷登场。
+	await get_tree().create_timer(2.2, false).timeout
+	# 这 2.2 秒里玩家可能已经退出了关卡（暂停里回主菜单 / 退出）。
+	# 不检查的话，协程会在一个已经释放的节点上继续跑。
+	if not is_inside_tree():
+		return
 	if boss_scene == null:
 		return
 	var boss := boss_scene.instantiate()
