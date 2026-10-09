@@ -33,8 +33,16 @@
   截图 `docs/weapon_enchant.png`（在 `scripts/ui/book_ui.gd` 里）。
 - 附在杖上的祝福卷轴：被动型插着就一直生效；主动型跟着**普通攻击**一起放（不消耗），
   由 `player_spell_caster.gd` 每次出手时喊 `SpellBook.cast_weapon_scrolls()`。
+- **普通卷轴（一次性）**：在背包里的卷轴格里点一下 = **装进「出战栏」**（不会当场用掉！），
+  轮到那一格时按 **K** 手动放掉，放完这张就没了、格子自己腾空。
+  - 输入动作 `scroll_cast`（K，见 `project.godot`），在 `skills.gd` 的 `_process` 里转发给
+    `SpellBook.release_active_scroll()`。
+  - 出战栏（那 6 格）现在书和普通卷轴混着放：书按 **E**、卷轴按 **K**，HUD 的技能格会跟着显示 E/K。
+  - 祝福卷轴**装不进**出战栏（它绑在法器上）；`equip_scroll()` 会挡住。
+  - 装备栏里的卷轴不算被动加成（`bonus()` 里跳过了卷轴），免得"备着待放"的道具白送属性。
 
-自检脚本：`tools/_shop.tscn`（魔法铺 + 武器附魔）、`tools/_boss.tscn`（关卡 BOSS 血条 + 普通攻击带动卷轴）。
+自检脚本：`tools/_shop.tscn`（魔法铺 + 武器附魔 + 装卷轴/按 K）、
+`tools/_boss.tscn`（关卡 BOSS 血条 + 普攻带动法器卷轴 + 按 K 放卷轴）。
 
 ## 上轮踩过的两个坑（别重蹈）
 

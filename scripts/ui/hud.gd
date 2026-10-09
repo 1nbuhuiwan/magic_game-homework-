@@ -10,6 +10,7 @@ extends CanvasLayer
 
 const UI_DIR := "res://assets/sprites/ui"
 const BOOK_DIR := "res://assets/sprites/ui/books"
+const SCROLL_DIR := "res://assets/sprites/ui/scrolls"
 const SKILL_KEYS := ["X", "C", "V", "E"]
 const SKILL_SIZE := Vector2(48, 48)
 const BOOK_SLOT_H := 44.0
@@ -371,8 +372,7 @@ func _refresh_books(animate: bool = false) -> void:
 		icon.visible = true
 		nm.visible = true
 		var active := i == SpellBook.active_slot
-		icon.texture = load("%s/%s/%s.png" % [BOOK_DIR, "open" if active else "",
-				id]) if active else load("%s/%s.png" % [BOOK_DIR, id])
+		icon.texture = load(_icon_path(id, active))
 		icon.pivot_offset = Vector2(28, 28)
 		var target_pos := Vector2(30.0 if active else 132.0, 26.0 + i * BOOK_SLOT_H)
 		var target_scale := Vector2(1.45, 1.45) if active else Vector2.ONE
@@ -391,6 +391,16 @@ func _refresh_books(animate: bool = false) -> void:
 		icon.set_meta("placed", true)
 
 
+## 出战格里可能是魔法书，也可能是普通卷轴 —— 图标各在各的目录，
+## 而且只有魔法书有"摊开"那张（books/open/）。
+func _icon_path(id: String, active: bool) -> String:
+	if SpellBook.is_scroll(id):
+		return "%s/%s.png" % [SCROLL_DIR, id]
+	if active and ResourceLoader.exists("%s/open/%s.png" % [BOOK_DIR, id]):
+		return "%s/open/%s.png" % [BOOK_DIR, id]
+	return "%s/%s.png" % [BOOK_DIR, id]
+
+
 # ── 每帧刷新 ───────────────────────────────────────────────────────────
 
 
@@ -399,15 +409,20 @@ func _update_skills() -> void:
 	for i in ids.size():
 		var id: String = ids[i]
 		var cd := Skills.cooldown_left(id)
+		var key: String = SKILL_KEYS[i]
 		if i == 3:
-			# E 放出战魔法书的法术，所以这一格显示那本书、冷却也看那本书
+			# E 放出战格的魔法书；那一格要是装的是普通卷轴，就改成 K 手动放。
 			var aid := SpellBook.active_id()
-			_skill_icons[3].texture = load("%s/%s.png" % [BOOK_DIR, aid]) if aid != "" else null
-			cd = float(SpellBook.cooldowns.get(aid, 0.0))
+			_skill_icons[3].texture = load(_icon_path(aid, false)) if aid != "" else null
+			if SpellBook.is_scroll(aid):
+				key = "K"
+				cd = 0.0
+			else:
+				cd = float(SpellBook.cooldowns.get(aid, 0.0))
 		if cd > 0.05:
 			_skill_tags[i].text = "%.0f" % ceilf(cd)
 		else:
-			_skill_tags[i].text = SKILL_KEYS[i]
+			_skill_tags[i].text = key
 		if Skills.is_active(id):
 			_skill_icons[i].modulate = Color(1.35, 1.28, 0.92)
 		elif cd > 0.05:

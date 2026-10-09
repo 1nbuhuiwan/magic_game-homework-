@@ -42,6 +42,8 @@ var _enchant_slots: Control
 var _enchant_list: Control
 var _enchant_panel: Panel
 var _enchant_done: Button
+## 出战栏下方那行小提示（装不下卷轴时用）
+var _note: Label
 
 
 func _ready() -> void:
@@ -76,7 +78,7 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_canvas)
 
-	_title_left = _title("魔法书 · 上排是出战的", Vector2(LEFT.x, LEFT.y - 48))
+	_title_left = _title("出战栏 · 书按 E / 卷轴按 K", Vector2(LEFT.x, LEFT.y - 48))
 	_title_right = _title("法器 · 魔法卷轴", Vector2(RIGHT.x, RIGHT.y - 48))
 
 	# 武器附魔二级菜单，建好就先藏着
@@ -138,11 +140,20 @@ func _refresh() -> void:
 	for i in SpellBook.MAX_EQUIP:
 		var id: String = SpellBook.equipped[i]
 		var b := _slot_button(LEFT + Vector2(i * (SLOT + 6.0), 0.0), SLOT,
-				_book_tex(id), str(SpellBook.books[id]["name"]) if id != "" else "",
+				_icon_tex(id), str(SpellBook.books[id]["name"]) if id != "" else "",
 				i == SpellBook.active_slot and id != "")
 		if id != "":
+			if SpellBook.is_scroll(id):
+				b.tooltip_text = "%s　普通卷轴：轮到这一格时按 K 放（一次性）" \
+						% SpellBook.books[id]["name"]
+			else:
+				b.tooltip_text = "%s　魔法书：轮到这一格时按 E 放" \
+						% SpellBook.books[id]["name"]
 			b.pressed.connect(_unequip.bind(i))
 		_canvas.add_child(b)
+	# 装备栏放不下的提示（平时空着）
+	_note = _hint("", Vector2(LEFT.x, LEFT.y - 26))
+	_canvas.add_child(_note)
 
 	# ── 左：书库 ──────────────────────────────────────────────────
 	var ids := SpellBook.book_ids()
@@ -186,29 +197,42 @@ func _refresh() -> void:
 	_refresh_enchant()
 
 
-## 卷轴格：点一下撕开用掉；祝福卷轴右下角多一个「插」按钮。
+## 卷轴格。
+##   普通卷轴：点一下**装进装备栏**（不会当场用掉），之后按 K 放。
+##   祝福卷轴：点一下开武器附魔 —— 它绑在法器上，跟着普通攻击一起放。
 func _scroll_cell(at: Vector2, id: String) -> Control:
 	var holder := Control.new()
 	holder.position = at
 	holder.size = Vector2(CELL, CELL)
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+	var blessed := SpellBook.is_blessed(id)
+	var equipped := SpellBook.is_equipped(id)
 	var b := _cell(Vector2.ZERO, _scroll_tex(id),
-			"%s ×%d" % [SpellBook.books[id]["name"], SpellBook.scroll_count(id)], false)
-	var tip := "%s　点击 = 撕开使用（一次性）" % SpellBook.books[id]["name"]
-	if SpellBook.is_blessed(id):
-		tip += "\n祝福卷轴：点法杖 → 武器附魔，可附到法器上。"
-	b.tooltip_text = tip
-	b.pressed.connect(_use.bind(id))
+			"%s ×%d" % [SpellBook.books[id]["name"], SpellBook.scroll_count(id)], equipped)
+	if blessed:
+		b.tooltip_text = "%s　祝福卷轴：绑在法器上，跟着普通攻击一起放。\n点击打开武器附魔。" \
+				% SpellBook.books[id]["name"]
+		b.pressed.connect(_open_enchant)
+	else:
+		b.tooltip_text = "%s　点击 = 装进装备栏（一次性，装好后轮到这格按 K 放）" \
+				% SpellBook.books[id]["name"]
+		b.pressed.connect(_equip_scroll.bind(id))
 	holder.add_child(b)
 
-	if SpellBook.is_blessed(id):
+	if blessed:
 		holder.add_child(_badge(Vector2.ZERO, "祝"))
+	elif equipped:
+		holder.add_child(_badge(Vector2.ZERO, "装"))
 	return holder
 
 
-func _use(id: String) -> void:
-	SpellBook.use_scroll(id)
+## 把普通卷轴装进装备栏。装不下就提示一声，别让它看起来"点了没反应"。
+func _equip_scroll(id: String) -> void:
+	if SpellBook.equip_scroll(id):
+		return
+	if _note != null:
+		_note.text = "装备栏满了 —— 先点格子里的东西把它拿出来。"
 
 
 func _attach(id: String) -> void:
@@ -372,6 +396,13 @@ func _inner(text: String, at: Vector2, font_size: int, color: Color) -> Label:
 
 func _book_tex(id: String) -> Texture2D:
 	return load("%s/%s.png" % [BOOK_ICON, id]) if id != "" else null
+
+
+## 装备栏那一排书和卷轴混着放，图标得按类型挑目录。
+func _icon_tex(id: String) -> Texture2D:
+	if id == "":
+		return null
+	return _scroll_tex(id) if SpellBook.is_scroll(id) else _book_tex(id)
 
 
 func _scroll_tex(id: String) -> Texture2D:

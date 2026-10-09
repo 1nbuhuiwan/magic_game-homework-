@@ -40,6 +40,10 @@ func _process(delta: float) -> void:
 			_tick_effect(id, delta)
 		if Input.is_action_just_pressed(slot["action"]):
 			activate(id)
+	# K：放掉出战格里那张普通卷轴（一次性，手动放）。
+	# 和 E 分开键 —— 祝福卷轴是绑在法器上跟着普通攻击走的，不占这个键。
+	if Input.is_action_just_pressed("scroll_cast"):
+		SpellBook.release_active_scroll()
 
 
 func activate(id: String) -> bool:

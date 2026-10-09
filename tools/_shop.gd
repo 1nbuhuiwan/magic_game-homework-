@@ -57,5 +57,30 @@ func _process(_d: float) -> void:
 		_check("卷轴进了冷却", float(SpellBook.cooldowns.get("chain_lightning", 0.0)) > 0.0)
 		_check("E 键只放魔法书，不再顺带放杖上卷轴",
 				not ("chain_lightning" in [SpellBook.active_id()]))
-	elif frames == 95:
+	elif frames == 92:
+		# 背包里点卷轴 = 装进装备栏，**不能**当场用掉（这是这轮修的 bug）
+		_bu._close_enchant()
+		var before := SpellBook.scroll_count("flame_cloak")
+		_bu._equip_scroll("flame_cloak")        # 等价于在卷轴格里点一下
+		_check("点卷轴不会把它用掉（%d → %d）"
+				% [before, SpellBook.scroll_count("flame_cloak")],
+				SpellBook.scroll_count("flame_cloak") == before)
+		_check("点一下装进了装备栏", "flame_cloak" in SpellBook.equipped)
+		_check("祝福卷轴装不进装备栏", not SpellBook.equip_scroll("chain_lightning"))
+		# E 不放卷轴，只有 K 放
+		SpellBook.active_slot = SpellBook.equipped.find("flame_cloak")
+		var c0 := SpellBook.scroll_count("flame_cloak")
+		_check("E 不放装备栏里的卷轴", not SpellBook.cast_active())
+		_check("E 也没消耗它", SpellBook.scroll_count("flame_cloak") == c0)
+		_check("K 手动放掉卷轴", SpellBook.release_active_scroll())
+		_check("放完这格空了、背包也归零",
+				SpellBook.scroll_count("flame_cloak") == 0
+				and not ("flame_cloak" in SpellBook.equipped))
+		# 存档往返
+		SpellBook.equip_scroll("tide_pulse")
+		var d := SpellBook.to_dict()
+		SpellBook.equipped.fill("")
+		SpellBook.from_dict(d)
+		_check("存档往返后卷轴还在装备栏", "tide_pulse" in SpellBook.equipped)
+	elif frames == 100:
 		get_tree().quit()

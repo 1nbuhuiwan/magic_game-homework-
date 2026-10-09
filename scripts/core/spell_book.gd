@@ -160,6 +160,12 @@ func is_blessed(id: String) -> bool:
 	return id in blessed
 
 
+## 普通卷轴 = 是卷轴、但没被祝过福。只有它能装进装备栏，按 K 手动放。
+## 祝福卷轴走的是"绑在法器上"那条线，不上装备栏。
+func is_plain_scroll(id: String) -> bool:
+	return is_scroll(id) and not is_blessed(id)
+
+
 ## 全部卷轴 id（不分普通/祝福），按固定名单顺序，给「编辑祝福卷轴」界面用。
 func all_scroll_ids() -> Array[String]:
 	var out: Array[String] = []
@@ -259,6 +265,10 @@ func bonus(kind: String) -> float:
 	for id in equipped:
 		if id == "" or not BUFFS.has(id):
 			continue
+		# 装备栏里的卷轴是"备着待放"的一次性道具，不算被动加成；
+		# 被动加成要么来自装着的魔法书，要么来自法器上附着的祝福卷轴。
+		if is_scroll(id):
+			continue
 		var row: Array = BUFFS[id]
 		if row[0] != kind:
 			continue
@@ -290,26 +300,8 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	if data.is_empty():
 		return
-	var saved_equipped: Variant = data.get("equipped", null)
-	if saved_equipped is Array:
-		var list: Array = saved_equipped
-		equipped.resize(MAX_EQUIP)
-		equipped.fill("")
-		for i in mini(list.size(), MAX_EQUIP):
-			var id := str(list[i]) if list[i] != null else ""
-			equipped[i] = id if books.has(id) else ""
-	stars.clear()
-	var saved_stars: Variant = data.get("stars", null)
-	if saved_stars is Dictionary:
-		for key in (saved_stars as Dictionary).keys():
-			var id := str(key)
-			if books.has(id):
-				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
-	# 老存档里可能有后来被删掉的书，装着的要清掉
-	discard_unknown_equipped()
-	# 祝福卷轴划分：老存档没有这一项，就用默认那 6 张。
-	# **要在读 weapon_scrolls 之前**，否则 is_blessed() 还是旧的默认值，
-	# 会把玩家自己加进去的祝福卷轴从法杖上误判掉。
+	# 祝福卷轴划分先读 —— 后面判断"这张能不能装备/能不能上法器"都要用它。
+	# 老存档没有这一项，就用默认那 6 张。
 	blessed.clear()
 	var saved_blessed: Variant = data.get("blessed", null)
 	if saved_blessed is Array:
@@ -320,6 +312,24 @@ func from_dict(data: Dictionary) -> void:
 	else:
 		for sid in DEFAULT_BLESSED:
 			blessed.append(sid)
+	var saved_equipped: Variant = data.get("equipped", null)
+	if saved_equipped is Array:
+		var list: Array = saved_equipped
+		equipped.resize(MAX_EQUIP)
+		equipped.fill("")
+		for i in mini(list.size(), MAX_EQUIP):
+			var id := str(list[i]) if list[i] != null else ""
+			# 装备栏放的是魔法书，或者**普通**卷轴（祝福卷轴走法器那条线）。
+			equipped[i] = id if (books.has(id) and not is_blessed(id)) else ""
+	stars.clear()
+	var saved_stars: Variant = data.get("stars", null)
+	if saved_stars is Dictionary:
+		for key in (saved_stars as Dictionary).keys():
+			var id := str(key)
+			if books.has(id):
+				stars[id] = clampi(int((saved_stars as Dictionary)[key]), 0, MAX_STAR)
+	# 老存档里可能有后来被删掉的书，装着的要清掉
+	discard_unknown_equipped()
 	var bag: Variant = data.get("scroll_bag", null)
 	if bag is Dictionary:
 		scroll_bag.clear()
@@ -327,6 +337,8 @@ func from_dict(data: Dictionary) -> void:
 			var id := str(key)
 			if books.has(id) and is_scroll(id):
 				scroll_bag[id] = int((bag as Dictionary)[key])
+	# 装着的卷轴要是背包里已经没了（老存档 / 上次放光了），把格子也清掉
+	_prune_equipped_scrolls()
 	weapon_scrolls.resize(WEAPON_SLOTS)
 	weapon_scrolls.fill("")
 	var staff: Variant = data.get("weapon_scrolls", null)
@@ -367,8 +379,9 @@ func equip(slot: int, id: String) -> void:
 	# 已经被删掉的书不能再装进来 —— 老存档里可能还留着它的 id。
 	if not books.has(id):
 		return
-	# 卷轴不占魔法书的格子，它走背包 / 法器那条线。
-	if is_scroll(id):
+	# 装备栏能放：魔法书，和**普通**卷轴（放进来是为了按 K 手动放）。
+	# 祝福卷轴不占装备栏 —— 它绑在法器上，走「武器附魔」。
+	if is_blessed(id):
 		return
 	# 同一本书不能占两格
 	for i in equipped.size():
@@ -376,6 +389,32 @@ func equip(slot: int, id: String) -> void:
 			equipped[i] = ""
 	equipped[slot] = id
 	changed.emit()
+
+
+## 把一张普通卷轴塞进第一个空装备格。放不下（或不是普通卷轴）返回 false。
+func equip_scroll(id: String) -> bool:
+	if not is_plain_scroll(id) or not books.has(id):
+		return false
+	if id in equipped:
+		return true                     # 已经装着了，别占两个格子
+	var slot := equipped.find("")
+	if slot < 0:
+		return false
+	equip(slot, id)
+	return true
+
+
+## 背包里没有的卷轴，别继续占着装备格。
+func _prune_equipped_scrolls() -> int:
+	var cleared := 0
+	for i in equipped.size():
+		var id := equipped[i]
+		if id != "" and is_scroll(id) and scroll_count(id) <= 0:
+			equipped[i] = ""
+			cleared += 1
+	if cleared > 0:
+		changed.emit()
+	return cleared
 
 
 ## 把已经不存在的书从装备栏里踢掉。删书之后读老存档要靠它。
@@ -423,6 +462,9 @@ func cast_active() -> bool:
 	var id := active_id()
 	if id == "" or not books.has(id):
 		return false
+	# 出战格装的是普通卷轴的话，E 不放它 —— 卷轴只认 K（见 release_active_scroll）。
+	if is_scroll(id):
+		return false
 	return trigger(id)
 
 
@@ -466,6 +508,26 @@ func use_scroll(id: String) -> bool:
 	_take_scroll(id)
 	_apply_scroll(id)
 	changed.emit()
+	return true
+
+
+## K 键：把**当前出战格**里那张普通卷轴放掉。一次性，放完这张就没了。
+##
+##   * 只认普通卷轴 —— 祝福卷轴绑在法器上，是跟着普通攻击走的
+##   * 没打中任何东西就不放（别把一张卷轴烧在空气里）
+##   * 放光了顺手把这一格腾出来，转盘上就不会留个空图标
+func release_active_scroll() -> bool:
+	var id := active_id()
+	if id == "" or not is_plain_scroll(id):
+		return false
+	if scroll_count(id) <= 0:
+		return false
+	# 需要目标的流派：场上没敌人就先别烧卷轴
+	if books[id]["arch"] == Arch.PROJECTILE and _nearest_enemy() == null:
+		return false
+	if not use_scroll(id):
+		return false
+	_prune_equipped_scrolls()
 	return true
 
 

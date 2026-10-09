@@ -13,6 +13,7 @@ func _process(_d: float) -> void:
 		SpellBook.equip(1, "frost_spike")
 		SpellBook.equip(2, "meteor")
 		SpellBook.equip(3, "haste")
+		SpellBook.equip_scroll("flame_cloak")   # 装备栏里也放一张普通卷轴（按 K 放）
 		SpellBook.active_slot = 2
 		SpellBook.changed.emit()
 		SpellBook.attach_scroll("vitality", 0)

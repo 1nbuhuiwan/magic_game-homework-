@@ -11,6 +11,12 @@ func _setup() -> void:
 	get_tree().root.add_child(node)
 	get_tree().current_scene = node
 
+func _key_event(down: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_K
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
 func _process(_d: float) -> void:
 	frames += 1
 	if frames == 10:
@@ -18,9 +24,28 @@ func _process(_d: float) -> void:
 		SpellBook.set_blessed("chain_lightning", true)
 		SpellBook.attach_scroll("chain_lightning", 0)
 		print("[诊断] 杖上 = %s" % str(SpellBook.weapon_scrolls))
+		# 再装一张普通卷轴，等着用 K 键放
+		SpellBook.equip_scroll("flame_cloak")
+		SpellBook.active_slot = SpellBook.equipped.find("flame_cloak")
+		print("[诊断] 装备栏 = %s，出战格 = %d" % [str(SpellBook.equipped), SpellBook.active_slot])
 	elif frames == 60:
 		print("[诊断] 连锁闪电冷却 = %.2f（>0 = 普通攻击带动了它）"
 			% float(SpellBook.cooldowns.get("chain_lightning", 0.0)))
+	elif frames == 65:
+		# 真的塞一个 K 键按下事件进队列（Input.action_press 会赶不上 just_pressed 那一帧）
+		_key_event(true)
+	elif frames == 67:
+		_key_event(false)
+	elif frames == 70:
+		print("[诊断] 按 K 之后 烈焰披风 x%d（=0 说明 K 键真的接到了）"
+			% SpellBook.scroll_count("flame_cloak"))
+	elif frames == 72:
+		SpellBook.equip_scroll("tide_pulse")
+		SpellBook.active_slot = SpellBook.equipped.find("tide_pulse")
+	elif frames == 76:
+		var hud2 := get_tree().current_scene.get_node_or_null("HUD")
+		print("[诊断] 出战格装卷轴时，技能格标签 = %s（应该是 K），图标 = %s"
+			% [hud2._skill_tags[3].text, str(hud2._skill_icons[3].texture)])
 	elif frames == 15:
 		# 关卡默认把怪撒在 30 米开外，主法师够不着。放一只贴脸的，
 		# 这样它的自动攻击（普通攻击）就会真的打出去。
