@@ -419,16 +419,21 @@ func rotate_active(step: int = 1) -> bool:
 
 
 ## E 键：放出战魔法书的法术。
-##
-## 法杖上插着的祝福卷轴**不占键位**，它是"焊"在杖上的：
-##   * 被动型（加属性）→ 插着就一直生效，见 bonus()
-##   * 主动型（放法术）→ 按 E 时跟着一起放，用各自的冷却；**不会消耗**
 func cast_active() -> bool:
-	var fired := false
 	var id := active_id()
-	if id != "" and books.has(id) and trigger(id):
-		fired = true
-	# 杖上的主动型祝福卷轴跟着一起放
+	if id == "" or not books.has(id):
+		return false
+	return trigger(id)
+
+
+## 普通攻击时调这个：把杖上附的**主动型**祝福卷轴一起放出去。
+##
+## 附魔在法器上的祝福卷轴不占键位，它是"焊"在杖上的：
+##   * 被动型（加属性）→ 插着就一直生效，见 bonus()
+##   * 主动型（放法术）→ 跟着**普通攻击**放，用各自的冷却；**不会消耗**
+##     （主法师的攻击走 player_spell_caster，那里每次出手都会喊这一声）
+func cast_weapon_scrolls() -> bool:
+	var fired := false
 	for sid in weapon_scrolls:
 		if sid == "" or not books.has(sid):
 			continue

@@ -65,6 +65,8 @@ func _process(delta: float) -> void:
 	if rig != null and rig.has_method("play_attack"):
 		rig.play_attack()
 	_cast(spell, power)
+	# 附在法器上的祝福卷轴跟着这一次普通攻击一起放（各有各的冷却）。
+	SpellBook.cast_weapon_scrolls()
 
 
 func current_spell() -> SpellData:

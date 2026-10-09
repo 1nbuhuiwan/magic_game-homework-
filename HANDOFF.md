@@ -18,15 +18,23 @@
 1. ✅ 祝福卷轴插在法器上就一直插着，用法器放它**不消耗**（拔下来才回背包）。
 2. ✅ 做了法杖：`STAFF` 常量 + `assets/sprites/ui/staff.png`（3 个卷轴槽 `WEAPON_SLOTS`）。
 3. ✅ 做了皮箱背包 UI（`scripts/ui/book_ui.gd` 重写，`assets/sprites/ui/case_frame.png`）。
-4. ✅ 让用户自己挑"现在卷轴里哪些是祝福卷轴"。
+4. ✅ 让用户自己挑"现在卷轴里哪些是祝福卷轴" —— 落在**落叶镇的魔法铺**里。
    `spell_book.gd` 拆成 `SCROLL_IDS`（14 张卷轴的固定名单）+ 可变的 `blessed`；
-   玩家在背包浮层「编辑祝福卷轴」里勾选，走 `SpellBook.set_blessed()` 回写并存档。
+   玩家在魔法铺里点击切换，走 `SpellBook.set_blessed()` 回写并存档。
    默认仍是那 6 张被动（greed / calm / insulation / dry_ward / vitality / focus）。
 
 ## 进度
 
-前三个要求 + 第四个（祝福卷轴挑选界面）都做完了。挑选界面截图见
-`docs/bless_editor.png`；自检脚本 `tools/_bless.tscn`（跑完打印 TEST PASS/FAIL 并重拍截图）。
+法器这条线现在是：
+
+- **魔法铺**（落叶镇里店主 NPC，走近按 F）：把卷轴祝成祝福卷轴。
+  截图 `docs/magic_shop.png`，界面脚本 `scripts/ui/magic_shop.gd`。
+- **武器附魔**：背包里**点法杖**打开的二级菜单，把祝福卷轴附到杖上 / 拔下来。
+  截图 `docs/weapon_enchant.png`（在 `scripts/ui/book_ui.gd` 里）。
+- 附在杖上的祝福卷轴：被动型插着就一直生效；主动型跟着**普通攻击**一起放（不消耗），
+  由 `player_spell_caster.gd` 每次出手时喊 `SpellBook.cast_weapon_scrolls()`。
+
+自检脚本：`tools/_shop.tscn`（魔法铺 + 武器附魔）、`tools/_boss.tscn`（关卡 BOSS 血条 + 普通攻击带动卷轴）。
 
 ## 上轮踩过的两个坑（别重蹈）
 

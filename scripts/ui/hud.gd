@@ -272,6 +272,9 @@ func _build_banners() -> void:
 			Color(1.0, 0.82, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
 	nm.text = "森林巨熊"
 	nm.reparent(_boss_panel)
+	# reparent 默认保持世界变换：名字本来建在 (0,0)，会被倒推成 (-540,-64)，
+	# 于是飘到屏幕左上角，和居中的血条错开。这里按面板内坐标重新归位。
+	nm.position = Vector2.ZERO
 	_boss_bar = _bar(Vector2.ZERO, Vector2(520, 18), Color(0.80, 0.14, 0.18))
 	_boss_bar.reparent(_boss_panel)
 	_boss_bar.position = Vector2(0, 34)
