@@ -128,7 +128,8 @@ func _cast(spell: SpellData, power: float) -> void:
 
 	var direction := _aim_direction()
 	var origin := global_position + Vector3.UP * muzzle_height
-	# 局内等级越高，一次打出去的弹丸越多 —— 1、3、5、7……以自己为圆心铺满一圈。
+	# 局内等级越高，一次打出去的弹丸越多 —— 1、3、5、7……
+	# 排布**不是一上来就围成一圈**：先是一束扇形，越升越宽，最后才接成整圈。
 	var level := GameState.level
 	var base_count := maxi(1, spell.projectile_count)
 	var count := Progression.projectile_count(base_count, level)
@@ -139,10 +140,11 @@ func _cast(spell: SpellData, power: float) -> void:
 	# 过湿会打滑：每发都抖一下，抖多少跟着湿度走（不湿时是 0）。
 	var wobble := deg_to_rad(spell.spread_degrees) \
 			* maxf(0.0, PlayerEffects.spread_scale() - 1.0)
-	var step := Progression.ring_step_radians(count)
+	var step := Progression.pellet_step_radians(count)
+	# 以瞄准方向为中心铺开，所以最中间那一发正好对准目标。
+	var middle := float(count - 1) * 0.5
 	for i in count:
-		# 第 0 发不旋转 —— 所以不管打出去几发，总有一发正对着瞄准方向。
-		var angle := step * float(i)
+		var angle := step * (float(i) - middle)
 		if wobble > 0.0:
 			angle += randf_range(-wobble, wobble)
 		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, pellet_power)

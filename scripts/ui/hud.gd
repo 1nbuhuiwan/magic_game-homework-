@@ -569,7 +569,12 @@ func _on_leveled_up(level: int) -> void:
 	var before := _pellet_count(level - 1)
 	var now := _pellet_count(level)
 	if now > before:
-		_show_toast("升级！ Lv.%d　弹幕 +%d（共 %d 发）" % [level, now - before, now])
+		# 这一级刚好把扇形接成一整圈的话，值得单独喊一声。
+		if before < Progression.RING_FULL_PELLETS and now >= Progression.RING_FULL_PELLETS:
+			_show_toast("升级！ Lv.%d　弹幕 +%d（%d 发）—— 接成一整圈了！"
+					% [level, now - before, now])
+		else:
+			_show_toast("升级！ Lv.%d　弹幕 +%d（共 %d 发）" % [level, now - before, now])
 	else:
 		_show_toast("升级！ Lv.%d" % level)
 
