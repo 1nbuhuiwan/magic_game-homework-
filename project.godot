@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Mage Odyssey"
 config/description="2.5D 俯视角魔法师 RPG —— 骨架工程"
-run/main_scene="res://scenes/ui/main_menu.tscn"
+run/main_scene="res://scenes/ui/dimension_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -24,6 +24,7 @@ SaveSystem="*res://scripts/core/save_system.gd"
 DialogueSystem="*res://scripts/core/dialogue_system.gd"
 Survival="*res://scripts/core/survival.gd"
 Mage="*res://scripts/core/mage.gd"
+Dimensions="*res://scripts/core/dimensions.gd"
 Statuses="*res://scripts/core/statuses.gd"
 Skills="*res://scripts/core/skills.gd"
 SpellBook="*res://scripts/core/spell_book.gd"

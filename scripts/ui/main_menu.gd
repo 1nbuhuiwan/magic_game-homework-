@@ -21,23 +21,21 @@ func _hero_path(name: String) -> String:
 func _ready() -> void:
 	for i in Mage.all.size():
 		card_row.add_child(_make_card(Mage.all[i], i))
-	# 有存档才给「继续游戏」——直接接回第一关，不用重选法师。
-	if SaveSystem.has_save():
-		var continue_button := Button.new()
-		continue_button.text = "继续游戏（上一局的存档）"
-		continue_button.custom_minimum_size = Vector2(0, 46)
-		continue_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		continue_button.add_theme_font_size_override("font_size", 19)
-		continue_button.add_theme_stylebox_override("normal", _btn(Color(0.20, 0.16, 0.30)))
-		continue_button.add_theme_stylebox_override("hover", _btn(Color(0.30, 0.24, 0.42)))
-		continue_button.add_theme_stylebox_override("pressed", _btn(Color(0.38, 0.30, 0.52)))
-		continue_button.pressed.connect(_continue)
-		$Layout.add_child(continue_button)
+	# 「继续游戏」搬到维度选择那一屏去了 —— 那一屏才是现在的开局界面。
+	var back := Button.new()
+	back.text = "返回 · 重选维度"
+	back.custom_minimum_size = Vector2(0, 40)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.add_theme_font_size_override("font_size", 17)
+	back.add_theme_stylebox_override("normal", _btn(Color(0.18, 0.18, 0.24)))
+	back.add_theme_stylebox_override("hover", _btn(Color(0.26, 0.26, 0.34)))
+	back.add_theme_stylebox_override("pressed", _btn(Color(0.32, 0.32, 0.42)))
+	back.pressed.connect(_back)
+	$Layout.add_child(back)
 
 
-func _continue() -> void:
-	SaveSystem.request_load()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+func _back() -> void:
+	get_tree().change_scene_to_file("res://scenes/ui/dimension_menu.tscn")
 
 
 func _make_card(mage: MageData, index: int) -> Control:

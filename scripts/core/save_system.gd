@@ -45,6 +45,7 @@ func save_game(slot: int = 1) -> Error:
 		"state": GameState.to_dict(),
 		"survival": Survival.to_dict(),
 		"mage": Mage.to_dict(),
+		"dimension": Dimensions.to_dict(),
 		"spellbook": SpellBook.to_dict(),
 		"level": _collect_level(),
 		"player": _collect_player(),
@@ -82,6 +83,7 @@ func load_game(slot: int = 1) -> bool:
 		return false
 
 	# 顺序有讲究：先换法师组合，再套数值，最后摆位置和关卡进度。
+	Dimensions.from_dict(data.get("dimension", {}))
 	Mage.from_dict(data.get("mage", {}))
 	GameState.from_dict(data.get("state", {}))
 	Survival.from_dict(data.get("survival", {}))

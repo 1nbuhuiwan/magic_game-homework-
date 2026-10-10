@@ -77,7 +77,7 @@ func _to_menu() -> void:
 		return
 	_done = true
 	_resume()
-	get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+	get_tree().change_scene_to_file("res://scenes/ui/dimension_menu.tscn")
 
 
 ## 换场景之前必须解除暂停，不然新场景一进去就是冻住的。

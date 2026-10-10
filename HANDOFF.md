@@ -57,6 +57,25 @@
 - 自检：`tools/_prog.tscn` 打印整条曲线并断言不倒退、15 发成圈、封顶 21 发。
   `tools/_shotgun.tscn` 强制在 2/6/14/22 级各放一次弹幕拍图（写到 user://）。
 
+## 维度（新的开局界面）
+
+开局界面从「选法师」换成了「**选维度**」：`scenes/ui/dimension_menu.tscn`
+（`project.godot` 的 `run/main_scene` 已指过去）。只做了最朴素的一版 ——
+文字 + 按钮，没有立绘和背景。
+
+- 维度表在 `scripts/core/dimensions.gd`（autoload `Dimensions`），加一行就多一个按钮。
+  现在 9 个：森林·精灵 / 沙漠·骷髅人 / 海洋·食人鱼 / 沼泽·泥人 / 火山·火焰人 /
+  冰川·冰人 / 天空·鸟人 / 地下城·鼠人 / 圣殿·最终 BOSS。
+- 分流：`flow = "pick"`（森林）→ 走原来的两步选人（`main_menu` → `blessing_menu`）；
+  其余 `flow = "straight"` → **不进选人，直接开一局**。
+- **圣殿锁着**（`locked`）：它是最终 BOSS 的地方，暂不作起点。
+- 「继续游戏」搬到了维度界面；`pause_menu` / `death_screen` 的「回主菜单」也改指维度界面。
+- 维度会存档（`save_system.gd` 的 `dimension` 字段）。
+
+**还没做**：除森林外，各维度的关卡和主角立绘都不存在 —— 选它们是拿默认出战组合
+进第一关占位。另外「沼泽·泥人」这个名字是我按语意猜的，改 `dimensions.gd` 一行即可。
+自检：`tools/_dim.tscn`（9 个维度、圣殿锁着、森林/沙漠分流通路）。
+
 ## 上轮踩过的两个坑（别重蹈）
 
 - `TextureRect` 要**先设 `expand_mode = EXPAND_IGNORE_SIZE`，再设 `size`**；

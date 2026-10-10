@@ -1,0 +1,127 @@
+extends Control
+## 维度选择 —— 游戏的第一个界面。
+##
+## 先做最朴素的一版：**只有文字和按钮**，没有立绘、没有背景图。
+##
+## 流程：
+##   森林 → 还要选两次角色（主法师 + 祝福法师），走原来那两个界面
+##   其余 → 直接进游戏（各自的关卡和主角还没做，先占位）
+##   圣殿 → 最终 BOSS 的地方，现在还锁着
+
+const COLS := 3
+const ENTRY_SIZE := Vector2(300, 98)
+
+
+func _ready() -> void:
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.06, 0.06, 0.09)
+	add_child(bg)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center)
+
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 14)
+	center.add_child(col)
+
+	var title := Label.new()
+	title.text = "选择维度"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 46)
+	title.add_theme_color_override("font_color", Color(1.0, 0.90, 0.66))
+	title.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
+	title.add_theme_constant_override("outline_size", 8)
+	col.add_child(title)
+
+	var hint := Label.new()
+	hint.text = "每个维度住着一位主角。森林的主角还要选两次角色，其余维度直接开始。"
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 16)
+	hint.add_theme_color_override("font_color", Color(0.76, 0.74, 0.84))
+	col.add_child(hint)
+
+	var spacer := Control.new()
+	spacer.custom_minimum_size = Vector2(0, 10)
+	col.add_child(spacer)
+
+	var grid := GridContainer.new()
+	grid.columns = COLS
+	grid.add_theme_constant_override("h_separation", 16)
+	grid.add_theme_constant_override("v_separation", 16)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	col.add_child(grid)
+	for d in Dimensions.ALL:
+		grid.add_child(_entry(d))
+
+	# 有存档才给「继续游戏」——直接接回存档，不用重选维度。
+	if SaveSystem.has_save():
+		var spacer2 := Control.new()
+		spacer2.custom_minimum_size = Vector2(0, 8)
+		col.add_child(spacer2)
+		var cont := Button.new()
+		cont.text = "继续游戏（回到上一局的存档点）"
+		cont.custom_minimum_size = Vector2(0, 46)
+		cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cont.add_theme_font_size_override("font_size", 19)
+		cont.add_theme_stylebox_override("normal", _flat(Color(0.20, 0.16, 0.30)))
+		cont.add_theme_stylebox_override("hover", _flat(Color(0.30, 0.24, 0.42)))
+		cont.add_theme_stylebox_override("pressed", _flat(Color(0.38, 0.30, 0.52)))
+		cont.pressed.connect(_continue)
+		col.add_child(cont)
+
+
+func _entry(d: Dictionary) -> Button:
+	var locked := bool(d.get("locked", false))
+	var hero := str(d["hero"])
+	var b := Button.new()
+	b.custom_minimum_size = ENTRY_SIZE
+	b.text = "%s\n%s" % [str(d["name"]), hero if not locked else "%s（未开放）" % hero]
+	b.tooltip_text = str(d["desc"])
+	b.add_theme_font_size_override("font_size", 20)
+	var hue: Variant = d.get("hue", Color(0.6, 0.6, 0.7))
+	var tint: Color = hue if hue is Color else Color(0.6, 0.6, 0.7)
+	var base := tint.darkened(0.68)
+	b.add_theme_stylebox_override("normal", _flat(base, tint.darkened(0.15)))
+	b.add_theme_stylebox_override("hover", _flat(base.lightened(0.18), tint))
+	b.add_theme_stylebox_override("pressed", _flat(base.lightened(0.30), tint))
+	b.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
+	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	if locked:
+		# 最终 BOSS 的地方，现在进不去
+		b.disabled = true
+	else:
+		b.pressed.connect(_enter.bind(str(d["id"])))
+	return b
+
+
+func _enter(id: String) -> void:
+	if Dimensions.select(id).is_empty():
+		return
+	if Dimensions.needs_hero_pick():
+		# 森林：还是老规矩，先选主法师，再选祝福
+		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
+		return
+	# 其余维度：不走选人，直接开一局。
+	# （各自的关卡和主角还没做，先用默认出战组合进第一关占位。）
+	Mage.set_loadout(0, -1)
+	GameState.reset_all()
+	SaveSystem.delete_save()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func _continue() -> void:
+	SaveSystem.request_load()
+	get_tree().change_scene_to_file("res://scenes/main.tscn")
+
+
+func _flat(bg: Color, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(8)
+	return s
