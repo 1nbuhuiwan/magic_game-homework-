@@ -79,6 +79,15 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# 调试（F10）：打印场上所有“漂浮在关卡根节点下的特效/装饰节点”，附带世界
+	# 坐标和离主角的距离。再看到“远处出现一个很大的特效”时按一下，日志就能
+	# 直接指出那是哪个节点、谁生成的。
+	if event is InputEventKey:
+		var key := event as InputEventKey
+		if key.pressed and not key.echo and key.keycode == KEY_F10:
+			_dump_suspect_fx()
+			get_viewport().set_input_as_handled()
+			return
 	# 对话进行中由对话框优先消费输入，这里不再触发交互。
 	if DialogueSystem.is_active():
 		return
@@ -284,3 +293,30 @@ func _on_interact_area_exited(area: Area3D) -> void:
 		return
 	_interact_target = null
 	EventBus.interact_target_changed.emit(null)
+
+
+
+## 调试用（F10）：列出 current_scene 下所有会飘的 3D 节点（MeshInstance3D /
+## Sprite3D / Label3D —— 斩击、扩散圈、幻影、飘字都属于这一类），
+## 并标出离主角超过 4 米的“游离节点”。
+func _dump_suspect_fx() -> void:
+	print("========== FX DUMP (F10) ==========")
+	print("主角位置 %s" % str(global_position))
+	var total := 0
+	var far := 0
+	for child in get_tree().current_scene.get_children():
+		var node := child as Node3D
+		if node == null:
+			continue
+		if not (child is MeshInstance3D or child is Sprite3D or child is Label3D):
+			continue
+		var distance := node.global_position.distance_to(global_position)
+		if distance > 4.0:
+			far += 1
+		print("  [%s] %s  位置=%s  距主角=%.2fm  缩放=%s  分组=%s" % [
+				"远" if distance > 4.0 else "近", child.get_class(),
+				str(node.global_position), distance, str(node.scale),
+				str(child.get_groups())])
+		total += 1
+	print("  场上斩击节点(fx_slash)=%d" % get_tree().get_nodes_in_group("fx_slash").size())
+	print("========== FX DUMP END：共 %d 个，其中 >4m 的 %d 个 ==========" % [total, far])

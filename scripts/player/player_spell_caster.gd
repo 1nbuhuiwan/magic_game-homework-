@@ -32,6 +32,11 @@ const MELEE_RANGE := 2.6
 ## 再短就不是"攻速高"，而是按住 K 一秒砍 60 刀了。
 const MELEE_SWING_INTERVAL := 0.15
 const MELEE_DAMAGE_MULT := 1.8
+## 重做后的近战是**扇形扫击**：以主角为圆心、朝 _facing、半径 MELEE_RANGE、
+## 张角 MELEE_ARC_HALF_DEGREES×2，范围内的敌人**全部**吃一刀。
+## 不再“挑一个目标 + 朝它画一道弧光” —— 那套会生成跟角色脱节的月牙
+## （用户报的“远处/背后出现很大特效”）。重做后近战**不生成任何特效节点**。
+const MELEE_ARC_HALF_DEGREES := 100.0
 
 var _cooldown: float = 0.0
 ## 手动斩杀的挥刀间隔（K 键）。和法术冷却各走各的。
@@ -72,16 +77,15 @@ func _process(delta: float) -> void:
 		_cooldown = 0.0     # 保持待发，敌人一进范围立刻能打
 		return
 
-	# 骷髅人两套攻击：贴身 → 骨刀自动砍（换新骨，骨密度涨）；
+	# 骷髅人两套攻击：前方扇形里够得着 → 骨刀（换新骨，骨密度涨）；
 	# 够不着 → 骨刺（远程，每次都会掉骨密度）。手动那套见上面的 K。
-	# 骨刀只砍**前方锥内**的目标：背后贴脸的怪不再让弧光甩到背后，
-	# 这种时候交给骨刺（弹体朝后飞不刺眼，也符合“自动锁定最近的敌人”）。
-	# 注意这里和上面挑弹体目标用的是两套：锥外目标不进近战判定。
-	var melee := _nearest_enemy_in_cone()
-	if melee != null and HeroStats.has_melee() and _flat_distance(melee) <= MELEE_RANGE:
+	#
+	# **只要扇形里有目标就 return**（哪怕挥刀间隔还没到）：不然挥刀间隔里会
+	# 顺手漏一根骨刺出去，它那个长冷却反过来把骨刀卡成 1 秒才一刀。
+	if HeroStats.has_melee() and _has_melee_target():
 		if _swing_cd <= 0.0:
 			_swing_cd = _swing_interval()
-			_melee_strike(melee)
+			_melee_swing()
 		return
 
 	if not GameState.spend_mana(spell.mana_cost):
@@ -108,19 +112,20 @@ func _process(delta: float) -> void:
 	SpellBook.cast_weapon_scrolls()
 
 
-## 骨刀斩杀。直接打、不走弹体 —— 所以"这一下打死了没"当场就能知道，
-## 换新骨只认近战击杀，远程打死的不算。
+## 手动那一刀（K）走这里。重做版：一次**扇形扫击**，方向永远是 _facing。
 ##
-## 手动那一刀（K）走这里。目标**只从前方锥里挑**（见 AIM_CONE_DEGREES）——
-## 前方一个敌人都没有时朝 `_facing` 空挥，弧光绝不甩到角色背后。
-## （旧版是“永远朝最近的敌人”，背后贴怪时弧光会甩到背后，用户报过三次。）
+## 为什么不再“选一个目标”：旧版选完目标就朝它画一道 2.6m 的月牙，目标在背后
+## 或稍远时，那道月牙看起来就跟角色脱节 —— 用户报过四次“远处/背后出现很大特效”。
+## 现在判定和表现都以主角自己为原点，没有任何能跑偏的节点。
 func _melee_swing() -> void:
-	var target := _nearest_enemy_in_cone()
-	if target == null:
-			# 前方锥里没有目标：朝当前朝向空挥一下，让玩家知道自己按到了
-		_swing_visuals(_facing)
-		return
-	_melee_strike(target)
+	var dir := _facing
+	if dir.length_squared() < 0.001:
+		dir = Vector3.FORWARD
+	dir = dir.normalized()
+	var rig := get_parent().get_node_or_null("Rig")
+	if rig != null and rig.has_method("play_attack"):
+		rig.play_attack()
+	_melee_sweep(dir)
 
 
 ## 挥刀间隔：攻速越快间隔越短。没有技能冷却，只有它。
@@ -128,41 +133,44 @@ func _swing_interval() -> float:
 	return MELEE_SWING_INTERVAL / maxf(0.2, PlayerEffects.attack_speed_scale())
 
 
-func _melee_strike(target: Node3D) -> void:
-	var offset := target.global_position - global_position
-	offset.y = 0.0
-	var dir := offset.normalized() if offset.length() > 0.001 else _facing
-	_swing_visuals(dir)
-	# 够不着就是空挥：弧光照样朝那边扫，但碰不到
-	if _flat_distance(target) > MELEE_RANGE:
-		return
+## 自动挥刀要不要出手：前方扇形里有没有够得着的敌人。
+func _has_melee_target() -> bool:
+	return _nearest_enemy_in_arc(MELEE_ARC_HALF_DEGREES, MELEE_RANGE) != null
+
+
+## 扇形扫击：以主角为圆心、朝 dir、半径 MELEE_RANGE、半角 MELEE_ARC_HALF_DEGREES，
+## 范围内的敌人全部吃一刀，返回砍到几个。
+## **这里不生成任何特效节点** —— 只有挥臂动作 / 受击闪白 / 飘字 / 震屏。
+func _melee_sweep(dir: Vector3) -> int:
 	var spell := current_spell()
 	var base := spell.damage if spell != null else 10.0
 	var element := Mage.primary_element()
-	var kind: Variant = target.get("element")
-	var defender: int = kind if kind != null else -1
-	var damage := base * power_scale() * PlayerEffects.damage_scale() * MELEE_DAMAGE_MULT \
-			* Elements.effectiveness(element, defender)
-	target.take_damage(damage, dir, 3.0, Elements.effectiveness_color(element, defender))
-	EventBus.camera_shake_requested.emit(0.14, 0.12)
-	# take_damage 是当场结算的，所以这里读到的 health 就是这一刀之后的结果
-	var left: Variant = target.get("health")
-	if left != null and float(left) <= 0.0:
-		HeroStats.note_melee_kill()
-
-
-## 挥刀的动作 + 弧光。伤害不在这里 —— 够不着的时候只剩这一下。
-func _swing_visuals(dir: Vector3) -> void:
-	var rig := get_parent().get_node_or_null("Rig")
-	if rig != null and rig.has_method("play_attack"):
-		rig.play_attack()
-	SlashFx.spawn(global_position, dir, MELEE_RANGE)
-
-
-func _flat_distance(node: Node3D) -> float:
-	var off := node.global_position - global_position
-	off.y = 0.0
-	return off.length()
+	var cos_limit := cos(deg_to_rad(MELEE_ARC_HALF_DEGREES))
+	var hits := 0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null:
+			continue
+		var offset := enemy.global_position - global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 0.001 or distance > MELEE_RANGE:
+			continue
+		if dir.dot(offset / distance) < cos_limit:
+			continue
+		var kind: Variant = enemy.get("element")
+		var defender: int = kind if kind != null else -1
+		var damage := base * power_scale() * PlayerEffects.damage_scale() * MELEE_DAMAGE_MULT \
+				* Elements.effectiveness(element, defender)
+		enemy.take_damage(damage, dir, 3.0, Elements.effectiveness_color(element, defender))
+		# take_damage 当场结算，所以这里读到的 health 就是这一刀之后的结果
+		var left: Variant = enemy.get("health")
+		if left != null and float(left) <= 0.0:
+			HeroStats.note_melee_kill()
+		hits += 1
+	if hits > 0:
+		EventBus.camera_shake_requested.emit(0.14, 0.12)
+	return hits
 
 
 func current_spell() -> SpellData:
@@ -263,25 +271,21 @@ func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
 		projectile.launch(direction, spell.damage * power * PlayerEffects.damage_scale(),
 				spell.projectile_lifetime, spell.projectile_speed)
 
-## 前方锥的角度（度）：只从主角**面前**这个范围里挑目标，而不是“谁近打谁”。
-##
-## 为什么要有它：自动近战以前是“谁近打谁”。朝右走时背后贴上来一只小怪，
-## 弧光就会整个甩到主角背后 —— 玩家看到的是“我朝右打，左边冒出一个很大的
-## 月牙，还出现在角色背面”（贴图朝右、特效却在背后）。100° = 正面 200°，
-## 正后方（180°）打不到，侧面/侧后方还能砍到，近战手感不至于变得太挑。
+## 自动施法（弹体）的瞄准锥半角（度）：挑目标优先取锥内最近的敌人，
+## 锥里空了才退回全场最近 —— 所以不会“背对着怪完全不还手”。
 const AIM_CONE_DEGREES := 100.0
 
 
-## 前方锥内最近的敌人；锥里空了就返回 null（调用方自己退回 _nearest_enemy）。
-## 只按水平面算夹角，自动施法那套 _nearest_enemy() 保持原样不动。
-func _nearest_enemy_in_cone() -> Node3D:
+## 以 _facing 为中心的扇形里、max_distance 内最近的敌人；没有就返回 null。
+## 只按水平面算夹角。近战扫击和弹体瞄准共用它。
+func _nearest_enemy_in_arc(half_degrees: float, max_distance: float) -> Node3D:
 	var facing := Vector3(_facing.x, 0.0, _facing.z)
 	if facing.length_squared() < 0.001:
 		return null
 	facing = facing.normalized()
-	var cos_limit := cos(deg_to_rad(AIM_CONE_DEGREES))
+	var cos_limit := cos(deg_to_rad(half_degrees))
 	var best: Node3D = null
-	var best_distance := acquire_range
+	var best_distance := max_distance
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Node3D
 		if enemy == null:
@@ -298,7 +302,7 @@ func _nearest_enemy_in_cone() -> Node3D:
 	return best
 
 
-## 这次出手打谁：前方锥内最近 > 全场最近。
+## 这次出手打谁：瞄准锥内最近 > 全场最近。
 func _aim_enemy() -> Node3D:
-	var front := _nearest_enemy_in_cone()
+	var front := _nearest_enemy_in_arc(AIM_CONE_DEGREES, acquire_range)
 	return front if front != null else _nearest_enemy()

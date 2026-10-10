@@ -219,30 +219,24 @@ func _process(_d: float) -> void:
 		_check("那一刀砍到了（%.0f → %.0f）" % [_hp1, _dummy.health],
 				_dummy.health < _hp1)
 	elif frames == 256:
-		# 够不着的时候，弧光也必须朝着敌人 —— 不能用工人的移动朝向。
-		# （上一版就是用了 _facing，站在敌人背面按 K 弧光会飞到反方向去。）
+		# 重做后的近战不生成任何特效节点：空挥既没有弧光，也打不到范围外的怪。
 		for e in get_tree().get_nodes_in_group("enemy"):
 			e.queue_free()
 		if is_instance_valid(_dummy):
 			_dummy.queue_free()
 		for n in get_tree().get_nodes_in_group("fx_slash"):
-			n.free()                      # 清掉旧的弧光，只看这一刀
-		_dummy = _spawn_probe(3.2)          # 在 +X，够不着（>2.6）
+			n.free()
+		_dummy = _spawn_probe(3.2)          # 在 +X，够不着（> 2.6m）
 		_swinger._facing = Vector3(0.0, 0.0, -1.0)   # 故意和敌人方向差 90°
 		_swinger._swing_cd = 0.0
+		_hp0 = _dummy.health
 		_swinger._melee_swing()
 	elif frames == 258:
-		var fx := get_tree().get_nodes_in_group("fx_slash")
-		if fx.is_empty():
-			_check("够不着时也该有弧光（空挥）", false)
-		else:
-			var swinger := _swinger as Node3D
-			var off: Vector3 = _dummy.global_position - swinger.global_position
-			var want: float = atan2(-off.x, -off.z)
-			var got: float = fx[0]._dir_angle
-			_check("够不着时弧光朝着敌人（弧光 %.0f° / 敌人 %.0f° / 朝向 0°）"
-					% [rad_to_deg(got), rad_to_deg(want)],
-					absf(angle_difference(got, want)) < 0.05)
+		_check("空挥不生成任何斩击节点（fx_slash 组为空）",
+				get_tree().get_nodes_in_group("fx_slash").is_empty())
+		_check("够不着的怪一点血没掉（%.0f → %.0f）" % [_hp0, _dummy.health],
+				is_equal_approx(_dummy.health, _hp0))
+		get_tree().quit()
 		get_tree().quit()
 
 func _key_event(down: bool) -> void:
