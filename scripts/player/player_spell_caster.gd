@@ -116,7 +116,7 @@ func _melee_swing() -> void:
 		var rig := get_parent().get_node_or_null("Rig")
 		if rig != null and rig.has_method("play_attack"):
 			rig.play_attack()
-		SkillRing.spawn(global_position, MELEE_RANGE * 0.8, Color(0.90, 0.88, 0.78))
+		SlashFx.spawn(global_position, _facing, MELEE_RANGE * 0.85)
 		return
 	_melee_strike(target)
 
@@ -141,7 +141,8 @@ func _melee_strike(target: Node3D) -> void:
 	offset.y = 0.0
 	var push := offset.normalized() if offset.length() > 0.001 else _facing
 	target.take_damage(damage, push, 3.0, Elements.effectiveness_color(element, defender))
-	SkillRing.spawn(global_position, MELEE_RANGE, Color(0.94, 0.92, 0.80))
+	# 斩击特效：朝目标扫出去的一道人字形弧光
+	SlashFx.spawn(global_position, push, MELEE_RANGE)
 	EventBus.camera_shake_requested.emit(0.14, 0.12)
 	# take_damage 是当场结算的，所以这里读到的 health 就是这一刀之后的结果
 	var left: Variant = target.get("health")

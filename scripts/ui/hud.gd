@@ -573,7 +573,12 @@ func _refresh_mage_line() -> void:
 	var line := "出战：%s（%s）" % [active.display_name if active else "无", tag]
 	if Mage.blessing != null:
 		line += "　TAB ⇄"
-	_mage_line.text = "%s　Lv.%d\n%s" % [line, GameState.level, active.summary() if active else ""]
+	# 第二行平时报的是"法术 + 温湿度耐受"。维度主角压根不吃那套（连 Survival
+	# 都关了），报耐受只是噪音 —— 只留法术名。
+	var detail := active.summary() if active != null else ""
+	if HeroStats.active() and active != null and active.spell != null:
+		detail = active.spell.display_name
+	_mage_line.text = "%s　Lv.%d\n%s" % [line, GameState.level, detail]
 	# 头像跟着当前出战的那位法师换色
 	var palette := "arcane"
 	if active != null and active.spell != null:
