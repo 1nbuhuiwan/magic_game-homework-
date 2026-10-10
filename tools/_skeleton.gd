@@ -4,6 +4,9 @@ const EPS := 0.001
 var frames := 0
 var _probe: Node3D
 var _probe_hp := 0.0
+var _prey: Node3D
+var _age0 := 0.0
+var _den0 := 0.0
 
 func _ready() -> void:
 	_setup.call_deferred()
@@ -54,12 +57,23 @@ func _process(_d: float) -> void:
 				HeroStats.attack_scale() < 1.0)
 		_check("状态里报了骨折", HeroStats.status_text().contains("骨折"))
 	elif frames == 35:
-		# 骨龄：击杀补新骨压回去
+		# 骨龄：**只有骨刀斩杀**才补新骨
 		HeroStats.setup("skeleton")
 		_shot("bone_age", 55.0)
-		HeroStats._on_enemy_died(null, Vector3.ZERO)
-		_check("击杀补新骨，骨龄降（55 → %.0f）" % HeroStats.value("bone_age"),
+		_shot("bone_density", 30.0)
+		HeroStats.note_melee_kill()
+		_check("近战斩杀补新骨，骨龄降（55 → %.0f）" % HeroStats.value("bone_age"),
 				HeroStats.value("bone_age") < 55.0)
+		_check("近战斩杀同时涨骨密度（30 → %.0f）" % HeroStats.value("bone_density"),
+				HeroStats.value("bone_density") > 30.0)
+		# 远程：掉骨密度，但不补新骨
+		var age0 := HeroStats.value("bone_age")
+		var den0 := HeroStats.value("bone_density")
+		HeroStats.note_ranged_shot()
+		_check("远程骨刺掉骨密度（%.0f → %.0f）" % [den0, HeroStats.value("bone_density")],
+				HeroStats.value("bone_density") < den0)
+		_check("远程不补新骨（骨龄 %.1f → %.1f）"
+				% [age0, HeroStats.value("bone_age")], is_equal_approx(HeroStats.value("bone_age"), age0))
 		# 骨龄超标：移速变慢 + 骨密度往下掉
 		_shot("bone_age", 100.0)
 		_check("骨龄超标时移速变慢（%.2f）" % HeroStats.move_scale(),
@@ -103,6 +117,12 @@ func _process(_d: float) -> void:
 		_check("没有专属数值时钩子全部放行",
 				HeroStats.can_attack() and is_equal_approx(HeroStats.move_scale(), 1.0)
 				and is_equal_approx(HeroStats.damage_taken_scale(), 1.0))
+	elif frames == 52:
+		# 表盘的切换发生在 HUD 的 _process 里，所以隔几帧再看
+		var hud := get_tree().current_scene.get_node_or_null("HUD")
+		_check("法师维度下左下角还是温度/湿度/精神",
+				hud != null and hud._survival_gauges[0].visible
+				and (hud._hero_gauges.is_empty() or not hud._hero_gauges[0].visible))
 	elif frames == 55:
 		# 端到端：贴脸放一只怪，看"凡人不能攻击"是不是真的挡住了自动攻击
 		HeroStats.setup("skeleton")
@@ -120,13 +140,37 @@ func _process(_d: float) -> void:
 		_check("变回骷髅了", not HeroStats.is_mortal())
 		_probe_hp = _probe.health
 	elif frames == 170:
-		_check("变回来之后开始打得到它（血量 %.1f → %.1f）"
-				% [_probe_hp, _probe.health], _probe.health < _probe_hp)
+		# 这几秒里它可能已经被打死了，所以两种结果都算过
+		var alive := is_instance_valid(_probe)
+		_check("变回来之后开始打得到它（血量 %.1f → %s）"
+				% [_probe_hp, "%.1f" % _probe.health if alive else "已击杀"],
+				not alive or float(_probe.health) < _probe_hp)
+	elif frames == 180:
+		# 端到端：贴脸的怪被**骨刀**砍死 → 换到新骨（骨龄降、骨密度涨）
+		# 先把上一只清掉 —— 它会自己蹦过来，把"最近的敌人"抢走。
+		if is_instance_valid(_probe):
+			_probe.queue_free()
+		HeroStats.setup("skeleton")
+		_shot("bone_age", 50.0)
+		_shot("bone_density", 30.0)
+		_age0 = HeroStats.value("bone_age")
+		_den0 = HeroStats.value("bone_density")
+		_prey = _spawn_probe(2.0)
+		_prey.health = 8.0            # 一刀就能砍死，专门验"近战击杀换新骨"
+	elif frames == 230:
+		_check("贴脸的怪被骨刀砍死了",
+				not is_instance_valid(_prey) or float(_prey.health) <= 0.0)
+		_check("骨刀换到新骨：骨龄降（%.1f → %.1f）"
+				% [_age0, HeroStats.value("bone_age")],
+				HeroStats.value("bone_age") < _age0)
+		_check("骨刀换到新骨：骨密度涨（%.1f → %.1f）"
+				% [_den0, HeroStats.value("bone_density")],
+				HeroStats.value("bone_density") > _den0)
 		get_tree().quit()
 
-func _spawn_probe() -> Node3D:
+func _spawn_probe(dist: float = 4.0) -> Node3D:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	var slime: Node3D = load("res://scenes/enemies/slime.tscn").instantiate()
 	get_tree().current_scene.add_child(slime)
-	slime.global_position = player.global_position + Vector3(4.0, 0.0, 0.0)
+	slime.global_position = player.global_position + Vector3(dist, 0.0, 0.0)
 	return slime

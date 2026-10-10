@@ -25,6 +25,12 @@ enum Role {
 ## 1.0 = 每颗都是满伤，升级收益最爽；调小一点可以让"变散弹"涨得没那么猛。
 @export_range(0.2, 1.0, 0.05) var extra_pellet_damage_scale: float = 1.0
 
+## 骷髅人的骨刀：够得着就贴身斩杀，够不着才丢骨刺（见 _process 里的分支）。
+## **只有斩杀才算换新骨**，所以这个射程其实就是"骨密度的回本距离"。
+const MELEE_RANGE := 2.6
+const MELEE_COOLDOWN := 0.45
+const MELEE_DAMAGE_MULT := 2.6
+
 var _cooldown: float = 0.0
 var _facing: Vector3 = Vector3.FORWARD
 
@@ -50,6 +56,14 @@ func _process(delta: float) -> void:
 	if aim_mode == AimMode.NEAREST_ENEMY and target == null:
 		_cooldown = 0.0     # 保持待发，敌人一进范围立刻能打
 		return
+
+	# 骷髅人两套攻击：贴身 → 骨刀斩杀（换新骨，骨密度涨）；
+	# 够不着 → 骨刺（远程，每次都会掉骨密度）。
+	if target != null and HeroStats.has_melee() and _flat_distance(target) <= MELEE_RANGE:
+		_melee_strike(target)
+		_cooldown = MELEE_COOLDOWN
+		return
+
 	if not GameState.spend_mana(spell.mana_cost):
 		return
 
@@ -68,8 +82,41 @@ func _process(delta: float) -> void:
 	if rig != null and rig.has_method("play_attack"):
 		rig.play_attack()
 	_cast(spell, power)
+	# 远程是吃老本：每放一次骨刺，骨密度掉一点
+	HeroStats.note_ranged_shot()
 	# 附在法器上的祝福卷轴跟着这一次普通攻击一起放（各有各的冷却）。
 	SpellBook.cast_weapon_scrolls()
+
+
+## 骨刀斩杀。直接打、不走弹体 —— 所以"这一下打死了没"当场就能知道，
+## 换新骨只认近战击杀，远程打死的不算。
+func _melee_strike(target: Node3D) -> void:
+	var rig := get_parent().get_node_or_null("Rig")
+	if rig != null and rig.has_method("play_attack"):
+		rig.play_attack()
+	var spell := current_spell()
+	var base := spell.damage if spell != null else 10.0
+	var element := Mage.primary_element()
+	var kind: Variant = target.get("element")
+	var defender: int = kind if kind != null else -1
+	var damage := base * power_scale() * PlayerEffects.damage_scale() * MELEE_DAMAGE_MULT \
+			* Elements.effectiveness(element, defender)
+	var offset := target.global_position - global_position
+	offset.y = 0.0
+	var push := offset.normalized() if offset.length() > 0.001 else _facing
+	target.take_damage(damage, push, 3.0, Elements.effectiveness_color(element, defender))
+	SkillRing.spawn(global_position, MELEE_RANGE, Color(0.94, 0.92, 0.80))
+	EventBus.camera_shake_requested.emit(0.14, 0.12)
+	# take_damage 是当场结算的，所以这里读到的 health 就是这一刀之后的结果
+	var left: Variant = target.get("health")
+	if left != null and float(left) <= 0.0:
+		HeroStats.note_melee_kill()
+
+
+func _flat_distance(node: Node3D) -> float:
+	var off := node.global_position - global_position
+	off.y = 0.0
+	return off.length()
 
 
 func current_spell() -> SpellData:

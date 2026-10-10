@@ -1,0 +1,69 @@
+extends Control
+## 维度主角的一条专属数值：弧形表盘 + 指针 + 数字。
+##
+## 和 `stat_gauge` 长得一样、摆在同一排位置，只是数据从 `HeroStats` 来。
+## 专属数值没有"安全区"，所以弧上画的是**已经攒了多少**；
+## 骨龄那条额外画一根阈值刻度（过线就开始变慢、掉骨密度）。
+
+@export var stat_id: String = ""
+@export var title: String = ""
+
+const START_DEG := 135.0
+const SWEEP_DEG := 270.0
+const THICKNESS := 7.0
+
+@onready var caption: Label = $Caption
+
+
+func _ready() -> void:
+	caption.text = title
+	if HeroStats.defs.has(stat_id):
+		caption.add_theme_color_override("font_color", HeroStats.defs[stat_id]["color"])
+	queue_redraw()
+
+
+func _process(_delta: float) -> void:
+	queue_redraw()
+
+
+func _angle_for(value: float) -> float:
+	return deg_to_rad(START_DEG + SWEEP_DEG * clampf(value / 100.0, 0.0, 1.0))
+
+
+func _draw() -> void:
+	if not HeroStats.defs.has(stat_id):
+		return
+	var color: Color = HeroStats.defs[stat_id]["color"]
+	var value := HeroStats.value(stat_id)
+	var center := Vector2(size.x * 0.5, size.y * 0.52)
+	var radius := minf(size.x, size.y * 1.15) * 0.40
+	var points := 48
+
+	# 轨道 + 已经攒到的那一段
+	draw_arc(center, radius, _angle_for(0.0), _angle_for(100.0), points,
+			Color(0.16, 0.13, 0.20, 0.9), THICKNESS, true)
+	draw_arc(center, radius, _angle_for(0.0), _angle_for(value), points,
+			color, THICKNESS, true)
+
+	# 骨龄的阈值刻度：过线之后移速掉、骨密度也开始掉
+	if stat_id == "bone_age":
+		var ta := _angle_for(HeroStats.BONE_AGE_THRESHOLD)
+		var tdir := Vector2(cos(ta), sin(ta))
+		draw_line(center + tdir * (radius - THICKNESS * 1.1),
+				center + tdir * (radius + THICKNESS * 1.1),
+				Color(1.0, 0.62, 0.40, 0.95), 2.0, true)
+
+	# 指针
+	var a := _angle_for(value)
+	var dir := Vector2(cos(a), sin(a))
+	var tip := center + dir * (radius - THICKNESS * 0.5)
+	var tail := center + dir * (radius * 0.42)
+	draw_line(tail, tip, Color(1.0, 0.88, 0.45), 2.5, true)
+	draw_circle(tip, 3.0, Color(1.0, 0.92, 0.55))
+
+	# 中间的数字
+	var font := ThemeDB.fallback_font
+	var text := str(roundi(value))
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+	draw_string(font, center - Vector2(w * 0.5, -5), text,
+			HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.96, 0.94, 1.0))

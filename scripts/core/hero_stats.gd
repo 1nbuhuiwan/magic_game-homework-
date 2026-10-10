@@ -43,8 +43,13 @@ const BONE_DECAY := 4.0
 const BONE_AGE_START := 20.0
 const BONE_AGE_THRESHOLD := 60.0
 const BONE_AGE_RATE := 1.0              ## 每秒自然增长
-const BONE_AGE_PER_KILL := -2.0         ## 每杀一只补的新骨
+const BONE_AGE_PER_KILL := -2.0         ## 每"近战"杀一只补的新骨
 const AGE_MOVE_PENALTY_MAX := 0.25      ## 骨龄 100 时移速最多降这么多
+
+## 两套攻击：远程丢骨刺**吃老本**（骨密度掉），贴身用骨刀斩杀**才换得到新骨**。
+## 所以想维持骨密度就得往怪堆里钻 —— 这是骷髅人的核心取舍。
+const RANGED_DENSITY_COST := 1.2        ## 每放一次骨刺掉多少骨密度
+const MELEE_BONE_GAIN := 6.0            ## 骨刀斩杀换回多少骨密度
 
 ## 重生进度：肉体在骨头上反复"重生→衰老→腐败"。
 ## 长满 = 变回凡人，**不能攻击**，只能等它自己腐败回去。
@@ -54,6 +59,9 @@ const REBIRTH_DECAY_RATE := 12.0        ## 变凡后每秒腐败回去
 const DECAY_SUPPRESS := 22.0            ## 腐坏魔法一次压掉多少
 const DECAY_COOLDOWN := 5.0
 const DECAY_MANA := 6.0
+## 腐坏魔法顺手腐化周围的敌人。**伤害很低** —— 它是控制手段，不是输出手段。
+const DECAY_DAMAGE := 5.0
+const DECAY_RADIUS := 4.0
 
 var hero_id: String = ""
 ## id -> 当前值
@@ -64,10 +72,6 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
-
-
-func _ready() -> void:
-	EventBus.enemy_died.connect(_on_enemy_died)
 
 
 ## 进维度时调。传 "" 或森林那种没有专属数值的维度 = 整套关掉。
@@ -115,7 +119,7 @@ func _process(delta: float) -> void:
 
 
 func _tick_skeleton(delta: float) -> void:
-	# 骨龄：一直在涨，只有击杀能补新骨（见 _on_enemy_died）
+	# 骨龄：一直在涨，只有**骨刀斩杀**能补新骨压回去（见 note_melee_kill）
 	add("bone_age", BONE_AGE_RATE * delta)
 	var aged := value("bone_age") >= BONE_AGE_THRESHOLD
 	# 骨密度：骨龄没超标就慢慢变硬，超标了就开始变脆
@@ -134,13 +138,26 @@ func _tick_skeleton(delta: float) -> void:
 			changed.emit()
 
 
-## 击杀 = 补进新骨，压住骨龄。这是玩家唯一的"续命"手段。
-func _on_enemy_died(_enemy: Node3D, _at: Vector3) -> void:
-	if not active():
+## 骨刀斩杀了一只怪 —— **只有近距离击杀才算"换新骨"**：
+## 骨龄被压回去，骨密度一起涨。远距离打死的不算（不调这个）。
+func note_melee_kill() -> void:
+	if hero_id != "skeleton":
 		return
-	match hero_id:
-		"skeleton":
-			add("bone_age", BONE_AGE_PER_KILL)
+	add("bone_age", BONE_AGE_PER_KILL)
+	add("bone_density", MELEE_BONE_GAIN)
+	changed.emit()
+
+
+## 每放一次骨刺（远程）骨密度掉一点。远程是吃老本，不是白打的。
+func note_ranged_shot() -> void:
+	if hero_id != "skeleton":
+		return
+	add("bone_density", -RANGED_DENSITY_COST)
+
+
+## 这位主角有没有"贴身斩杀"这套（决定施法那边要不要走骨刀分支）。
+func has_melee() -> bool:
+	return hero_id == "skeleton"
 
 
 # ── 钩子：给别的系统读 ─────────────────────────────────────────────────
@@ -224,7 +241,18 @@ func cast_decay() -> bool:
 	add("rebirth", -DECAY_SUPPRESS)
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
-		SkillRing.spawn(player.global_position, 3.2, Color(0.46, 0.72, 0.38))
+		SkillRing.spawn(player.global_position, DECAY_RADIUS, Color(0.46, 0.72, 0.38))
+		# 顺手腐化一圈 —— 伤害很低，纯粹是"压场"
+		for node in get_tree().get_nodes_in_group("enemy"):
+			var enemy := node as Node3D
+			if enemy == null or not enemy.has_method("take_damage"):
+				continue
+			var off := enemy.global_position - player.global_position
+			off.y = 0.0
+			if off.length() > DECAY_RADIUS:
+				continue
+			var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
+			enemy.take_damage(DECAY_DAMAGE, push, 0.5, Color(0.5, 0.8, 0.4))
 	changed.emit()
 	return true
 

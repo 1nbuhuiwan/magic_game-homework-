@@ -40,6 +40,12 @@ var _book_holder: Control
 var _minimap_rect: TextureRect
 var _minimap_cam: Camera3D
 var _screen_tint: ColorRect
+## 左下角那排表盘：法师跑温度/湿度/精神，维度主角跑自己的三条。
+## 两套**同一个位置**，按 HeroStats 有没有内容互相顶替。
+var _survival_gauges: Array[Control] = []
+var _hero_gauges: Array[Control] = []
+## 这排主角表盘是照哪个主角建的。主角换了就重建（正常流程里进维度时已经建好了）。
+var _hero_gauges_for: String = ""
 
 var _toast_tween: Tween = null
 var _level: Node = null
@@ -74,19 +80,10 @@ func _ready() -> void:
 	_build_books()
 	_build_minimap()
 	_build_banners()
-	_build_hero_panel()
 
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 	_refresh_books(false)
 	_sync_from_state()
-
-
-## 左上角：维度主角的专属数值（森林那套法师没有，面板自己会藏）。
-func _build_hero_panel() -> void:
-	var panel := Control.new()
-	panel.set_script(load("res://scripts/ui/hero_panel.gd"))
-	panel.position = Vector2(20, 72)
-	_root.add_child(panel)
 
 
 func _process(delta: float) -> void:
@@ -95,6 +92,21 @@ func _process(delta: float) -> void:
 	_update_level_banner()
 	_update_skills()
 	_update_minimap()
+	_sync_gauge_mode()
+
+
+## 左下角那排表盘显示谁：法师那三条（温度/湿度/精神），还是维度主角的专属数值。
+func _sync_gauge_mode() -> void:
+	if _survival_gauges.is_empty() and _hero_gauges.is_empty() \
+			and HeroStats.hero_id == _hero_gauges_for:
+		return
+	if HeroStats.hero_id != _hero_gauges_for:
+		_rebuild_hero_gauges()
+	var hero := HeroStats.active()
+	for g in _survival_gauges:
+		g.visible = not hero
+	for g in _hero_gauges:
+		g.visible = hero
 
 
 # ── 搭建 ───────────────────────────────────────────────────────────────
@@ -123,6 +135,27 @@ func _build_bottom_left() -> void:
 		gauge.title = ["温度", "湿度", "精神"][i]
 		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
 		_root.add_child(gauge)
+		_survival_gauges.append(gauge)
+	# 维度主角的专属数值占**同一个位置**：有专属数值就顶掉法师那三条。
+	_rebuild_hero_gauges()
+	_sync_gauge_mode()
+
+
+func _rebuild_hero_gauges() -> void:
+	for g in _hero_gauges:
+		g.queue_free()
+	_hero_gauges.clear()
+	_hero_gauges_for = HeroStats.hero_id
+	var i := 0
+	for id in HeroStats.defs:
+		var gauge: Control = load("res://scenes/ui/hero_gauge.tscn").instantiate()
+		gauge.stat_id = str(id)
+		gauge.title = str(HeroStats.defs[id]["label"])
+		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
+		gauge.visible = false
+		_root.add_child(gauge)
+		_hero_gauges.append(gauge)
+		i += 1
 
 	# 头像 + 经验环
 	_xp_ring = Control.new()
@@ -556,6 +589,14 @@ func _update_status_line() -> void:
 	if affinity > 0.0:
 		parts.append("冰系亲和 +%d%%" % roundi(
 				affinity * PlayerEffects.ICE_AFFINITY_MAX_BONUS * 100.0))
+	# 维度主角那套自己的状态（骨折 / 凡人）也报在这一行
+	if HeroStats.active():
+		var hero_line := HeroStats.status_text()
+		if hero_line != "":
+			parts.append(hero_line)
+		if HeroStats.has_melee():
+			var cd := HeroStats.decay_cooldown_left()
+			parts.append("Q 腐坏：就绪" if cd <= 0.0 else "Q 腐坏：%.1fs" % cd)
 	_status_line.text = "　".join(parts)
 
 

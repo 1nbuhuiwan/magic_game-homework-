@@ -54,6 +54,10 @@ func temperature() -> SurvivalStat:
 
 
 func push(id: String, amount: float) -> void:
+	# 关掉的时候连"推"也一起关：不然数值会在背地里漂，
+	# 玩家看不到（维度主角压根不显示这三条），惩罚却照吃。
+	if not active:
+		return
 	var stat := get_stat(id)
 	if stat == null or is_zero_approx(amount):
 		return

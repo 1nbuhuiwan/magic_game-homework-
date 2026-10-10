@@ -14,6 +14,10 @@ const PROP_DIR := "res://assets/sprites/props"
 
 func _ready() -> void:
 	super()
+	# 维度主角不吃法师那套（温度/湿度/精神）—— 左下角那排表盘换成他自己的数值。
+	# 这里把 active 关掉，免得三条数值在背地里漂：玩家看不见，却照样吃惩罚。
+	if HeroStats.active():
+		Survival.active = false
 	_apply_theme()
 
 

@@ -51,6 +51,13 @@ func _process(_d: float) -> void:
 				HeroStats.active() and HeroStats.hero_id == "skeleton")
 		_check("专属数值是骨密度/骨龄/重生", HeroStats.stats.size() == 3
 				and HeroStats.stats.has("bone_density"))
+		# 法师那三条（温度/湿度/精神）在维度主角身上要关掉，
+		# 左下角那排表盘换成主角自己的
+		_check("维度里关掉了法师的生存数值", not Survival.active)
+		var hud := get_tree().current_scene.get_node_or_null("HUD")
+		_check("左下角换成主角的三条（法师那三条藏起来）",
+				hud._hero_gauges.size() == 3 and hud._hero_gauges[0].visible
+				and not hud._survival_gauges[0].visible)
 		get_viewport().get_texture().get_image().save_png("user://_dim_desert.png")
 		print("[截图] user://_dim_desert.png")
 	elif frames == 44:
