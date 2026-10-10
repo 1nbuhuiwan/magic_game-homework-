@@ -28,6 +28,13 @@ var _slash_nodes := 0
 var _stray := 0
 var _stray_detail: Array[String] = []
 var _seen_nodes := {}
+var _g_mob: Node3D
+var _fx_frames := 0
+var _fx_bad_parent := 0
+var _fx_far := 0
+var _fx_max_dist := 0.0
+var _fx_live := {}
+var _fx_life_max_ms := 0
 
 func _ready() -> void:
 	_setup.call_deferred()
@@ -91,6 +98,30 @@ func _scan_strays() -> void:
 		if d > 5.0:
 			_stray += 1
 			_stray_detail.append("%s 距 %.1fm" % [child.get_class(), d])
+
+## 近战表现自检：必须挂在主角身下、必须贴着主角、必须 0.25 秒内自己释放。
+func _scan_melee_fx() -> void:
+	var live := {}
+	for node in get_tree().get_nodes_in_group("fx_melee"):
+		var fx := node as Node3D
+		if fx == null:
+			continue
+		_fx_frames += 1
+		live[fx.get_instance_id()] = true
+		if fx.get_parent() != _player:
+			_fx_bad_parent += 1
+		var d := fx.global_position.distance_to(_player.global_position)
+		_fx_max_dist = maxf(_fx_max_dist, d)
+		if d >= 3.0:
+			_fx_far += 1
+		if not _fx_live.has(fx.get_instance_id()):
+			_fx_live[fx.get_instance_id()] = Time.get_ticks_msec()
+	var now := Time.get_ticks_msec()
+	for id in _fx_live.keys():
+		if not live.has(id):
+			_fx_life_max_ms = maxi(_fx_life_max_ms, now - int(_fx_live[id]))
+			_fx_live.erase(id)
+
 
 func _process(_d: float) -> void:
 	frames += 1
@@ -179,5 +210,32 @@ func _process(_d: float) -> void:
 		Input.parse_input_event(ev)
 	elif frames == 385:
 		_check("F F10 调试键不报错（FX DUMP 已在上面的日志里）", true)
+		# G：近战表现（MeleeSweepFx）必须锚在主角身上、并且自己释放
+		_wipe()
+		_g_mob = _spawn(Vector3(2.4, 0, 0))
+		_caster._facing = Vector3(1, 0, 0)
+		_caster._swing_cd = 0.0
+		_caster._melee_swing()
+		_fx_frames = 0
+		_fx_bad_parent = 0
+		_fx_far = 0
+		_fx_max_dist = 0.0
+		_fx_live.clear()
+		_fx_life_max_ms = 0
+		print("[G] 近战表现：必须挂在主角身下、离主角 <3m、0.25 秒内自释放")
+	elif frames > 385 and frames <= 420:
+		_wipe([_g_mob])
+		_pin()
+		if is_instance_valid(_g_mob):
+			_g_mob.global_position = Vector3(2.4, 0, 0)
+		_caster._facing = Vector3(1, 0, 0)
+		_scan_melee_fx()
+	elif frames == 425:
+		_check("G 近战表现真的出现过（扫到 %d 帧，防空验证）" % _fx_frames, _fx_frames > 0)
+		_check("G 表现始终挂在主角身下（越权 %d 次）" % _fx_bad_parent,
+				_fx_frames > 0 and _fx_bad_parent == 0)
+		_check("G 表现离主角始终 <3m（实测最远 %.2fm）" % _fx_max_dist, _fx_max_dist < 3.0)
+		_check("G 表现 0.25 秒内自释放（实测最长 %d ms）" % _fx_life_max_ms,
+				_fx_frames > 0 and _fx_life_max_ms > 0 and _fx_life_max_ms <= 250)
 		print("PROBE DONE")
 		get_tree().quit()

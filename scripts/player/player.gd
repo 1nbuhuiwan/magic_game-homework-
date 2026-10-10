@@ -318,5 +318,7 @@ func _dump_suspect_fx() -> void:
 				str(node.global_position), distance, str(node.scale),
 				str(child.get_groups())])
 		total += 1
-	print("  场上斩击节点(fx_slash)=%d" % get_tree().get_nodes_in_group("fx_slash").size())
+	print("  场上斩击节点(fx_slash)=%d  近战表现(fx_melee)=%d" % [
+			get_tree().get_nodes_in_group("fx_slash").size(),
+			get_tree().get_nodes_in_group("fx_melee").size()])
 	print("========== FX DUMP END：共 %d 个，其中 >4m 的 %d 个 ==========" % [total, far])

@@ -126,6 +126,11 @@ func _melee_swing() -> void:
 	if rig != null and rig.has_method("play_attack"):
 		rig.play_attack()
 	_melee_sweep(dir)
+	# 表现：一道贴在主角身下的扇形短弧（锚死；约束见 scripts/fx/melee_sweep.gd）
+	var element := Mage.primary_element()
+	var tint := Elements.tint(element) if element != Elements.Kind.NONE else Color(0.96, 0.94, 0.86)
+	MeleeSweepFx.spawn(get_parent() as Node3D, dir, MELEE_RANGE,
+			Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0), 1.0))
 
 
 ## 挥刀间隔：攻速越快间隔越短。没有技能冷却，只有它。
