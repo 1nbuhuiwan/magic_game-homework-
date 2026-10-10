@@ -105,12 +105,16 @@ func _enter(id: String) -> void:
 		# 森林：还是老规矩，先选主法师，再选祝福
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 		return
-	# 其余维度：不走选人，直接开一局。
-	# （各自的关卡和主角还没做，先用默认出战组合进第一关占位。）
-	Mage.set_loadout(0, -1)
+	# 其余维度：不走选人，直接开一局 —— 主角是这一维度定死的，
+	# 场景是同一套骨架按维度主题现搭的（见 dimension_level.tscn）。
+	var hero := Dimensions.hero_mage(id)
+	if hero != null:
+		Mage.set_hero(hero)
+	else:
+		Mage.set_loadout(0, -1)
 	GameState.reset_all()
 	SaveSystem.delete_save()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file("res://scenes/world/dimension_level.tscn")
 
 
 func _continue() -> void:

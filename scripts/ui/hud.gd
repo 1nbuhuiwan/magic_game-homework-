@@ -443,7 +443,9 @@ func _update_level_banner() -> void:
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
 		_update_boss_bar()
 	elif _level.phase == 2:                    # CLEARED
-		_level_banner.text = "第一关 · 通关"
+		# 森林之外没有"第一关"这回事，报维度名
+		_level_banner.text = ("第一关 · 通关" if Dimensions.current_id == "forest"
+				else "%s · 清空" % str(Dimensions.current().get("name", "维度")))
 		_level_banner.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
 		_set_boss_bar(false)
 	elif _level.phase == 3:                    # MYSTERY
@@ -452,7 +454,9 @@ func _update_level_banner() -> void:
 		_set_boss_bar(false)
 	else:
 		var t: float = _level.time_left
-		_level_banner.text = "存活 %d:%02d" % [int(t) / 60, int(t) % 60]
+		var head := "" if Dimensions.current_id == "forest" \
+				else "%s · " % str(Dimensions.current().get("name", ""))
+		_level_banner.text = "%s存活 %d:%02d" % [head, int(t) / 60, int(t) % 60]
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
 		_set_boss_bar(false)
 

@@ -36,8 +36,20 @@ func _process(_d: float) -> void:
 		print("[分流] 沙漠 → 直接进游戏")
 		_menu._enter("desert")
 	elif frames == 38:
-		_check("沙漠确实直接进了关卡（现在=%s）" % get_tree().current_scene.name,
-				get_tree().current_scene.name == "Main")
+		_check("沙漠进的是维度关卡（现在=%s）" % get_tree().current_scene.name,
+				get_tree().current_scene.name == "DimensionLevel")
+		_check("主角是骷髅人（实际 %s）" % str(Mage.primary.display_name),
+				Mage.primary != null and Mage.primary.display_name == "骷髅人")
+		var rig := get_tree().get_first_node_in_group("player").get_node("Rig")
+		_check("角色分件换成了 skeleton（实际 %s）" % rig._palette,
+				rig._palette == "skeleton")
+		var props := get_tree().current_scene.get_node_or_null("Props")
+		_check("边界撒了仙人掌（实际 %d 个）" % (props.get_child_count() if props else 0),
+				props != null and props.get_child_count() == 34)
+		_check("地面按维度染了色", _ground_tinted())
+		get_viewport().get_texture().get_image().save_png("user://_dim_desert.png")
+		print("[截图] user://_dim_desert.png")
+	elif frames == 44:
 		get_tree().change_scene_to_file(MENU)
 	elif frames == 50:
 		_menu = get_tree().current_scene
@@ -51,3 +63,11 @@ func _process(_d: float) -> void:
 		print("[截图] user://_pick_hero.png")
 	elif frames == 70:
 		get_tree().quit()
+
+## 地面颜色是不是真的按维度换了（对比森林的白）。
+func _ground_tinted() -> bool:
+	var mesh := get_tree().current_scene.get_node_or_null("Ground/Mesh") as MeshInstance3D
+	if mesh == null:
+		return false
+	var mat := mesh.material_override as StandardMaterial3D
+	return mat != null and mat.albedo_color != Color.WHITE

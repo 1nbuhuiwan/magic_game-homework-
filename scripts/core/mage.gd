@@ -55,6 +55,21 @@ func set_loadout(p_primary: int, p_blessing: int) -> void:
 	active_changed.emit(active_mage(), active_is_blessing)
 
 
+## 直接指定一位法师当主法师（维度主角走这条：它们不在 `all` 里）。
+## 不走 `resources/mages/` 那套索引，所以也不会污染森林的选人列表。
+func set_hero(data: MageData) -> void:
+	if data == null:
+		return
+	primary = data
+	primary_index = all.find(data)
+	blessing = null
+	blessing_index = -1
+	active_is_blessing = false
+	_apply_tolerance()
+	loadout_changed.emit(primary, blessing)
+	active_changed.emit(active_mage(), active_is_blessing)
+
+
 ## Tab：把主魔法师和祝福魔法师对调。
 ##
 ## 没带祝福时什么都不做 —— 主魔法师是必选项，不能换成"无"。

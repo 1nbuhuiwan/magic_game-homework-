@@ -218,7 +218,13 @@ func _sync_palette() -> void:
 	var mage := Mage.active_mage()
 	if mage == null or mage.spell == null:
 		return
-	rig.set_palette(Elements.palette_name(mage.spell.element))
+	# 维度主角自带一套分件（parts/skeleton 之类）；法师那四位没有，
+	# 就按法术属性取（fire / ice / wind / arcane）。两边能混着来。
+	var want := mage.rig_sprite
+	if want == "" or not ResourceLoader.exists(
+			"res://assets/sprites/parts/%s/torso.png" % want):
+		want = Elements.palette_name(mage.spell.element)
+	rig.set_palette(want)
 
 
 ## 出界时给精灵上色：先叠法师的本色，再叠冷热，最后叠精神。

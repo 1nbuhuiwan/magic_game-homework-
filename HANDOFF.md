@@ -72,9 +72,28 @@
 - 「继续游戏」搬到了维度界面；`pause_menu` / `death_screen` 的「回主菜单」也改指维度界面。
 - 维度会存档（`save_system.gd` 的 `dimension` 字段）。
 
-**还没做**：除森林外，各维度的关卡和主角立绘都不存在 —— 选它们是拿默认出战组合
-进第一关占位。另外「沼泽·泥人」这个名字是我按语意猜的，改 `dimensions.gd` 一行即可。
+「沼泽·泥人」这个名字是按语意猜的，改 `dimensions.gd` 一行即可。
 自检：`tools/_dim.tscn`（9 个维度、圣殿锁着、森林/沙漠分流通路）。
+
+## 维度场景 + 人物（基本版）
+
+上一条的"占位"补掉了：**七个可玩维度各自有了场景和主角**。
+
+- **主角**：`tools/gen_dimension_heroes.py` 出 `assets/sprites/parts/<id>/`
+  五张分件（head / torso / arm / leg_l / leg_r），锚点和 `docs/美术标准.md`
+  里法师那套完全一致，所以 rig 的常量一个字没动。
+  数值写在 `dimensions.gd` 的 `HEROES` 表里，**不建 .tres** ——
+  建了就会跑进森林那两步选人的卡片列表。`MageData.rig_sprite` 指到分件目录。
+- **场景**：`scenes/world/dimension_level.tscn` 是**同一套骨架**，
+  `dimension_world.gd` 在 `_ready` 里照 `Dimensions.theme()` 现换地面染色、
+  天空/雾、阳光，再沿空地边缘撒一圈摆件（`tools/gen_dimension_props.py` 出的
+  仙人掌/珊瑚/泥堆/熔岩/冰锥/云柱/骨堆）。
+  **加维度只要往 dimensions.gd 的表里加一行**，不用再手摆 .tscn。
+- 玩法是最基础的一版：活满 2 分钟、怪一直刷，时间到小怪退场 = 清空。
+  没有 BOSS、没有剧情过场。阶段号沿用 `level.gd` 的那套，HUD 才能共用。
+- 森林不走这套：它还是 main.tscn + 两步选人。
+- 截图 `docs/dimension_levels.png`（七个维度各一张）。
+  自检 `tools/_dimshots.tscn`（七个维度各进一次拍图）、`tools/_dim.tscn`。
 
 ## 上轮踩过的两个坑（别重蹈）
 

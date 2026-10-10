@@ -10,6 +10,10 @@ extends Resource
 @export_multiline var description: String = ""
 @export var spell: SpellData
 @export var sprite_tint: Color = Color.WHITE
+## 分件美术的目录名：`assets/sprites/parts/<rig_sprite>/`。
+## 留空 = 按法术属性取（fire / ice / wind / arcane），也就是法师那四位。
+## 维度主角填自己的名字，比如 "skeleton"。
+@export var rig_sprite: String = ""
 
 @export_group("选择界面展示")
 ## 卡片上的三个数值和三个专属技能名。技能名只是展示，效果还没做。
