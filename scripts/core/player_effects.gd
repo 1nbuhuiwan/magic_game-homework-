@@ -46,7 +46,8 @@ static func move_speed_scale() -> float:
 	scale -= CHILL_MOVE_PENALTY * severity(Survival.TEMPERATURE, false)
 	if Statuses.is_aftermath(Statuses.FRENZY):
 		scale -= FATIGUE_MOVE_PENALTY
-	return maxf(0.0, scale)
+	# 主角专属：骷髅人骨折 / 骨龄过高都会变慢
+	return maxf(0.0, scale * HeroStats.move_scale())
 
 
 static func attack_speed_scale(element: int = -1) -> float:
@@ -60,7 +61,8 @@ static func attack_speed_scale(element: int = -1) -> float:
 		scale -= FATIGUE_ATTACK_PENALTY
 	if element == Elements.Kind.ICE:
 		scale += ICE_AFFINITY_MAX_BONUS * ice_affinity()
-	return maxf(0.05, scale)
+	# 主角专属：骨折之后挥不动
+	return maxf(0.05, scale * HeroStats.attack_scale())
 
 
 ## 冰系亲和度 0~1：偏湿程度 × 偏冷程度。
@@ -110,7 +112,8 @@ static func damage_taken_scale(element: int = -1) -> float:
 		scale *= Elements.effectiveness(element, Mage.primary_element())
 	if element == Elements.Kind.ICE and severity(Survival.TEMPERATURE, true) > 0.0:
 		scale *= 1.0 - OVERHEAT_ICE_DAMAGE_REDUCTION
-	return scale
+	# 主角专属：骨密度当护甲用（每次挨打只调一次，骨折判定在那边）
+	return scale * HeroStats.damage_taken_scale()
 
 
 ## 昏迷：不能走，也不能施法。

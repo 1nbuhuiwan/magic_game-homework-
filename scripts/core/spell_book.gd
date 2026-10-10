@@ -459,6 +459,8 @@ func rotate_active(step: int = 1) -> bool:
 
 ## E 键：放出战魔法书的法术。
 func cast_active() -> bool:
+	if not HeroStats.can_attack():
+		return false
 	var id := active_id()
 	if id == "" or not books.has(id):
 		return false
@@ -517,6 +519,8 @@ func use_scroll(id: String) -> bool:
 ##   * 没打中任何东西就不放（别把一张卷轴烧在空气里）
 ##   * 放光了顺手把这一格腾出来，转盘上就不会留个空图标
 func release_active_scroll() -> bool:
+	if not HeroStats.can_attack():
+		return false
 	var id := active_id()
 	if id == "" or not is_plain_scroll(id):
 		return false

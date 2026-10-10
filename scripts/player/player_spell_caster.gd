@@ -37,6 +37,9 @@ func _process(delta: float) -> void:
 		return
 	if _cooldown > 0.0 or PlayerEffects.is_stunned():
 		return
+	# 骷髅人长成凡人之后交不出手（见 HeroStats）
+	if not HeroStats.can_attack():
+		return
 
 	var spell := current_spell()
 	if spell == null:

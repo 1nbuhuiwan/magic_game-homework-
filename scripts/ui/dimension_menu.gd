@@ -101,6 +101,8 @@ func _entry(d: Dictionary) -> Button:
 func _enter(id: String) -> void:
 	if Dimensions.select(id).is_empty():
 		return
+	# 主角专属数值跟着维度走（森林没主角，会整段关掉）
+	HeroStats.setup(Dimensions.hero_sprite(id))
 	if Dimensions.needs_hero_pick():
 		# 森林：还是老规矩，先选主法师，再选祝福
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")

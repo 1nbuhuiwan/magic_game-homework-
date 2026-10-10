@@ -50,6 +50,9 @@ func activate(id: String) -> bool:
 	var slot: Variant = slots.get(id)
 	if slot == null or not slot["implemented"] or slot["_cd"] > 0.0:
 		return false
+	# 变回凡人的骷髅人交不出手（牧师/战士那种保命的还能用）。
+	if id in [HERO, MAGE] and not HeroStats.can_attack():
+		return false
 	match id:
 		PRIEST, WARRIOR:
 			slot["_active"] = slot["duration"]

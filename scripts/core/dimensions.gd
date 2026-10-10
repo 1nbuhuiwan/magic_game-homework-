@@ -184,6 +184,13 @@ func theme() -> Dictionary:
 	return current().get("theme", {})
 
 
+## 这个维度的主角 id（分件目录名，也是 `HeroStats.HERO_STATS` 的键）。
+## 森林没有 —— 它的主角是玩家自己挑的法师。
+func hero_sprite(id: String) -> String:
+	var spec: Dictionary = HEROES.get(id, {})
+	return "" if spec.is_empty() else str(spec.get("sprite", ""))
+
+
 # ── 存档 ───────────────────────────────────────────────────────────────
 
 

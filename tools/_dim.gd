@@ -47,6 +47,10 @@ func _process(_d: float) -> void:
 		_check("边界撒了仙人掌（实际 %d 个）" % (props.get_child_count() if props else 0),
 				props != null and props.get_child_count() == 34)
 		_check("地面按维度染了色", _ground_tinted())
+		_check("骷髅人的专属数值挂上了（hero=%s）" % HeroStats.hero_id,
+				HeroStats.active() and HeroStats.hero_id == "skeleton")
+		_check("专属数值是骨密度/骨龄/重生", HeroStats.stats.size() == 3
+				and HeroStats.stats.has("bone_density"))
 		get_viewport().get_texture().get_image().save_png("user://_dim_desert.png")
 		print("[截图] user://_dim_desert.png")
 	elif frames == 44:

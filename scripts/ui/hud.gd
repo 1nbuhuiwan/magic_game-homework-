@@ -74,10 +74,19 @@ func _ready() -> void:
 	_build_books()
 	_build_minimap()
 	_build_banners()
+	_build_hero_panel()
 
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 	_refresh_books(false)
 	_sync_from_state()
+
+
+## 左上角：维度主角的专属数值（森林那套法师没有，面板自己会藏）。
+func _build_hero_panel() -> void:
+	var panel := Control.new()
+	panel.set_script(load("res://scripts/ui/hero_panel.gd"))
+	panel.position = Vector2(20, 72)
+	_root.add_child(panel)
 
 
 func _process(delta: float) -> void:

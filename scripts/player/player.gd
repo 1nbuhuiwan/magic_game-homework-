@@ -46,7 +46,10 @@ func _ready() -> void:
 	interact_area.area_exited.connect(_on_interact_area_exited)
 	Mage.loadout_changed.connect(_on_loadout_changed)
 	Mage.active_changed.connect(_on_active_changed)
+	# 主角专属数值变了（比如骷髅人长成凡人）就重染一次
+	HeroStats.changed.connect(_sync_hero_tint)
 	_on_loadout_changed(Mage.primary, Mage.blessing)
+	_sync_hero_tint()
 	EventBus.player_spawned.emit(self)
 
 
@@ -225,6 +228,15 @@ func _sync_palette() -> void:
 			"res://assets/sprites/parts/%s/torso.png" % want):
 		want = Elements.palette_name(mage.spell.element)
 	rig.set_palette(want)
+	_sync_hero_tint()
+
+
+## 骷髅人长成凡人的时候，整套分件染成肉色 —— 一眼就知道现在交不出手。
+func _sync_hero_tint() -> void:
+	if HeroStats.is_mortal():
+		rig.set_tint(Color(1.45, 1.05, 1.0))
+	else:
+		rig.set_tint(Color.WHITE)
 
 
 ## 出界时给精灵上色：先叠法师的本色，再叠冷热，最后叠精神。
