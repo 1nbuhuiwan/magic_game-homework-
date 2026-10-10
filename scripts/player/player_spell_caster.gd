@@ -5,7 +5,7 @@ extends Node3D
 ## **但同一时间只有一位在出手**：默认主法师打主属性，
 ## TAB 切到祝福之后主法师停手、换成祝福（0.8 倍）打副属性。
 ##
-## 冷却一到就放法术：默认打最近的敌人，没有敌人时朝屏幕上方丢。
+## 冷却一到就放法术：优先打前方锥内最近的敌人，锥里没人再退回全场最近。
 
 enum AimMode {
 	NEAREST_ENEMY,   ## 自动锁定最近的敌人
@@ -67,17 +67,21 @@ func _process(delta: float) -> void:
 		return
 
 	# 没有目标就不放。以前这里会朝默认方向空放，把蓝耗光了都打不到人。
-	var target := _nearest_enemy()
+	var target := _aim_enemy()
 	if aim_mode == AimMode.NEAREST_ENEMY and target == null:
 		_cooldown = 0.0     # 保持待发，敌人一进范围立刻能打
 		return
 
 	# 骷髅人两套攻击：贴身 → 骨刀自动砍（换新骨，骨密度涨）；
 	# 够不着 → 骨刺（远程，每次都会掉骨密度）。手动那套见上面的 K。
-	if target != null and HeroStats.has_melee() and _flat_distance(target) <= MELEE_RANGE:
+	# 骨刀只砍**前方锥内**的目标：背后贴脸的怪不再让弧光甩到背后，
+	# 这种时候交给骨刺（弹体朝后飞不刺眼，也符合“自动锁定最近的敌人”）。
+	# 注意这里和上面挑弹体目标用的是两套：锥外目标不进近战判定。
+	var melee := _nearest_enemy_in_cone()
+	if melee != null and HeroStats.has_melee() and _flat_distance(melee) <= MELEE_RANGE:
 		if _swing_cd <= 0.0:
 			_swing_cd = _swing_interval()
-			_melee_strike(target)
+			_melee_strike(melee)
 		return
 
 	if not GameState.spend_mana(spell.mana_cost):
@@ -107,13 +111,13 @@ func _process(delta: float) -> void:
 ## 骨刀斩杀。直接打、不走弹体 —— 所以"这一下打死了没"当场就能知道，
 ## 换新骨只认近战击杀，远程打死的不算。
 ##
-## 手动那一刀（K）走这里。**方向永远对着最近的敌人**，哪怕够不着 ——
-## 够不着只是打不到（空挥），不是朝反方向挥。以前这里用的是 `_facing`
-## （移动朝向），于是站在敌人另一侧按 K，弧光会飞到背对敌人的方向去。
+## 手动那一刀（K）走这里。目标**只从前方锥里挑**（见 AIM_CONE_DEGREES）——
+## 前方一个敌人都没有时朝 `_facing` 空挥，弧光绝不甩到角色背后。
+## （旧版是“永远朝最近的敌人”，背后贴怪时弧光会甩到背后，用户报过三次。）
 func _melee_swing() -> void:
-	var target := _nearest_enemy()
+	var target := _nearest_enemy_in_cone()
 	if target == null:
-		# 场上一个敌人都没有：朝当前朝向空挥一下，让玩家知道自己按到了
+			# 前方锥里没有目标：朝当前朝向空挥一下，让玩家知道自己按到了
 		_swing_visuals(_facing)
 		return
 	_melee_strike(target)
@@ -258,3 +262,43 @@ func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
 	if projectile.has_method("launch"):
 		projectile.launch(direction, spell.damage * power * PlayerEffects.damage_scale(),
 				spell.projectile_lifetime, spell.projectile_speed)
+
+## 前方锥的角度（度）：只从主角**面前**这个范围里挑目标，而不是“谁近打谁”。
+##
+## 为什么要有它：自动近战以前是“谁近打谁”。朝右走时背后贴上来一只小怪，
+## 弧光就会整个甩到主角背后 —— 玩家看到的是“我朝右打，左边冒出一个很大的
+## 月牙，还出现在角色背面”（贴图朝右、特效却在背后）。100° = 正面 200°，
+## 正后方（180°）打不到，侧面/侧后方还能砍到，近战手感不至于变得太挑。
+const AIM_CONE_DEGREES := 100.0
+
+
+## 前方锥内最近的敌人；锥里空了就返回 null（调用方自己退回 _nearest_enemy）。
+## 只按水平面算夹角，自动施法那套 _nearest_enemy() 保持原样不动。
+func _nearest_enemy_in_cone() -> Node3D:
+	var facing := Vector3(_facing.x, 0.0, _facing.z)
+	if facing.length_squared() < 0.001:
+		return null
+	facing = facing.normalized()
+	var cos_limit := cos(deg_to_rad(AIM_CONE_DEGREES))
+	var best: Node3D = null
+	var best_distance := acquire_range
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null:
+			continue
+		var offset := enemy.global_position - global_position
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance < 0.001 or distance >= best_distance:
+			continue
+		if facing.dot(offset / distance) < cos_limit:
+			continue
+		best_distance = distance
+		best = enemy
+	return best
+
+
+## 这次出手打谁：前方锥内最近 > 全场最近。
+func _aim_enemy() -> Node3D:
+	var front := _nearest_enemy_in_cone()
+	return front if front != null else _nearest_enemy()
