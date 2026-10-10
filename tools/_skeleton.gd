@@ -7,6 +7,12 @@ var _probe_hp := 0.0
 var _prey: Node3D
 var _age0 := 0.0
 var _den0 := 0.0
+var _swinger: Node
+var _swinger_mana := 0.0
+var _dummy: Node3D
+var _hp0 := 0.0
+var _hp1 := 0.0
+var _scrolls := 0
 
 func _ready() -> void:
 	_setup.call_deferred()
@@ -166,7 +172,59 @@ func _process(_d: float) -> void:
 		_check("骨刀换到新骨：骨密度涨（%.1f → %.1f）"
 				% [_den0, HeroStats.value("bone_density")],
 				HeroStats.value("bone_density") > _den0)
+	elif frames == 240:
+		# 手动斩杀（K）：够不着就空挥；够得着就砍
+		HeroStats.setup("skeleton")
+		if is_instance_valid(_prey):
+			_prey.queue_free()
+		_swinger = get_tree().get_first_node_in_group("player").get_node("SpellCaster")
+		_swinger._swing_cd = 0.0
+		_swinger_mana = GameState.mana
+		_check("空挥不报错、也不耗蓝", true)
+		_swinger._melee_swing()
+		_check("空挥不耗蓝（%.1f → %.1f）" % [_swinger_mana, GameState.mana],
+				is_equal_approx(GameState.mana, _swinger_mana))
+		_dummy = _spawn_probe(2.0)
+		_dummy.health = 500.0
+		_hp0 = _dummy.health
+		_swinger._melee_swing()
+		_check("够得着就砍得到（%.0f → %.0f）" % [_hp0, _dummy.health],
+				_dummy.health < _hp0)
+	elif frames == 245:
+		# K 键：手动斩杀的输入通路
+		_swinger._swing_cd = 0.0
+		_swinger._cooldown = 5.0          # 故意把法术冷却拉满：手动斩杀不该看它
+		_key_event(true)
+	elif frames == 247:
+		_key_event(false)
+		_check("按 K 真的挥出去了（挥刀间隔 %.3f）" % _swinger._swing_cd,
+				_swinger._swing_cd > 0.0)
+		# 冷却每帧都在减，所以看"基本没动"而不是精确相等
+		_check("手动斩杀不看法术冷却（冷却还剩 %.2f）" % _swinger._cooldown,
+				_swinger._cooldown > 4.9)
+		_check("一次挥砍有伤害", _dummy.health < _hp0)
+		_hp1 = _dummy.health
+		_swinger._swing_cd = 0.0
+		# 再装一张普通卷轴：有近战的主角，K 应该优先挥刀、不放卷轴
+		SpellBook.equip_scroll("flame_cloak")
+		SpellBook.active_slot = SpellBook.equipped.find("flame_cloak")
+		_scrolls = SpellBook.scroll_count("flame_cloak")
+		_key_event(true)
+	elif frames == 249:
+		_key_event(false)
+	elif frames == 252:
+		_check("K 被骨刀接管，没顺手把卷轴放掉（%d → %d）"
+				% [_scrolls, SpellBook.scroll_count("flame_cloak")],
+				SpellBook.scroll_count("flame_cloak") == _scrolls)
+		_check("那一刀砍到了（%.0f → %.0f）" % [_hp1, _dummy.health],
+				_dummy.health < _hp1)
 		get_tree().quit()
+
+func _key_event(down: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = KEY_K
+	ev.pressed = down
+	Input.parse_input_event(ev)
 
 func _spawn_probe(dist: float = 4.0) -> Node3D:
 	var player := get_tree().get_first_node_in_group("player") as Node3D

@@ -28,23 +28,38 @@ enum Role {
 ## 骷髅人的骨刀：够得着就贴身斩杀，够不着才丢骨刺（见 _process 里的分支）。
 ## **只有斩杀才算换新骨**，所以这个射程其实就是"骨密度的回本距离"。
 const MELEE_RANGE := 2.6
-const MELEE_COOLDOWN := 0.45
-const MELEE_DAMAGE_MULT := 2.6
+## 骨刀**没有技能冷却**，只有这么长一个挥刀间隔（= 高攻速）。
+## 再短就不是"攻速高"，而是按住 K 一秒砍 60 刀了。
+const MELEE_SWING_INTERVAL := 0.15
+const MELEE_DAMAGE_MULT := 1.8
 
 var _cooldown: float = 0.0
+## 手动斩杀的挥刀间隔（K 键）。和法术冷却各走各的。
+var _swing_cd: float = 0.0
 var _facing: Vector3 = Vector3.FORWARD
 
 
 func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
+	_swing_cd = maxf(0.0, _swing_cd - delta)
 	_update_facing()
 	# 不是当前出战的那位就完全停手。冷却照走，所以来回切不会白送输出。
 	if not _is_active():
 		return
-	if _cooldown > 0.0 or PlayerEffects.is_stunned():
+	if PlayerEffects.is_stunned():
 		return
 	# 骷髅人长成凡人之后交不出手（见 HeroStats）
 	if not HeroStats.can_attack():
+		return
+
+	# K：手动挥骨刀。**不看法术冷却**，只受那个很短的挥刀间隔限制，
+	# 所以可以一直按着砍（高攻速）。够不着就是空挥。
+	if HeroStats.has_melee() and Input.is_action_just_pressed("scroll_cast") \
+			and _swing_cd <= 0.0:
+		_swing_cd = _swing_interval()
+		_melee_swing()
+
+	if _cooldown > 0.0:
 		return
 
 	var spell := current_spell()
@@ -57,11 +72,12 @@ func _process(delta: float) -> void:
 		_cooldown = 0.0     # 保持待发，敌人一进范围立刻能打
 		return
 
-	# 骷髅人两套攻击：贴身 → 骨刀斩杀（换新骨，骨密度涨）；
-	# 够不着 → 骨刺（远程，每次都会掉骨密度）。
+	# 骷髅人两套攻击：贴身 → 骨刀自动砍（换新骨，骨密度涨）；
+	# 够不着 → 骨刺（远程，每次都会掉骨密度）。手动那套见上面的 K。
 	if target != null and HeroStats.has_melee() and _flat_distance(target) <= MELEE_RANGE:
-		_melee_strike(target)
-		_cooldown = MELEE_COOLDOWN
+		if _swing_cd <= 0.0:
+			_swing_cd = _swing_interval()
+			_melee_strike(target)
 		return
 
 	if not GameState.spend_mana(spell.mana_cost):
@@ -90,6 +106,26 @@ func _process(delta: float) -> void:
 
 ## 骨刀斩杀。直接打、不走弹体 —— 所以"这一下打死了没"当场就能知道，
 ## 换新骨只认近战击杀，远程打死的不算。
+## 手动那一刀（K）也是走这里，够不着就空挥。
+func _melee_swing() -> void:
+	var target := _nearest_enemy()
+	if target != null and _flat_distance(target) > MELEE_RANGE:
+		target = null
+	if target == null:
+		# 空挥：动作照样播，让玩家知道自己按到了
+		var rig := get_parent().get_node_or_null("Rig")
+		if rig != null and rig.has_method("play_attack"):
+			rig.play_attack()
+		SkillRing.spawn(global_position, MELEE_RANGE * 0.8, Color(0.90, 0.88, 0.78))
+		return
+	_melee_strike(target)
+
+
+## 挥刀间隔：攻速越快间隔越短。没有技能冷却，只有它。
+func _swing_interval() -> float:
+	return MELEE_SWING_INTERVAL / maxf(0.2, PlayerEffects.attack_speed_scale())
+
+
 func _melee_strike(target: Node3D) -> void:
 	var rig := get_parent().get_node_or_null("Rig")
 	if rig != null and rig.has_method("play_attack"):

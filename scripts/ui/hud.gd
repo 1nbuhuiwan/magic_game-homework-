@@ -597,6 +597,7 @@ func _update_status_line() -> void:
 		if HeroStats.has_melee():
 			var cd := HeroStats.decay_cooldown_left()
 			parts.append("Q 腐坏：就绪" if cd <= 0.0 else "Q 腐坏：%.1fs" % cd)
+			parts.append("K 骨刀（手动）")
 	_status_line.text = "　".join(parts)
 
 

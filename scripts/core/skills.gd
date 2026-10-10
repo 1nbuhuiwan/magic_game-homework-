@@ -42,7 +42,8 @@ func _process(delta: float) -> void:
 			activate(id)
 	# K：放掉出战格里那张普通卷轴（一次性，手动放）。
 	# 和 E 分开键 —— 祝福卷轴是绑在法器上跟着普通攻击走的，不占这个键。
-	if Input.is_action_just_pressed("scroll_cast"):
+	# 骷髅人这种"有手动近战"的主角优先把 K 拿去挥骨刀，就不放卷轴了。
+	if Input.is_action_just_pressed("scroll_cast") and not HeroStats.has_melee():
 		SpellBook.release_active_scroll()
 
 
