@@ -106,17 +106,15 @@ func _process(delta: float) -> void:
 
 ## 骨刀斩杀。直接打、不走弹体 —— 所以"这一下打死了没"当场就能知道，
 ## 换新骨只认近战击杀，远程打死的不算。
-## 手动那一刀（K）也是走这里，够不着就空挥。
+##
+## 手动那一刀（K）走这里。**方向永远对着最近的敌人**，哪怕够不着 ——
+## 够不着只是打不到（空挥），不是朝反方向挥。以前这里用的是 `_facing`
+## （移动朝向），于是站在敌人另一侧按 K，弧光会飞到背对敌人的方向去。
 func _melee_swing() -> void:
 	var target := _nearest_enemy()
-	if target != null and _flat_distance(target) > MELEE_RANGE:
-		target = null
 	if target == null:
-		# 空挥：动作照样播，让玩家知道自己按到了
-		var rig := get_parent().get_node_or_null("Rig")
-		if rig != null and rig.has_method("play_attack"):
-			rig.play_attack()
-		SlashFx.spawn(global_position, _facing, MELEE_RANGE * 0.85)
+		# 场上一个敌人都没有：朝当前朝向空挥一下，让玩家知道自己按到了
+		_swing_visuals(_facing)
 		return
 	_melee_strike(target)
 
@@ -127,9 +125,13 @@ func _swing_interval() -> float:
 
 
 func _melee_strike(target: Node3D) -> void:
-	var rig := get_parent().get_node_or_null("Rig")
-	if rig != null and rig.has_method("play_attack"):
-		rig.play_attack()
+	var offset := target.global_position - global_position
+	offset.y = 0.0
+	var dir := offset.normalized() if offset.length() > 0.001 else _facing
+	_swing_visuals(dir)
+	# 够不着就是空挥：弧光照样朝那边扫，但碰不到
+	if _flat_distance(target) > MELEE_RANGE:
+		return
 	var spell := current_spell()
 	var base := spell.damage if spell != null else 10.0
 	var element := Mage.primary_element()
@@ -137,17 +139,20 @@ func _melee_strike(target: Node3D) -> void:
 	var defender: int = kind if kind != null else -1
 	var damage := base * power_scale() * PlayerEffects.damage_scale() * MELEE_DAMAGE_MULT \
 			* Elements.effectiveness(element, defender)
-	var offset := target.global_position - global_position
-	offset.y = 0.0
-	var push := offset.normalized() if offset.length() > 0.001 else _facing
-	target.take_damage(damage, push, 3.0, Elements.effectiveness_color(element, defender))
-	# 斩击特效：朝目标扫出去的一道人字形弧光
-	SlashFx.spawn(global_position, push, MELEE_RANGE)
+	target.take_damage(damage, dir, 3.0, Elements.effectiveness_color(element, defender))
 	EventBus.camera_shake_requested.emit(0.14, 0.12)
 	# take_damage 是当场结算的，所以这里读到的 health 就是这一刀之后的结果
 	var left: Variant = target.get("health")
 	if left != null and float(left) <= 0.0:
 		HeroStats.note_melee_kill()
+
+
+## 挥刀的动作 + 弧光。伤害不在这里 —— 够不着的时候只剩这一下。
+func _swing_visuals(dir: Vector3) -> void:
+	var rig := get_parent().get_node_or_null("Rig")
+	if rig != null and rig.has_method("play_attack"):
+		rig.play_attack()
+	SlashFx.spawn(global_position, dir, MELEE_RANGE)
 
 
 func _flat_distance(node: Node3D) -> float:

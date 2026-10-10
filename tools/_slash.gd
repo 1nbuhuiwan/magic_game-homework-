@@ -23,9 +23,10 @@ func _process(_d: float) -> void:
 		var player := get_tree().get_first_node_in_group("player") as Node3D
 		var enemy: Node3D = load("res://scenes/enemies/slime.tscn").instantiate()
 		get_tree().current_scene.add_child(enemy)
-		enemy.global_position = player.global_position + Vector3(2.0, 0.0, 0.8)
+		enemy.global_position = player.global_position + Vector3(4.0, 0.0, 0.0)
 		enemy.health = 500.0
 		_caster = player.get_node("SpellCaster")
+		_caster._facing = Vector3(0.0, 0.0, -1.0)   # 朝正前方，敌人在右边
 	elif frames == 40:
 		# 走真实输入通路：按一下 K
 		_key(true)
