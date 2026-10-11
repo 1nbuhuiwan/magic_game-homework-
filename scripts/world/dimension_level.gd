@@ -36,6 +36,13 @@ var _restoring := false
 
 func _ready() -> void:
 	add_to_group("level")
+	# 从任何路径进这个关卡（选维度 / 死亡重开 / 读档 / 直接跑场景）都要认对主角：
+	# 维度菜单那次 setup 只覆盖"从菜单进"的路径，死亡重开不会经过菜单。
+	var hero_id := Dimensions.hero_sprite(Dimensions.current_id)
+	if hero_id != "":
+		Mage.set_hero(Dimensions.hero_mage(Dimensions.current_id))
+		HeroStats.setup(hero_id)
+
 	arena_radius = BASE_RADIUS * sqrt(ARENA_AREA_SCALE)
 	spawn_radius = arena_radius * 0.75
 	_scenes = [

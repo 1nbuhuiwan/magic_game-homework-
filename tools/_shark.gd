@@ -12,6 +12,9 @@ const LEVEL := "res://scenes/world/dimension_level.tscn"
 var _phase := ""
 var _acid_frames := 0
 var _found_acid := false
+var _oxy_at_start := -1.0
+var _oxy_checked := false
+var _hero_frames := 0
 
 
 func _ready() -> void:
@@ -40,11 +43,14 @@ func _process(_d: float) -> void:
 	frames += 1
 	if frames == 10:
 		_run()
+	if _phase == "hero":
+		_enter_hero_phase()
 	if _phase == "acid":
 		_poll_acid()
 
 
 func _run() -> void:
+	HeroStats.setup("shark")   # 真实帧已经在跑 tick，先归位再断言开局值
 	# 1. 三条数值建好，开局都是 50
 	_check("三条专属数值建好了", HeroStats.stats.size() == 3)
 	_check("含氧量开局 50", is_equal_approx(HeroStats.value("oxygen"), 50.0))
@@ -155,24 +161,43 @@ func _run() -> void:
 	var flask: Variant = load("res://scenes/enemies/acid_flask.tscn")
 	_check("酸液弹场景读得出来", flask is PackedScene)
 	# 12. 进一次海洋维度：确认喷酸怪真的会跟着刷出来（关卡挂载生效）
+	# 12. 重开本关的场景路由：海洋回维度关卡、森林回 main.tscn（死亡结算读它）
+	Dimensions.select("ocean")
+	_check("海洋：重开本关回维度关卡", Dimensions.level_scene().ends_with("dimension_level.tscn"))
+	Dimensions.select("forest")
+	_check("森林：重开本关回 main.tscn", Dimensions.level_scene().ends_with("main.tscn"))
+	Dimensions.select("ocean")
+
 	_setup_ocean_level()
 
 
-## 直接进海洋维度跑一段，等喷酸怪刷出来。
+## 直接实例化海洋关卡（并且把刷怪间隔调快），验证：
+##   1. 关卡自己会认对主角（不靠维度菜单）—— 死亡重开走的就是这条路；
+##   2. 含氧量在真实帧里会变（防"tick 没被分发"）；
+##   3. 刷怪池里真的有喷酸怪。
 func _setup_ocean_level() -> void:
 	Dimensions.select("ocean")
-	Mage.set_hero(Dimensions.hero_mage("ocean"))
-	HeroStats.setup("shark")
+	# 故意先把主角换成森林法师、数值清空，验证关卡自己会认对主角
+	Mage.set_loadout(0, -1)
+	HeroStats.setup("")
 	GameState.reset_all()
-	var holder := Node.new()
-	get_tree().root.add_child(holder)
-	get_tree().current_scene = holder
-	get_tree().change_scene_to_file(LEVEL)
-	_phase = "acid"
+	var level: Node = load(LEVEL).instantiate()
+	var lvl: Node = level.get_node("Level")
+	lvl.spawn_interval_start = 0.5
+	lvl.spawn_interval_end = 0.5
+	lvl.max_enemies = 10
+	get_tree().root.add_child(level)
+	get_tree().current_scene = level
+	_phase = "hero"
 
 
 func _poll_acid() -> void:
 	_acid_frames += 1
+	if not _oxy_checked and _acid_frames > 90:
+		# 站着不动 1.5 秒，含氧量必须真的掉下来（这条专门防"tick 没被分发"的 bug）
+		var delta := HeroStats.value("oxygen") - _oxy_at_start
+		_check("真实帧里含氧量会变（1.5 秒 %+.1f）" % delta, absf(delta) > 0.5)
+		_oxy_checked = true
 	for e in get_tree().get_nodes_in_group("enemy"):
 		if str(e.scene_file_path).contains("acid_spitter"):
 			_found_acid = true
@@ -204,3 +229,15 @@ func _check_dizzy() -> void:
 	dizzy._process(0.016)
 	_check("不缺氧时扭曲层收起来", not dizzy._rect.visible)
 	dizzy.queue_free()
+
+
+## 关卡 _ready 跑完后再确认主角认对了（等几帧，别在场景换好之前就看）。
+func _enter_hero_phase() -> void:
+	_hero_frames += 1
+	if _hero_frames < 5:
+		return
+	_check("进海洋关卡后 HeroStats 自己认对主角", HeroStats.hero_id == "shark")
+	_check("进海洋关卡后 Mage 换成鲨鱼娘",
+			Mage.primary != null and Mage.primary.rig_sprite == "shark")
+	_oxy_at_start = HeroStats.value("oxygen")
+	_phase = "acid"

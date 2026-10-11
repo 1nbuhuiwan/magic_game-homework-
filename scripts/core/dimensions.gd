@@ -151,6 +151,13 @@ func needs_hero_pick() -> bool:
 	return str(current().get("flow", "straight")) == "pick"
 
 
+## 这个维度"重开本关"该回哪个场景：森林回 main.tscn，其余维度回通用维度关卡。
+## 死亡结算的"回到小镇/重开本关"按钮读它 —— 不然海洋死了会被丢回森林。
+func level_scene() -> String:
+	return "res://scenes/main.tscn" if current_id == DEFAULT_ID \
+			else "res://scenes/world/dimension_level.tscn"
+
+
 ## 这个维度的主角。森林返回 null —— 它的主角是选出来的，不是定死的。
 ##
 ## 数值写在 HEROES 里、这里现造成 Resource，所以不用建 .tres，

@@ -69,7 +69,7 @@ func _respawn() -> void:
 		SaveSystem.load_game()
 		get_tree().change_scene_to_file(TOWN_SCENE)
 	else:
-		get_tree().change_scene_to_file("res://scenes/main.tscn")
+		get_tree().change_scene_to_file(Dimensions.level_scene())
 
 
 func _to_menu() -> void:

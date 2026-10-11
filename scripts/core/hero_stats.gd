@@ -148,6 +148,8 @@ func _process(delta: float) -> void:
 	match hero_id:
 		"skeleton":
 			_tick_skeleton(delta)
+		"shark":
+			_tick_shark(delta)
 	if Input.is_action_just_pressed("hero_skill"):
 		match hero_id:
 			"skeleton":
