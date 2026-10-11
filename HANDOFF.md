@@ -285,3 +285,23 @@ cd /Users/Admin/Documents/codex_game
 6. 美术：往 `gen_dimension_heroes.py` 的 `CHARS` 加一段分件 + 需要的新怪/弹体加到 `gen_art_pixel.py`，
    并同步 `docs/美术标准.md`；玩法同步 `docs/游戏说明.md`；
 7. 自检：抄 `tools/_shark.gd` 写一个 `tools/_<维度>.tscn`，跑完之后再跑一遍全部自检 + 七个场景。
+
+---
+
+## 2026-10-11 修两个海洋 bug（用户实测报的）
+
+1. **含氧量不动**：`hero_stats.gd` 的 `_process` 里 tick 分发只写了 `"skeleton"`，
+   `_tick_shark()` 从来没被调用过 —— 而当时的自检是**直接调 `_tick_shark()`**，所以全绿也发现不了。
+   修法：tick 的 `match hero_id` 里补 `"shark": _tick_shark(delta)`。
+   ⚠️ **写数值自检一定要有一条走真实帧/真实场景的集成检查**，只调私有函数等于没测。
+2. **死后重开被丢回森林**：`death_screen._respawn()` 写死了 `res://scenes/main.tscn`；
+   而且 `HeroStats.setup()` 只有维度菜单会调（死亡重开不经过菜单），主角数值会留着上一局的。
+   修法：
+   - `dimensions.gd` 新增 `level_scene()`（森林 → `main.tscn`，其余维度 → `dimension_level.tscn`），
+     `death_screen` 改读它；
+   - `dimension_level.gd._ready()` 自己认主角（`Mage.set_hero()` + `HeroStats.setup()`），
+     于是"选维度 / 死亡重开 / 读档 / 直接跑场景"四条路都对。
+
+自检加固：`tools/_shark.tscn` 的集成段改成**直接实例化海洋关卡 + 把刷怪间隔调到 0.5s**，
+新增 4 项：关卡自己认对 HeroStats / Mage、真实帧里含氧量会变、刷怪池里真有喷酸怪、
+重开本关的场景路由（海洋→维度关卡、森林→main）。现在 **43 项全 PASS**。
