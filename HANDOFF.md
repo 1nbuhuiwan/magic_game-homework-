@@ -305,3 +305,13 @@ cd /Users/Admin/Documents/codex_game
 自检加固：`tools/_shark.tscn` 的集成段改成**直接实例化海洋关卡 + 把刷怪间隔调到 0.5s**，
 新增 4 项：关卡自己认对 HeroStats / Mage、真实帧里含氧量会变、刷怪池里真有喷酸怪、
 重开本关的场景路由（海洋→维度关卡、森林→main）。现在 **43 项全 PASS**。
+
+---
+
+## 2026-10-11 出包 + 玩法教学
+
+- Windows exe 导出成功：`build/windows/MageOdyssey.exe`（**单文件、pck 内嵌**，约 113MB）。
+  命令：`Godot --headless --path . --export-release "Windows Desktop"`；导出模板 4.7.2.stable 已装。
+  导出日志 0 error / warning，新内容（鲨鱼娘分件、喷酸怪 + 酸液弹、缺氧扭曲 shader）都在包里。
+- 新增 `docs/玩法教学.md`：给玩家的**一页版**教学（操作 + 三个维度的核心机制 + 通用技巧）。
+  工程向的详细说明在 `docs/游戏说明.md`，关卡设计用的在 `docs/关卡设计手册.md`。
