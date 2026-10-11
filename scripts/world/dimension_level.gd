@@ -43,6 +43,9 @@ func _ready() -> void:
 		load("res://scenes/enemies/beast.tscn"),
 		load("res://scenes/enemies/goblin.tscn"),
 	]
+	# 维度专属的怪：写在维度表的 theme.scenes 里（例如海洋的喷酸怪）
+	for path in Dimensions.theme().get("scenes", []):
+		_scenes.append(load(str(path)))
 	# 这个维度刷什么属性的怪，写在维度表的 theme.enemies 里
 	for kind in Dimensions.theme().get("enemies", []):
 		_elements.append(int(kind))

@@ -250,3 +250,38 @@ cd /Users/Admin/Documents/codex_game
   量亮像素质心与“攻击方向 2m 处”投影点的偏差：三次都 ~25px 且方向正确。
   每次的图存在 `res://build/_probe/sweep_dir_*.png`，可人肉抽查（build/ 不进 git）。
 2. **永远不要**回到“选一个目标、再朝它画一道弧”的写法 —— 四轮 bug 都是它。
+---
+
+## 2026-10-11 海洋维度 · 鲨鱼娘（第二个做完整的维度主角）
+
+用户要求"一个一个给不同维度的主角加数值和技能"，这轮做的是**海洋**。
+
+- 主角换成 **鲨鱼娘**（`HEROES["ocean"]`：`sprite = "shark"`，水属性，潮涌弹）。
+- 三条专属数值（`hero_stats.gd` 的 `HERO_STATS["shark"]` + `_tick_shark()`），安全区都是 50 ± 15：
+  - **含氧量**：游动 +4/s、站着 −2.6/s（看玩家速度比例）；过低 → 移速/攻速最多 −35% + **屏幕来回扭曲**；
+    过高 → **气泡病**，每秒最多掉 2.5 血。
+  - **水温**：参考森林的温度；**低 → 含氧量掉得慢、高 → 掉得快**；过高还会把施法冷却拉到 ×2 并掉血，
+    过低则移速 −35% / 攻速 −30%。
+  - **酸碱度**：过酸、过碱**都**掉血（最多 3/s）；喷酸怪的酸液 −8/发，Q +12。
+- **Q = 增压加氧**：含氧量 +30，同时酸碱度 +12（CO₂ 被过度驱散 → 往碱侧走）。冷却 6s、蓝耗 6。
+- 新增专属小怪 **喷酸怪**（`scenes/enemies/acid_spitter.tscn`，复用哥布林的"保持距离 + 扔东西"骨架）
+  + 酸液弹（`acid_flask.tscn` 根节点 `acid_amount = 8.0`）。挂法：维度表的 `theme.scenes` 加一行，
+  `dimension_level.gd` 会把它追加进刷怪池。
+- 缺氧的**屏幕扭曲**：`scripts/ui/dizzy_overlay.gd`（全屏 ColorRect + `hint_screen_texture` shader，
+  **不需要美术资源**；layer 0 = 只扭 3D、不扭 HUD），由 `hud.gd` 每帧喂 `HeroStats.dizzy_amount()`。
+- 美术（都是代码生成的，规格已写进 `docs/美术标准.md`）：鲨鱼娘分件（`gen_dimension_heroes.py` 的
+  `CHARS["shark"]`）、喷酸怪 + 酸液弹（`gen_art_pixel.py` 的 `acid_spitter()` / `acid_flask()`）。
+  玩法写进 `docs/游戏说明.md` 第九节。
+- 自检：`tools/_shark.tscn`（34 项：三条数值与耦合、Q、酸液、元素推水温、缺氧后果、海洋真的刷出喷酸怪）。
+
+**加下一个维度主角的标准步骤**（照着鲨鱼娘抄）：
+
+1. `hero_stats.gd` 的 `HERO_STATS` 加一段（id / label / color / start / band）+ 写 `_tick_xxx()`；
+2. 数值后果挂到 `move_scale()` / `attack_scale()` / `can_attack()` / `status_text()` /
+   `cast_cooldown_scale()` 这几个钩子上（玩家和施法只读钩子，不自己写公式）；
+3. 有专属技能就写一个 `cast_xxx()`，并挂进 `_process()` 里 `hero_skill` 的 `match hero_id` 分发；
+4. `dimensions.gd`：改 `ALL` 里的 hero 名 + `HEROES` 里的 name/sprite/法术；
+5. 专属小怪/机关写进该维度 `theme.scenes`（`dimension_level.gd` 自动追加）；
+6. 美术：往 `gen_dimension_heroes.py` 的 `CHARS` 加一段分件 + 需要的新怪/弹体加到 `gen_art_pixel.py`，
+   并同步 `docs/美术标准.md`；玩法同步 `docs/游戏说明.md`；
+7. 自检：抄 `tools/_shark.gd` 写一个 `tools/_<维度>.tscn`，跑完之后再跑一遍全部自检 + 七个场景。

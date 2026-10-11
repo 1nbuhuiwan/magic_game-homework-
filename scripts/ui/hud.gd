@@ -20,6 +20,8 @@ const MINIMAP_SIZE := 168.0
 const GAUGE_Y := 674.0
 const PORTRAIT_Y := 766.0
 
+## 缺氧时的屏幕扭曲层（只有海洋主角用得上）。
+var _dizzy: DizzyOverlay = null
 var _root: Control
 var _toast: Label
 var _prompt: Label
@@ -80,6 +82,9 @@ func _ready() -> void:
 	_build_books()
 	_build_minimap()
 	_build_banners()
+	# 缺氧眩晕的全屏扭曲（shader 在 scripts/ui/dizzy_overlay.gd 里建）
+	_dizzy = DizzyOverlay.new()
+	add_child(_dizzy)
 
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 	_refresh_books(false)
@@ -93,6 +98,7 @@ func _process(delta: float) -> void:
 	_update_skills()
 	_update_minimap()
 	_sync_gauge_mode()
+	_update_dizzy()
 
 
 ## 左下角那排表盘显示谁：法师那三条（温度/湿度/精神），还是维度主角的专属数值。
@@ -700,3 +706,10 @@ func _sync_from_state() -> void:
 	_on_mana_changed(GameState.mana, GameState.max_mana)
 	_on_xp_changed(GameState.xp, GameState.xp_to_next)
 	_refresh_books(false)
+
+
+
+## 缺氧眩晕：把 HeroStats 的严重度喂给扭曲层。
+func _update_dizzy() -> void:
+	if _dizzy != null:
+		_dizzy.amount = HeroStats.dizzy_amount()

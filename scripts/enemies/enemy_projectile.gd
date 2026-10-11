@@ -6,6 +6,8 @@ extends Area3D
 @export var speed: float = 9.0
 @export var damage: float = 7.0
 @export var lifetime: float = 2.2
+## 命中后往玩家的酸碱度推多少（喷酸怪的酸液用；0 = 普通石头）。
+@export var acid_amount: float = 0.0
 
 var direction: Vector3 = Vector3.FORWARD
 var element: int = 0
@@ -41,4 +43,6 @@ func _on_body_entered(body: Node3D) -> void:
 		GameState.damage_player(damage * PlayerEffects.damage_taken_scale(element))
 		PlayerEffects.apply_element_hit(element, impulse)
 		EventBus.camera_shake_requested.emit(0.14, 0.14)
+		if acid_amount > 0.0:
+			HeroStats.apply_acid_hit(acid_amount)
 	queue_free()

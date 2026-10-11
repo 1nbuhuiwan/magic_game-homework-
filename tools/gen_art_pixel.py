@@ -571,6 +571,32 @@ def heat_haze() -> None:
     img.save(OUT_DIR / "heat_haze.png")
 
 
+def acid_spitter() -> None:
+    """喷酸怪：鼓鼓的小个子，背上一个酸囊。画布 20x26，贴图 40x52。"""
+    img, d = _art(20, 26)
+    body, dark, light = (110, 176, 98, 255), (64, 120, 68, 255), (170, 220, 132, 255)
+    acid = (196, 246, 96, 255)
+    d.rectangle(_box(6, 20, 9, 25), fill=dark)      # 腿
+    d.rectangle(_box(11, 20, 14, 25), fill=dark)
+    d.ellipse(_box(3, 10, 17, 22), fill=body)       # 鼓起来的身体
+    d.ellipse(_box(11, 8, 18, 16), fill=acid)       # 背上的酸囊
+    d.ellipse(_box(3, 3, 14, 13), fill=body)        # 头
+    d.polygon([(2, 8), (-1, 5), (3, 11)], fill=light)     # 触须
+    d.polygon([(12, 8), (20, 5), (13, 11)], fill=light)
+    d.point((6, 8), fill=(28, 42, 34, 255))
+    d.point((10, 8), fill=(28, 42, 34, 255))
+    d.rectangle(_box(7, 11, 11, 13), fill=acid)     # 喷酸口
+    _save(_ink_outline(img), 2, OUT_DIR / "acid_spitter.png")
+
+
+def acid_flask() -> None:
+    """喷酸怪扔出来的酸液。画布 8x8，贴图 16x16。"""
+    img, d = _art(8, 8)
+    d.ellipse(_box(1, 2, 6, 7), fill=(150, 214, 84, 255))
+    d.ellipse(_box(2, 3, 5, 6), fill=(214, 250, 140, 255))
+    d.point((4, 4), fill=(250, 255, 220, 255))
+    _save(img, 2, OUT_DIR / "acid_flask.png")
+
 if __name__ == "__main__":
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     ground()
@@ -585,6 +611,8 @@ if __name__ == "__main__":
     beast()
     goblin()
     rock_small()
+    acid_spitter()
+    acid_flask()
     projectile()
     shadow()
     fog_vignette()

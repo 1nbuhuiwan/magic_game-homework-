@@ -293,6 +293,56 @@ def _leg_rat(d, x0, p):
     d.rectangle([x0 - 1, 59, x0 + 13, 64], fill=_c(p["fur_d"]))
 
 
+# ── 鲨鱼娘（海洋维度） ──────────────────────
+
+
+def _head_shark(d, p):
+    """鲨鱼娘的头：头顶背鳍 + 两侧垂发（腮鳍）+ 尖吻 + 牙。"""
+    # 头顶背鳍（帽子那一档高度，别超过 y=22）
+    d.polygon([(27, 8), (32, 1), (37, 8), (34, 13), (30, 13)], fill=_c(p["fin"]))
+    # 两侧垂发：从头顶包到下巴，充当"娘"的那一半
+    d.polygon([(10, 6), (20, 3), (23, 16), (15, 34), (10, 31)], fill=_c(p["hair"]))
+    d.polygon([(54, 6), (44, 3), (41, 16), (49, 34), (54, 31)], fill=_c(p["hair"]))
+    # 头 + 尖吻
+    d.ellipse([16, 8, 48, 33], fill=_c(p["skin"]))
+    d.polygon([(16, 19), (5, 25), (16, 31)], fill=_c(p["skin_l"]))
+    # 白肚（下颚）
+    d.rectangle([16, 25, 44, 32], fill=_c(p["belly"]))
+    # 鳃裂
+    for x in (38, 42):
+        d.line([(x, 13), (x, 25)], fill=_c(p["fin"]))
+    # 金色眼睛（3/4 侧）
+    d.ellipse([23, 12, 33, 20], fill=_c(p["eye"]))
+    d.rectangle([27, 14, 30, 18], fill=_c(p["socket"]))
+    # 牙
+    for x in range(17, 33, 4):
+        d.polygon([(x, 27), (x + 3, 27), (x + 1, 32)], fill=_c(p["tooth"]))
+
+
+def _torso_shark(d, p):
+    """鲨鱼娘的躯干：露出的白肚 + 背鳍/侧鳍 + 腰带（尾鳍）。"""
+    d.polygon([(22, 30), (15, 13), (26, 27)], fill=_c(p["fin"]))     # 背鳍
+    d.rectangle([19, 28, 46, 57], fill=_c(p["skin"]))
+    d.rectangle([25, 37, 41, 57], fill=_c(p["belly"]))               # 白肚
+    d.polygon([(19, 31), (9, 39), (19, 47)], fill=_c(p["fin"]))      # 侧鳍
+    d.rectangle([19, 52, 46, 57], fill=_c(p["fin"]))                 # 尾鳍/腰带
+    for x in (23, 42):
+        d.line([(x, 33), (x, 45)], fill=_c(_dark(p["skin"], 0.2)))   # 鳞纹
+
+
+def _arm_shark(d, p):
+    """手臂 + 手鳍。"""
+    d.rectangle([28, 30, 36, 46], fill=_c(p["skin"]))
+    d.polygon([(36, 38), (46, 45), (36, 51)], fill=_c(p["fin"]))
+    d.rectangle([27, 49, 37, 56], fill=_c(p["belly"]))
+
+
+def _leg_shark(d, x0, p):
+    """腿 + 蹼足（脚底贴 y=64）。"""
+    d.rectangle([x0 + 3, 48, x0 + 10, 59], fill=_c(p["skin"]))
+    d.polygon([(x0 - 1, 58), (x0 + 14, 58), (x0 + 16, 64), (x0 - 3, 64)],
+              fill=_c(p["fin"]))
+
 CHARS = {
     "skeleton": {
         "pal": {"bone": (228, 224, 206), "bone_d": (186, 180, 158),
@@ -336,6 +386,14 @@ CHARS = {
                 "nose": (228, 152, 162), "white": (250, 248, 252),
                 "socket": (48, 42, 52)},
         "head": _head_rat, "torso": _torso_rat, "arm": _arm_rat, "leg": _leg_rat,
+    },
+    "shark": {
+        "pal": {"skin": (102, 138, 184), "skin_l": (166, 202, 236),
+                "belly": (238, 244, 250), "fin": (58, 84, 132),
+                "hair": (44, 74, 126), "eye": (252, 212, 92),
+                "socket": (26, 34, 54), "tooth": (248, 246, 236)},
+        "head": _head_shark, "torso": _torso_shark, "arm": _arm_shark,
+        "leg": _leg_shark,
     },
 }
 

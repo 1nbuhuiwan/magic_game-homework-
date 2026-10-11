@@ -87,7 +87,9 @@ static func lean_down(stat_id: String) -> float:
 
 
 static func cast_cooldown_scale() -> float:
-	return 1.0 + HEAT_COOLDOWN_PENALTY * severity(Survival.TEMPERATURE, true)
+	# 森林：过热把冷却拉长；海洋：水温过高同理（见 HeroStats.cast_cooldown_scale）
+	return (1.0 + HEAT_COOLDOWN_PENALTY * severity(Survival.TEMPERATURE, true)) \
+			* HeroStats.cast_cooldown_scale()
 
 
 static func spread_scale() -> float:
@@ -132,6 +134,8 @@ static func element_scale(element: int) -> float:
 
 ## 敌人打中玩家时统一走这里，别在敌人脚本里自己算。
 static func apply_element_hit(element: int, base_amount: float) -> void:
+	# 维度主角自己的数值也在这条链路上被推（海洋：水温）。
+	HeroStats.apply_element_hit(element, base_amount)
 	var stat_id := Elements.target_stat(element)
 	if stat_id == "":
 		return
