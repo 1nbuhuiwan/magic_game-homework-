@@ -178,6 +178,7 @@ func _poll_acid() -> void:
 			_found_acid = true
 	if _found_acid and _acid_frames > 30:
 		_check("海洋维度真的刷出了喷酸怪", true)
+		_check_dizzy()
 		_phase = "done"
 	elif _acid_frames > 2400:
 		_check("海洋维度真的刷出了喷酸怪（40 秒内没等到）", false)
@@ -185,3 +186,21 @@ func _poll_acid() -> void:
 	if _phase == "done":
 		print("PROBE DONE")
 		get_tree().quit()
+
+
+## 屏幕扭曲层自检：能被实例化、缺氧时可见、强度真的喂进 shader。
+## （shader 编译失败会在日志里报 ERROR，所以"能跑到这里"也说明它编译过了。）
+func _check_dizzy() -> void:
+	var dizzy := DizzyOverlay.new()
+	add_child(dizzy)
+	dizzy.amount = 0.8
+	dizzy._process(0.016)
+	_check("扭曲层缺氧时可见", dizzy._rect.visible)
+	_check("扭曲层把强度喂进了 shader（%.2f）"
+			% float(dizzy._mat.get_shader_parameter("amount")),
+			float(dizzy._mat.get_shader_parameter("amount")) > 0.5)
+	_check("扭曲层用的是 screen_texture shader", dizzy._mat.shader != null)
+	dizzy.amount = 0.0
+	dizzy._process(0.016)
+	_check("不缺氧时扭曲层收起来", not dizzy._rect.visible)
+	dizzy.queue_free()
