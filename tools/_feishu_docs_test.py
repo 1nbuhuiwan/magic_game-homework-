@@ -57,6 +57,7 @@ if log_path:
         "has_app_id": bool(os.environ.get("LARKSUITE_CLI_APP_ID")),
         "has_secret": bool(os.environ.get("LARKSUITE_CLI_APP_SECRET")),
         "no_update_notifier": os.environ.get("LARKSUITE_CLI_NO_UPDATE_NOTIFIER"),
+        "has_tat": bool(os.environ.get("LARKSUITE_CLI_TENANT_ACCESS_TOKEN")),
     }
     with open(log_path, "a", encoding="utf-8") as handle:
         handle.write(json.dumps(record, ensure_ascii=False) + "\n")
@@ -71,7 +72,23 @@ def emit(payload, code=0):
 
 
 if argv[:1] == ["whoami"]:
-    emit({"ok": True, "identity": "bot", "data": {"identity": "bot", "appId": "cli_fake"}})
+    # 真 lark-cli 的 whoami 只认 --as，没有 --format（默认输出 JSON）——假 CLI 同样严格，
+    # 这样"给 whoami 传了不存在的 flag"这类 bug 会被自检抓到。
+    bad = [a for a in argv[1:] if a.startswith("--") and a != "--as"]
+    if bad:
+        emit({"ok": False, "error": {
+            "type": "validation",
+            "message": "unknown flag %r for \"lark-cli whoami\"" % bad[0],
+            "hint": "run `lark-cli whoami --help` to see valid flags",
+        }}, 1)
+    configured = bool(
+        os.environ.get("LARKSUITE_CLI_APP_ID")
+        or os.environ.get("LARKSUITE_CLI_TENANT_ACCESS_TOKEN")
+        or os.environ.get("FEISHU_FAKE_CLI_CONFIGURED")
+    )
+    # 真 whoami 输出的是扁平 JSON（没有 ok/data 信封）
+    emit({"identity": "bot", "appId": "cli_fake", "available": configured,
+          "tokenStatus": "ready" if configured else "missing"})
 
 if argv[:2] == ["docs", "+create"]:
     emit({
@@ -94,7 +111,8 @@ if argv[:2] == ["docs", "+update"]:
         emit({"ok": False, "error": {
             "type": "api", "subtype": "permission",
             "code": 99991672, "message": "no permission to edit this document",
-            "hint": "给应用开通 docx:document 权限",
+            "hint": "去开发者后台申请权限",
+            "missing_scopes": ["docx:document", "drive:drive"],
             "console_url": "https://open.feishu.cn/app/cli_fake/auth",
         }}, 1)
     emit({
@@ -438,6 +456,45 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertIn("互斥", err)
         self.assertEqual(self.cli_calls(), [])
 
+    # ---- 4b. 凭证来源（真机踩过的坑）------------------------------------- #
+
+    def test_uses_cli_config_when_env_credentials_absent(self):
+        """没有环境变量凭证、但 lark-cli 自己已配置时应照常工作（真机回归）。"""
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state,
+            env={"FEISHU_FAKE_LOG": self.log, "FEISHU_FAKE_CLI_CONFIGURED": "1",
+                 "FEISHU_FOLDER_TOKEN": "fld_cfg"},
+        )
+        out = proc.stdout.decode("utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        self.assertIn("使用 lark-cli 自己已配置的凭证", out)
+        self.assertEqual(self.cli_calls()[-1]["argv"][:2], ["docs", "+create"])
+
+    def test_preset_tenant_token_is_passed_through(self):
+        """已给 TAT 时不再重复换取，且不再传 app_secret（v1.0.98 的坏路径）。"""
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state,
+            env={"FEISHU_FAKE_LOG": self.log,
+                 "LARKSUITE_CLI_APP_ID": "cli_fake_app",
+                 "LARKSUITE_CLI_TENANT_ACCESS_TOKEN": "t-preset",
+                 "FEISHU_FOLDER_TOKEN": "fld_x"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        call = self.cli_calls()[-1]
+        self.assertTrue(call["has_tat"], "应把 TAT 传给子进程")
+        self.assertFalse(call["has_secret"], "不应再传 app_secret")
+
+    def test_token_exchange_falls_back_when_unreachable(self):
+        """换 TAT 失败时不能崩：退回直接把 app_secret 交给 CLI 并提示。"""
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state,
+            env=dict(self.creds(), FEISHU_TOKEN_ENDPOINT="http://127.0.0.1:9/"),
+        )
+        out = proc.stdout.decode("utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        self.assertIn("回退为直接把 app_secret", out)
+        self.assertTrue(self.cli_calls()[-1]["has_secret"])
+
     # ---- 4. 报错路径 ---------------------------------------------------- #
     def test_missing_credentials_gives_chinese_guidance(self):
         proc = self.run_tool("--only", "HANDOFF.md", "--state", self.state)
@@ -478,6 +535,8 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertIn("no permission to edit this document", out)
         self.assertIn("docx:document", out)
         self.assertIn("去开发者后台开通权限", out)
+        self.assertIn("缺少权限", out)
+        self.assertIn("docx:document", out)
         self.assertIn("https://open.feishu.cn/app/cli_fake/auth", out)
         self.assertIn("失败", out)
 
@@ -487,8 +546,20 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
         self.assertIn("lark-cli", out)
         self.assertIn("fld_test_folder", out)
-        self.assertEqual(self.cli_calls()[0]["argv"][:1], ["whoami"])
+        argv = self.cli_calls()[0]["argv"]
+        self.assertEqual(argv[0], "whoami")
+        # whoami 只接受 --as，传 --format 会被真 CLI 拒绝（回归：曾经就是这么写错的）
+        self.assertNotIn("--format", argv)
+        self.assertLessEqual(len(argv), 3, argv)
         self.assertFalse(os.path.exists(self.state), "--check 不应该写状态文件")
+
+    def test_check_works_when_identity_is_auto(self):
+        """没有应用凭证、也没指定 --as 时，whoami 不应被塞进 --as 参数。"""
+        proc = self.run_tool("--check", "--state", self.state,
+                             env={"FEISHU_FAKE_LOG": self.log})
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        argv = self.cli_calls()[0]["argv"]
+        self.assertEqual(argv, ["whoami"], argv)
 
     # ---- 5. 交付物一致性 ------------------------------------------------ #
 

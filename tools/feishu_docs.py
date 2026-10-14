@@ -38,6 +38,8 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_STATE_PATH = os.path.join(REPO_ROOT, "tools", "feishu_sync.json")
@@ -267,13 +269,83 @@ def require_cli():
     )
 
 
-def build_env(credentials=None):
+TOKEN_ENDPOINT_DEFAULT = (
+    "https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal"
+)
+
+#: 换来的 tenant_access_token 在本进程内缓存，(app_id, endpoint) -> (token, 过期时间)
+_TAT_CACHE = {}
+
+
+def fetch_tenant_access_token(app_id, app_secret, endpoint=None, timeout=20.0):
+    """用 app_id/app_secret 换 tenant_access_token（标准库实现，带进程内缓存）。
+
+    v1.0.98 实测：直接给 CLI 传 LARKSUITE_CLI_APP_ID + LARKSUITE_CLI_APP_SECRET 会报
+    「no access token available for bot」；改成传 APP_ID + LARKSUITE_CLI_TENANT_ACCESS_TOKEN 才通。
+    换 token 的地址可用 FEISHU_TOKEN_ENDPOINT 覆盖（Lark 国际版 / 私有化部署 / 自检）。
+    """
+    url = endpoint or os.environ.get("FEISHU_TOKEN_ENDPOINT") or TOKEN_ENDPOINT_DEFAULT
+    now = time.time()
+    cached = _TAT_CACHE.get((app_id, url))
+    if cached and cached[1] - 60 > now:
+        return cached[0]
+    body = json.dumps({"app_id": app_id, "app_secret": app_secret}).encode("utf-8")
+    request = urllib.request.Request(url, data=body, method="POST")
+    request.add_header("Content-Type", "application/json; charset=utf-8")
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = json.loads(response.read().decode("utf-8", "replace") or "{}")
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise ToolError("换取 tenant_access_token 失败：%s" % exc)
+    if payload.get("code") != 0:
+        raise ToolError(
+            "换取 tenant_access_token 失败：code=%s msg=%s（检查 App ID / App Secret）"
+            % (payload.get("code"), payload.get("msg"))
+        )
+    token = payload.get("tenant_access_token")
+    if not token:
+        raise ToolError("换取 tenant_access_token 失败：响应里没有 tenant_access_token")
+    _TAT_CACHE[(app_id, url)] = (token, now + int(payload.get("expire") or 7200))
+    return token
+
+
+def cli_credentials_available(env=None):
+    """lark-cli 自己是否已有可用凭证（config init / auth login 之后就是 True）。"""
+    returncode, stdout, stderr = run_cli(["whoami"], env=env or build_env(None))
+    if returncode != 0:
+        return False
+    obj = extract_json(stdout)
+    return bool(isinstance(obj, dict) and obj.get("available"))
+
+
+def build_env(credentials=None, log=None):
+    """构造子进程环境。
+
+    有 app_id/app_secret 时：先换成 tenant_access_token 再传给 CLI
+    （实测 v1.0.98 直接传 APP_SECRET 会拿不到 token）；换不到就退回直接传，并提示。
+    没有环境变量凭证时：什么都不注入，让 CLI 用它自己的 config / 登录态。
+    """
     env = dict(os.environ)
     env.update(QUIET_ENV)
-    if credentials:
-        # 显式透传，覆盖 shell 里可能存在的旧值
-        env["LARKSUITE_CLI_APP_ID"] = credentials["app_id"]
-        env["LARKSUITE_CLI_APP_SECRET"] = credentials["app_secret"]
+    app_id = (credentials or {}).get("app_id")
+    app_secret = (credentials or {}).get("app_secret")
+    if not (app_id and app_secret):
+        # 别把 shell 里可能存在的坏组合留给子进程
+        env.pop("LARKSUITE_CLI_APP_SECRET", None)
+        if app_id:
+            env["LARKSUITE_CLI_APP_ID"] = app_id
+        return env
+    env["LARKSUITE_CLI_APP_ID"] = app_id
+    if env.get("LARKSUITE_CLI_TENANT_ACCESS_TOKEN"):
+        env.pop("LARKSUITE_CLI_APP_SECRET", None)
+        return env
+    try:
+        env["LARKSUITE_CLI_TENANT_ACCESS_TOKEN"] = fetch_tenant_access_token(app_id, app_secret)
+        env.pop("LARKSUITE_CLI_APP_SECRET", None)
+    except ToolError as exc:
+        if log:
+            log("      · %s；回退为直接把 app_secret 交给 CLI（该路径在 v1.0.98 可能失效）" % exc)
+        env["LARKSUITE_CLI_APP_SECRET"] = app_secret
     return env
 
 
@@ -316,6 +388,9 @@ def describe_failure(returncode, stdout, stderr):
             bits.append("code=%s" % error["code"])
         if error.get("type"):
             bits.append("type=%s" % error["type"])
+        scopes = error.get("missing_scopes")
+        if scopes:
+            bits.append("缺少权限：%s" % "、".join(scopes))
         if error.get("hint"):
             bits.append("提示：%s" % error["hint"])
         if error.get("console_url"):
@@ -451,7 +526,7 @@ def sync_one(rel_path, markdown, entry, args, credentials, identity,
              parent_token="", parent_position=""):
     """发布或刷新一篇。返回 (状态条目, 动作说明)。"""
     title = extract_title(markdown, fallback=os.path.basename(rel_path))
-    env = build_env(credentials)
+    env = build_env(credentials, log=print)
     document_id = (entry or {}).get("document_id")
     url = (entry or {}).get("url") or ""
 
@@ -566,11 +641,14 @@ def run_check(args, credentials, identity, parent_token, parent_position=""):
     if credentials and credentials.get("app_id"):
         print("✓ 应用凭证：LARKSUITE_CLI_APP_ID=%s…（已隐藏）" % credentials["app_id"][:8])
     else:
-        print("· 未设置 LARKSUITE_CLI_APP_ID / LARKSUITE_CLI_APP_SECRET"
-              "（--as user 时靠 lark-cli auth login 的登录态即可）")
+        print("· 未提供环境变量凭证：将使用 lark-cli 自己已配置的凭证"
+              "（config init 的 app 或 auth login 的登录态）；有环境变量会被换成 TAT 后使用")
     print("✓ 发文档用的身份：%s" % identity_note(identity))
     print("✓ 目标位置：%s" % position_note(parent_token, parent_position))
-    returncode, stdout, stderr = run_cli(["whoami", "--format", "json"], env=build_env(credentials))
+    whoami_args = ["whoami"]
+    if identity in ("bot", "user"):
+        whoami_args += ["--as", identity]  # whoami 只认 --as，没有 --format（默认就输出 JSON）
+    returncode, stdout, stderr = run_cli(whoami_args, env=build_env(credentials))
     if returncode != 0:
         print("! lark-cli whoami 失败：%s" % describe_failure(returncode, stdout, stderr))
         print("  提示：想以你本人账号发文档，先跑一次 lark-cli auth login（浏览器授权）")
@@ -703,8 +781,13 @@ def main(argv=None):
                 "前者指定文件夹/知识库节点 token（%s…），后者是位置别名（%s）。请只留一个。"
                 % (parent_token[:12], parent_position)
             )
-        if not args.dry_run and not args.check and identity != "user":
-            credentials = read_credentials(required=True)  # 触发友好的缺凭证报错
+        has_env_creds = bool(credentials.get("app_id") and credentials.get("app_secret"))
+        if not args.dry_run and not args.check and identity != "user" and not has_env_creds:
+            # 环境变量没给凭证：看看 lark-cli 自己是否已经 config init / auth login 过
+            if cli_credentials_available(build_env(None)):
+                print("· 未提供环境变量凭证，使用 lark-cli 自己已配置的凭证")
+            else:
+                credentials = read_credentials(required=True)  # 触发友好的缺凭证报错
 
         if args.check:
             return run_check(args, credentials, identity, parent_token, parent_position)
