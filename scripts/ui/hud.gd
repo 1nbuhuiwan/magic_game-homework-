@@ -605,9 +605,11 @@ func _update_status_line() -> void:
 		var hero_line := HeroStats.status_text()
 		if hero_line != "":
 			parts.append(hero_line)
+		if HeroStats.has_skill():
+			var cd := HeroStats.skill_cooldown_left()
+			var sk := HeroStats.skill_name()
+			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
 		if HeroStats.has_melee():
-			var cd := HeroStats.decay_cooldown_left()
-			parts.append("Q 腐坏：就绪" if cd <= 0.0 else "Q 腐坏：%.1fs" % cd)
 			parts.append("K 骨刀（手动）")
 	_status_line.text = "　".join(parts)
 

@@ -30,6 +30,14 @@ const HERO_STATS := {
 		{"id": "ph", "label": "酸碱度", "color": Color(0.72, 0.92, 0.52),
 			"start": 50.0, "band": 15.0},
 	],
+	"mud": [
+		{"id": "mud", "label": "泥量", "color": Color(0.72, 0.58, 0.36),
+			"start": 50.0},
+		{"id": "wet", "label": "湿度", "color": Color(0.52, 0.74, 0.86),
+			"start": 50.0, "band": 15.0},
+		{"id": "humus", "label": "养分", "color": Color(0.58, 0.78, 0.42),
+			"start": 0.0},
+	],
 }
 
 ## ── 骷髅人 ────────────────────────────────────────────────────────────
@@ -97,6 +105,44 @@ const PH_Q_PUSH := 12.0             ## Q 把酸碱度往碱侧推多少（CO₂ 
 const OXY_Q_COOLDOWN := 6.0
 const OXY_Q_MANA := 6.0
 
+## ── 泥人（沼泽） ─────────────────────────────────────────────────────
+## 三条数值：泥量 / 湿度 / 养分。
+## 核心循环：**泥量是你可再生的第二条命** —— 挨打先扣泥、扣光才漏到血；
+## 泥靠吞噬（击杀）补回来，站着不动会风干。湿度是外部阀门（水泡软、火烤干），
+## 养分是「输出 ↔ 生存」的兑换券：攒着攻速快，但会把泥烤干，按 Q 花掉它换泥 + 泥沼控场。
+const MUD_KILL_NEAR := 10.0         ## 近处（≤4m）击杀吞噬多少泥
+const MUD_KILL_FAR := 4.0           ## 远处击杀只能舔到一点
+const MUD_MELEE_RANGE := 4.0        ## 「近处击杀」的距离判定
+const MUD_DRY := 1.2                ## 每秒自然风干
+const MUD_DRY_AIR_SCALE := 1.8      ## 湿度偏低（干裂）时风干加速
+const MUD_WET_AIR_SCALE := 0.4      ## 湿度偏高（稀泥）时风干减缓
+const MUD_PER_DAMAGE := 1.5         ## 每挡 1 点伤害消耗多少泥
+const MUD_ARMOR_MAX := 0.30         ## 满泥时的减伤
+const MUD_HEAVY_MOVE_MAX := 0.28    ## 满泥时移速最多降多少（太沉）
+
+const WET_DRIFT := 1.5              ## 湿度每秒回正
+const WET_DRY_ATTACK := 0.30        ## 干裂时攻速最多降多少
+const WET_DRY_MUD_LOSS := 2.5       ## 干裂时每秒额外碎掉多少泥（按严重度）
+const WET_SLOPPY_ARMOR_SCALE := 0.5 ## 稀泥把减伤砍半
+const WET_SLOPPY_MOVE := 0.20       ## 稀泥时移速最多降多少
+const WET_PUSH_PER_IMPULSE := 0.7   ## 敌人每次命中推湿度 = 这个 × 冲量（水 + / 火 −）
+
+const HUMUS_PER_KILL := 6.0         ## 每杀一只攒多少养分
+const HUMUS_DECAY := 2.0            ## 养分每秒自然发酵消耗
+const HUMUS_ATTACK_MAX := 0.40      ## 满养分时攻速最多 +多少
+const HUMUS_HOT := 60.0             ## 超过这条线开始「发酵放热」，额外烤干泥
+const HUMUS_DRY_RATE := 1.6         ## 发酵放热每秒额外掉多少泥（按超出比例）
+
+const MUD_Q_GAIN := 25.0            ## Q 泥沼吞噬：直接回多少泥
+const MUD_Q_PER_HIT := 3.0          ## Q 每吸到一个敌人额外回多少泥
+const MUD_Q_DAMAGE := 8.0           ## Q 对范围内敌人的伤害
+const MUD_Q_RADIUS := 4.0           ## Q 泥沼半径
+const MUD_Q_SLOW := 0.45            ## Q 泥沼把敌人减速到原速的多少
+const MUD_Q_SLOW_TIME := 2.5        ## 减速持续秒数
+const MUD_Q_HUMUS_COST := 20.0      ## Q 需要多少养分
+const MUD_Q_COOLDOWN := 6.0
+const MUD_Q_MANA := 6.0
+
 var hero_id: String = ""
 ## id -> 当前值
 var stats: Dictionary = {}
@@ -106,6 +152,11 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
+
+
+func _ready() -> void:
+	# 击杀事件：泥人靠吞噬残骸补泥（近处补得多），其他主角自己忽略。
+	EventBus.enemy_died.connect(_on_enemy_died)
 
 
 ## 进维度时调。传 "" 或森林那种没有专属数值的维度 = 整套关掉。
@@ -137,6 +188,20 @@ func add(id: String, delta: float) -> void:
 	stats[id] = clampf(float(stats[id]) + delta, 0.0, 100.0)
 
 
+## 挨打时先扣泥：每 MUD_PER_DAMAGE 点泥挡 1 点伤害，泥不够才漏到血。
+## 返回真正该扣血的伤害量（0 = 全被泥挡下）。GameState.damage_player 调它。
+func absorb_damage(amount: float) -> float:
+	if hero_id != "mud" or amount <= 0.0:
+		return amount
+	var mud := value("mud")
+	if mud <= 0.0:
+		return amount
+	var absorbed := minf(amount, mud / MUD_PER_DAMAGE)
+	add("mud", -absorbed * MUD_PER_DAMAGE)
+	changed.emit()
+	return amount - absorbed
+
+
 # ── 每秒 ───────────────────────────────────────────────────────────────
 
 
@@ -150,12 +215,16 @@ func _process(delta: float) -> void:
 			_tick_skeleton(delta)
 		"shark":
 			_tick_shark(delta)
+		"mud":
+			_tick_mud(delta)
 	if Input.is_action_just_pressed("hero_skill"):
 		match hero_id:
 			"skeleton":
 				cast_decay()
 			"shark":
 				cast_oxygenate()
+			"mud":
+				cast_mud_feast()
 
 
 func _tick_skeleton(delta: float) -> void:
@@ -194,6 +263,27 @@ func _tick_shark(delta: float) -> void:
 			+ PH_DRAIN * (_severity("ph", true) + _severity("ph", false))
 	if drain > 0.0:
 		GameState.damage_player(drain * delta)
+
+
+## 泥人：泥量风干 / 湿度回正 / 养分发酵。
+func _tick_mud(delta: float) -> void:
+	# 湿度：每秒朝中性回正；敌人命中由 apply_element_hit() 推。
+	_drift("wet", WET_DRIFT * delta)
+	# 泥量：自然风干；干裂加速、稀泥减缓；养分过热（发酵放热）额外烤干。
+	var dry := MUD_DRY
+	var arid := _severity("wet", false)
+	var sloppy := _severity("wet", true)
+	if arid > 0.0:
+		dry *= lerpf(1.0, MUD_DRY_AIR_SCALE, arid)
+	elif sloppy > 0.0:
+		dry *= lerpf(1.0, MUD_WET_AIR_SCALE, sloppy)
+	var hot := clampf((value("humus") - HUMUS_HOT) / maxf(100.0 - HUMUS_HOT, 0.001), 0.0, 1.0)
+	dry += HUMUS_DRY_RATE * hot
+	var loss := dry + WET_DRY_MUD_LOSS * arid
+	if loss > 0.0:
+		add("mud", -loss * delta)
+	# 养分：每秒自然发酵消耗，所以不给它找点事做就会见底。
+	add("humus", -HUMUS_DECAY * delta)
 
 
 ## 当前移动速度占"正常移速"的比例（0~1）。含氧量就看它。
@@ -238,22 +328,39 @@ func dizzy_amount() -> float:
 
 ## 敌人命中时推水温：火 ↑，冰/风/水 ↓（按冲量缩放）。
 func apply_element_hit(kind: int, impulse: float) -> void:
-	if hero_id != "shark" or impulse <= 0.0:
+	if impulse <= 0.0:
 		return
-	var direction := 0.0
-	match kind:
-		Elements.Kind.FIRE:
-			direction = 1.0
-		Elements.Kind.ICE:
-			direction = -1.0
-		Elements.Kind.WIND:
-			direction = -0.7
-		Elements.Kind.WATER:
-			direction = -0.5
-		_:
-			return
-	add("water_temp", direction * WATER_PUSH_PER_IMPULSE * impulse)
-	changed.emit()
+	if hero_id == "shark":
+		var direction := 0.0
+		match kind:
+			Elements.Kind.FIRE:
+				direction = 1.0
+			Elements.Kind.ICE:
+				direction = -1.0
+			Elements.Kind.WIND:
+				direction = -0.7
+			Elements.Kind.WATER:
+				direction = -0.5
+			_:
+				return
+		add("water_temp", direction * WATER_PUSH_PER_IMPULSE * impulse)
+		changed.emit()
+	elif hero_id == "mud":
+		# 泥人的湿度：水把它泡软（↑），火把它烤干（↓），冰风偏干。
+		var d := 0.0
+		match kind:
+			Elements.Kind.WATER:
+				d = 1.0
+			Elements.Kind.ICE:
+				d = -0.6
+			Elements.Kind.FIRE:
+				d = -1.0
+			Elements.Kind.WIND:
+				d = -0.4
+			_:
+				return
+		add("wet", d * WET_PUSH_PER_IMPULSE * impulse)
+		changed.emit()
 
 
 ## 酸液命中：酸碱度往酸侧推（喷酸怪那种）。
@@ -278,6 +385,47 @@ func cast_oxygenate() -> bool:
 	return true
 
 
+## Q：泥沼吞噬。花掉养分换回泥，并在脚下摊开一圈泥沼把敌人拖住。
+## 消耗的是养分（输出资源），换的是泥（生存资源）—— 这就是泥人的取舍。
+func cast_mud_feast() -> bool:
+	if hero_id != "mud" or _decay_cd > 0.0:
+		return false
+	if value("humus") < MUD_Q_HUMUS_COST:
+		return false
+	if not GameState.spend_mana(MUD_Q_MANA):
+		return false
+	_decay_cd = MUD_Q_COOLDOWN
+	add("humus", -MUD_Q_HUMUS_COST)
+	add("mud", MUD_Q_GAIN)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null:
+		var element := Mage.primary_element()
+		var hits := 0
+		for node in get_tree().get_nodes_in_group("enemy"):
+			var enemy := node as Node3D
+			if enemy == null or not enemy.has_method("take_damage"):
+				continue
+			var offset := enemy.global_position - player.global_position
+			offset.y = 0.0
+			if offset.length() > MUD_Q_RADIUS:
+				continue
+			var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
+			var kind: Variant = enemy.get("element")
+			var defender: int = kind if kind != null else -1
+			var damage := MUD_Q_DAMAGE * PlayerEffects.damage_scale() \
+					* Elements.effectiveness(element, defender)
+			enemy.take_damage(damage, push, 1.5, Elements.effectiveness_color(element, defender))
+			if enemy.has_method("apply_slow"):
+				enemy.apply_slow(MUD_Q_SLOW, MUD_Q_SLOW_TIME)
+			hits += 1
+		if hits > 0:
+			add("mud", MUD_Q_PER_HIT * hits)
+		SkillRing.spawn(player.global_position, MUD_Q_RADIUS, Color(0.52, 0.42, 0.22))
+	EventBus.camera_shake_requested.emit(0.18, 0.18)
+	changed.emit()
+	return true
+
+
 ## 骨刀斩杀了一只怪 —— **只有近距离击杀才算"换新骨"**：
 ## 骨龄被压回去，骨密度一起涨。远距离打死的不算（不调这个）。
 func note_melee_kill() -> void:
@@ -295,6 +443,20 @@ func note_ranged_shot() -> void:
 	add("bone_density", -RANGED_DENSITY_COST)
 
 
+## 击杀吞噬：近处杀死的怪直接吸掉（补泥多），远处只能舔到一点。
+## 顺带攒养分 —— 泥人越打越肥，但养分同时也在把泥烤干。
+func _on_enemy_died(_enemy: Node3D, at: Vector3) -> void:
+	if hero_id != "mud":
+		return
+	add("humus", HUMUS_PER_KILL)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and at.distance_to(player.global_position) <= MUD_MELEE_RANGE:
+		add("mud", MUD_KILL_NEAR)
+	else:
+		add("mud", MUD_KILL_FAR)
+	changed.emit()
+
+
 ## 这位主角有没有"贴身斩杀"这套（决定施法那边要不要走骨刀分支）。
 func has_melee() -> bool:
 	return hero_id == "skeleton"
@@ -306,6 +468,12 @@ func has_melee() -> bool:
 ## 挨打时的伤害倍率。**骨密度越高减伤越多，但骨折的概率也跟着涨。**
 ## 每次挨打只调一次，所以骨折的随机判定就放这里。
 func damage_taken_scale() -> float:
+	if hero_id == "mud":
+		# 泥越厚越抗打；但稀泥（湿度太高）会把减伤砍半。
+		var reduction := MUD_ARMOR_MAX * (value("mud") / 100.0)
+		if _severity("wet", true) > 0.0:
+			reduction *= WET_SLOPPY_ARMOR_SCALE
+		return clampf(1.0 - reduction, 1.0 - MUD_ARMOR_MAX, 1.0)
 	if hero_id != "skeleton":
 		return 1.0
 	var v := value("bone_density")
@@ -342,6 +510,12 @@ func move_scale() -> float:
 		wet -= OXY_LOW_MOVE * _severity("oxygen", false)
 		wet -= WATER_COLD_MOVE * _severity("water_temp", false)
 		return maxf(0.1, wet)
+	if hero_id == "mud":
+		# 泥多就沉；稀泥还打滑。
+		var heavy := 1.0
+		heavy -= MUD_HEAVY_MOVE_MAX * (value("mud") / 100.0)
+		heavy -= WET_SLOPPY_MOVE * _severity("wet", true)
+		return maxf(0.1, heavy)
 	return 1.0
 
 
@@ -357,6 +531,12 @@ func attack_scale() -> float:
 		wet -= OXY_LOW_ATTACK * _severity("oxygen", false)
 		wet -= WATER_COLD_ATTACK * _severity("water_temp", false)
 		return maxf(0.1, wet)
+	if hero_id == "mud":
+		# 干裂了挥不动；养分足（发酵旺盛）出手快。
+		var s := 1.0
+		s -= WET_DRY_ATTACK * _severity("wet", false)
+		s += HUMUS_ATTACK_MAX * (value("humus") / 100.0)
+		return maxf(0.1, s)
 	return 1.0
 
 
@@ -388,6 +568,36 @@ func decay_ready() -> bool:
 
 func decay_cooldown_left() -> float:
 	return _decay_cd
+
+
+## HUD 用：这位主角有没有一个 Q 技能、叫什么、还差多少秒。
+## 三位主角的 Q 共用同一个冷却计时器（_decay_cd）。
+func has_skill() -> bool:
+	return hero_id in ["skeleton", "shark", "mud"]
+
+
+func skill_name() -> String:
+	match hero_id:
+		"skeleton":
+			return "腐坏"
+		"shark":
+			return "增压加氧"
+		"mud":
+			return "泥沼吞噬"
+	return ""
+
+
+func skill_cooldown_left() -> float:
+	return _decay_cd
+
+
+## Q 现在按得出来吗（泥人还额外要求养分够）。
+func skill_ready() -> bool:
+	if not has_skill():
+		return false
+	if hero_id == "mud":
+		return _decay_cd <= 0.0 and value("humus") >= MUD_Q_HUMUS_COST
+	return _decay_cd <= 0.0
 
 
 ## Q：腐坏魔法。把重生进度压回去，别让自己长成凡人。
@@ -442,6 +652,17 @@ func status_text() -> String:
 		elif _severity("ph", false) > 0.0:
 			sea.append("过酸")
 		return " · ".join(sea)
+	if hero_id == "mud":
+		var m: PackedStringArray = []
+		if value("mud") <= 5.0:
+			m.append("泥快没了")
+		if _severity("wet", false) > 0.0:
+			m.append("干裂")
+		elif _severity("wet", true) > 0.0:
+			m.append("稀泥")
+		if value("humus") >= HUMUS_HOT:
+			m.append("发酵过热")
+		return " · ".join(m)
 	return ""
 
 

@@ -49,6 +49,10 @@ var _winding_up: float = 0.0
 var _retreating: bool = false
 var _flash_tween: Tween = null
 
+## 泥沼之类的减速：1.0 = 正常速度。取最慢的一次，到时间自己恢复。
+var slow_scale: float = 1.0
+var _slow_left: float = 0.0
+
 
 func _ready() -> void:
 	# 先按关卡强度放大，再定血量 —— 顺序反了怪会残血。
@@ -62,6 +66,7 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_tick_slow(delta)
 	# 撤退中：背对玩家跑开，边跑边淡出
 	if _retreating:
 		var away := -direction_to_player()
@@ -74,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Node3D
 	_update_movement(delta)
+	_apply_slow()
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
@@ -106,6 +112,31 @@ func is_winding_up() -> bool:
 func cancel_windup() -> void:
 	_winding_up = 0.0
 	sprite.modulate = Elements.tint(element)
+
+
+## 被泥沼等拖住：减速到 scale，持续 duration。取最慢的一次，时间不叠加。
+func apply_slow(scale: float, duration: float) -> void:
+	slow_scale = minf(slow_scale, clampf(scale, 0.1, 1.0))
+	_slow_left = maxf(_slow_left, duration)
+
+
+func is_slowed() -> bool:
+	return _slow_left > 0.0
+
+
+func _tick_slow(delta: float) -> void:
+	if _slow_left <= 0.0:
+		return
+	_slow_left = maxf(0.0, _slow_left - delta)
+	if _slow_left <= 0.0:
+		slow_scale = 1.0
+
+
+## 只压平水平速度，子类各自写的移动逻辑不用改。
+func _apply_slow() -> void:
+	if slow_scale < 1.0:
+		velocity.x *= slow_scale
+		velocity.z *= slow_scale
 
 
 ## 朝玩家的方向，没有玩家就返回零。
