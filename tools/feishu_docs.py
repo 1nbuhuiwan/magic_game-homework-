@@ -1,0 +1,639 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""飞书云文档发布/刷新工具（薄封装官方 lark-cli）。
+
+和早期"自己拼 OpenAPI"的方案不同：**Markdown → 飞书新版文档（docx）的实际工作交给飞书官方命令行
+工具 lark-cli**（`docs +create` / `docs +update --command overwrite`），本脚本只负责：
+
+  1. 记住每个 md 对应的 document_id（tools/feishu_sync.json，已 gitignore）→ **重复运行更新同一篇，URL 稳定**；
+  2. 批量循环、按文件过滤、清晰的中文报错；
+  3. --dry-run：不联网、不需要凭证，打印每篇将要执行的命令。
+
+凭证沿用你原来的三件套（都从环境变量读，绝不落盘到被 git 跟踪的文件）：
+    LARKSUITE_CLI_APP_ID   ↔ 飞书自建应用 App ID
+    LARKSUITE_CLI_APP_SECRET ↔ App Secret
+    FEISHU_FOLDER_TOKEN    ↔ 目标文件夹 / 知识库节点 token（传给 --parent-token）
+
+lark-cli 官方文档：https://github.com/larksuite/cli
+本工具的说明文档：docs/飞书同步说明.md
+
+用法：
+    python3 tools/feishu_docs.py --dry-run          # 不联网，看每篇要跑什么命令
+    python3 tools/feishu_docs.py --check            # 只自检环境（lark-cli / 凭证 / 身份）
+    python3 tools/feishu_docs.py                    # 真同步（首次新建、之后刷新）
+    python3 tools/feishu_docs.py --only HANDOFF.md  # 只同步一篇
+    python3 tools/feishu_docs.py --recreate --only HANDOFF.md   # 丢掉记录，新建一篇
+
+只依赖 Python 标准库。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import time
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEFAULT_STATE_PATH = os.path.join(REPO_ROOT, "tools", "feishu_sync.json")
+STATE_VERSION = 1
+
+#: 默认要发布的 Markdown（相对仓库根目录）
+DEFAULT_DOCS = (
+    "docs/玩法教学.md",
+    "docs/游戏说明.md",
+    "docs/关卡设计手册.md",
+    "docs/美术标准.md",
+    "HANDOFF.md",
+)
+
+CLI_NAME = "lark-cli"
+CLI_TIMEOUT = 300  # 秒；超长文档导入会慢
+
+#: 静音官方 CLI 的更新/技能提示，避免污染 stdout 的 JSON
+QUIET_ENV = {
+    "LARKSUITE_CLI_NO_UPDATE_NOTIFIER": "1",
+    "LARKSUITE_CLI_NO_SKILLS_NOTIFIER": "1",
+}
+
+_RE_HEADING1 = re.compile(r"^#\s+(.*?)\s*#*\s*$")
+_RE_INLINE_LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
+_RE_INLINE_CODE = re.compile(r"`([^`]*)`")
+
+
+# --------------------------------------------------------------------------- #
+# 错误
+# --------------------------------------------------------------------------- #
+
+
+class ToolError(Exception):
+    """可读的中文错误（不打印原始栈）。"""
+
+
+class CliError(ToolError):
+    """lark-cli 调用失败。"""
+
+
+# --------------------------------------------------------------------------- #
+# 文本工具
+# --------------------------------------------------------------------------- #
+
+
+def clean_inline(text):
+    out = _RE_INLINE_LINK.sub(r"\1", text or "")
+    out = _RE_INLINE_CODE.sub(r"\1", out)
+    return out.replace("**", "").replace("__", "").replace("*", "").replace("`", "").strip()
+
+
+def extract_title(markdown, fallback="未命名文档"):
+    """取第一个一级标题作为文档标题（和飞书导入的直觉一致）。"""
+    for line in (markdown or "").splitlines():
+        match = _RE_HEADING1.match(line)
+        if match:
+            title = clean_inline(match.group(1))
+            if title:
+                return title
+    return fallback
+
+
+def extract_json(text):
+    """从 CLI 输出里抠出 JSON 信封（官方 CLI 可能先打印提示行）。"""
+    if not text:
+        return None
+    text = text.strip()
+    try:
+        return json.loads(text)
+    except ValueError:
+        pass
+    decoder = json.JSONDecoder()
+    index = 0
+    while True:
+        start = text.find("{", index)
+        if start < 0:
+            return None
+        try:
+            return decoder.raw_decode(text[start:])[0]
+        except ValueError:
+            index = start + 1
+
+
+def utc_now():
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+# --------------------------------------------------------------------------- #
+# 状态文件：md -> document_id
+# --------------------------------------------------------------------------- #
+
+
+def load_state(path):
+    if not os.path.exists(path):
+        return {"version": STATE_VERSION, "documents": {}}
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except ValueError as exc:
+        raise ToolError("状态文件不是合法 JSON：%s（%s）" % (path, exc))
+    if not isinstance(data, dict):
+        raise ToolError("状态文件格式不对（顶层应为对象）：%s" % path)
+    data.setdefault("version", STATE_VERSION)
+    data.setdefault("documents", {})
+    if not isinstance(data["documents"], dict):
+        raise ToolError("状态文件 documents 字段应为对象：%s" % path)
+    return data
+
+
+def save_state(path, state):
+    directory = os.path.dirname(os.path.abspath(path))
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as handle:
+        json.dump(state, handle, ensure_ascii=False, indent=2, sort_keys=True)
+        handle.write("\n")
+    os.replace(tmp, path)
+
+
+# --------------------------------------------------------------------------- #
+# 读文件 / 配置 / 凭证
+# --------------------------------------------------------------------------- #
+
+
+def read_markdown(rel_path):
+    full = rel_path if os.path.isabs(rel_path) else os.path.join(REPO_ROOT, rel_path)
+    if not os.path.isfile(full):
+        raise ToolError("找不到文件：%s" % rel_path)
+    with open(full, "r", encoding="utf-8") as handle:
+        return handle.read()
+
+
+def load_config(path):
+    if not path:
+        return {}
+    if not os.path.exists(path):
+        raise ToolError("配置文件不存在：%s" % path)
+    try:
+        with open(path, "r", encoding="utf-8") as handle:
+            data = json.load(handle)
+    except ValueError as exc:
+        raise ToolError("配置文件不是合法 JSON：%s（%s）" % (path, exc))
+    if not isinstance(data, dict):
+        raise ToolError("配置文件顶层应为对象：%s" % path)
+    return data
+
+
+def resolve_docs(args, config):
+    docs = list(config.get("docs") or DEFAULT_DOCS)
+    docs.extend(args.docs or [])
+    seen, result = set(), []
+    for item in docs:
+        item = str(item).strip()
+        if not item or item in seen:
+            continue
+        seen.add(item)
+        result.append(item)
+    if not args.only:
+        return result
+    wanted = []
+    for pattern in args.only:
+        matched = [
+            d
+            for d in result
+            if os.path.basename(d) == pattern
+            or d == pattern
+            or d.endswith("/" + pattern)
+            or pattern in os.path.basename(d)
+        ]
+        if not matched:
+            raise ToolError(
+                "--only %s 没匹配到任何文档；可选项：%s" % (pattern, "、".join(result))
+            )
+        for item in matched:
+            if item not in wanted:
+                wanted.append(item)
+    return wanted
+
+
+def read_credentials(environ=None, required=True):
+    env = os.environ if environ is None else environ
+    app_id = (env.get("LARKSUITE_CLI_APP_ID") or "").strip()
+    app_secret = (env.get("LARKSUITE_CLI_APP_SECRET") or "").strip()
+    folder_token = (env.get("FEISHU_FOLDER_TOKEN") or "").strip()
+    if required and (not app_id or not app_secret):
+        raise ToolError(
+            "缺少应用凭证环境变量：%s\n\n"
+            "官方 lark-cli 直接从环境变量读凭证（也可用 lark-cli auth login 走浏览器授权）：\n"
+            "    export LARKSUITE_CLI_APP_ID=\"cli_xxxxxxxx\"\n"
+            "    export LARKSUITE_CLI_APP_SECRET=\"xxxxxxxx\"\n"
+            "    export FEISHU_FOLDER_TOKEN=\"fld_xxxxxxxx\"   # 可选：文档放哪个文件夹/知识库节点\n\n"
+            "配置步骤见 docs/飞书同步说明.md。\n"
+            "只想看将执行哪些命令、不联网、不需要凭证时：\n"
+            "    python3 tools/feishu_docs.py --dry-run"
+            % "、".join(
+                name
+                for name, value in (
+                    ("LARKSUITE_CLI_APP_ID", app_id),
+                    ("LARKSUITE_CLI_APP_SECRET", app_secret),
+                )
+                if not value
+            )
+        )
+    return {"app_id": app_id, "app_secret": app_secret, "folder_token": folder_token}
+
+
+def find_cli():
+    return shutil.which(CLI_NAME)
+
+
+def require_cli():
+    path = find_cli()
+    if path:
+        return path
+    raise ToolError(
+        "找不到 %s，请先安装飞书官方命令行工具：\n"
+        "    npx @larksuite/cli@latest install\n\n"
+        "安装后可执行文件通常落在 ~/.local/bin 或 npm 全局 bin，确认它在 PATH 里。\n"
+        "注意：若在受限沙箱里跑 npm 会被拒绝写 ~/.npm 缓存（报 EPERM），"
+        "请在普通终端里安装。\n"
+        "参考：https://github.com/larksuite/cli"
+        % CLI_NAME
+    )
+
+
+def build_env(credentials=None):
+    env = dict(os.environ)
+    env.update(QUIET_ENV)
+    if credentials:
+        # 显式透传，覆盖 shell 里可能存在的旧值
+        env["LARKSUITE_CLI_APP_ID"] = credentials["app_id"]
+        env["LARKSUITE_CLI_APP_SECRET"] = credentials["app_secret"]
+    return env
+
+
+# --------------------------------------------------------------------------- #
+# 调用 lark-cli
+# --------------------------------------------------------------------------- #
+
+
+def run_cli(args, env=None, cwd=None, check=False):
+    """跑一次 lark-cli，返回 (returncode, stdout, stderr)。"""
+    cli = find_cli() or CLI_NAME
+    cmd = [cli] + list(args)
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=cwd or REPO_ROOT,
+            env=env or build_env(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=CLI_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        raise CliError("lark-cli 执行超时（>%ds）：%s" % (CLI_TIMEOUT, " ".join(args)))
+    except OSError as exc:
+        raise CliError("无法执行 lark-cli：%s" % exc)
+    out = proc.stdout.decode("utf-8", "replace")
+    err = proc.stderr.decode("utf-8", "replace")
+    if check and proc.returncode != 0:
+        raise CliError(describe_failure(proc.returncode, out, err))
+    return proc.returncode, out, err
+
+
+def describe_failure(returncode, stdout, stderr):
+    """把 CLI 的错误信封翻成人话（保留原始 message / hint / console_url）。"""
+    envelope = extract_json(stderr) or extract_json(stdout) or {}
+    error = envelope.get("error") if isinstance(envelope, dict) else None
+    if isinstance(error, dict):
+        bits = ["lark-cli 报错：%s" % (error.get("message") or error.get("subtype") or "未知错误")]
+        if error.get("code"):
+            bits.append("code=%s" % error["code"])
+        if error.get("type"):
+            bits.append("type=%s" % error["type"])
+        if error.get("hint"):
+            bits.append("提示：%s" % error["hint"])
+        if error.get("console_url"):
+            bits.append("去开发者后台开通权限：%s" % error["console_url"])
+        return "\n".join(bits)
+    tail = (stderr or stdout or "").strip()
+    if tail:
+        return "lark-cli 退出码 %s：%s" % (returncode, tail[-800:])
+    return "lark-cli 退出码 %s（无输出）" % returncode
+
+
+def call_json(args, env=None, cwd=None, what="lark-cli"):
+    """调 lark-cli 并解析 JSON 信封，返回 data 部分。"""
+    returncode, stdout, stderr = run_cli(args, env=env, cwd=cwd)
+    if returncode != 0:
+        raise CliError(describe_failure(returncode, stdout, stderr))
+    envelope = extract_json(stdout) or extract_json(stderr)
+    if not isinstance(envelope, dict):
+        raise CliError("%s 没有返回可解析的 JSON：%s" % (what, (stdout or stderr).strip()[-500:]))
+    if envelope.get("ok") is False:
+        error = envelope.get("error") or {}
+        raise CliError("lark-cli 报错：%s" % (error.get("message") or error))
+    data = envelope.get("data")
+    return data if isinstance(data, dict) else {}
+
+
+def print_warnings(data, prefix="      ! "):
+    for warning in (data or {}).get("warnings") or []:
+        print("%s飞书返回警告：%s" % (prefix, warning))
+
+
+# --------------------------------------------------------------------------- #
+# 命令封装：创建 / 覆盖刷新 / 自检
+# --------------------------------------------------------------------------- #
+
+
+def cmd_create_args(rel_path, title, parent_token, identity):
+    args = [
+        "docs",
+        "+create",
+        "--doc-format",
+        "markdown",
+        "--content",
+        "@./%s" % rel_path,
+        "--title",
+        title,
+        "--format",
+        "json",
+    ]
+    if parent_token:
+        args += ["--parent-token", parent_token]
+    if identity:
+        args += ["--as", identity]
+    return args
+
+
+def cmd_update_args(url_or_token, rel_path, mode, identity):
+    args = [
+        "docs",
+        "+update",
+        "--doc",
+        url_or_token,
+        "--command",
+        mode,
+        "--doc-format",
+        "markdown",
+        "--content",
+        "@./%s" % rel_path,
+        "--format",
+        "json",
+    ]
+    if identity:
+        args += ["--as", identity]
+    return args
+
+
+def pick_identity(requested, credentials):
+    """auto：有应用凭证就走 bot，否则交给 CLI 自己判断（可能是已登录的 user）。"""
+    if requested and requested != "auto":
+        return requested
+    if credentials and credentials.get("app_id") and credentials.get("app_secret"):
+        return "bot"
+    return None
+
+
+def sync_one(rel_path, markdown, entry, args, credentials, identity):
+    """发布或刷新一篇。返回 (状态条目, 动作说明)。"""
+    title = extract_title(markdown, fallback=os.path.basename(rel_path))
+    env = build_env(credentials)
+    parent_token = (args.parent_token or credentials.get("folder_token") or "").strip()
+    document_id = (entry or {}).get("document_id")
+    url = (entry or {}).get("url") or ""
+
+    if not document_id or args.recreate:
+        # 首次（或强制重来）：新建一篇
+        data = call_json(
+            cmd_create_args(rel_path, title, parent_token, identity),
+            env=env,
+            what="docs +create",
+        )
+        document = data.get("document") or {}
+        document_id = document.get("document_id")
+        if not document_id:
+            raise CliError("docs +create 成功但没返回 document_id：%s" % data)
+        url = document.get("url") or url
+        print_warnings(data)
+        grant = data.get("permission_grant")
+        if isinstance(grant, dict) and grant.get("status") == "skipped":
+            print("      · 提示：以 bot 身份创建，未能自动授权给当前用户；"
+                  "如看不到文档，请用 --parent-token 指定你有权的文件夹或到云空间分享")
+        result = {
+            "document_id": document_id,
+            "url": url,
+            "title": title,
+            "revision_id": document.get("revision_id"),
+            "identity": identity or "auto",
+            "updated_at": utc_now(),
+        }
+        return result, "新建"
+
+    # 已有记录：清空后重写（overwrite），URL 不变
+    data = call_json(
+        cmd_update_args(url or document_id, rel_path, args.mode, identity),
+        env=env,
+        what="docs +update",
+    )
+    outcome = data.get("result")
+    if outcome and outcome not in ("success", "partial_success"):
+        raise CliError("docs +update 返回 result=%s，未成功写入" % outcome)
+    if outcome == "partial_success":
+        print("      ! docs +update 部分成功，请到文档里核对内容")
+    print_warnings(data)
+    result = dict(entry or {})
+    result.update(
+        {
+            "document_id": document_id,
+            "url": url,
+            "title": title,
+            "revision_id": (data.get("document") or {}).get("revision_id"),
+            "updated_blocks_count": data.get("updated_blocks_count"),
+            "identity": identity or "auto",
+            "updated_at": utc_now(),
+        }
+    )
+    return result, "刷新"
+
+
+# --------------------------------------------------------------------------- #
+# 子命令
+# --------------------------------------------------------------------------- #
+
+
+def run_dry(docs, state, args, credentials, identity):
+    """不联网、不调用 lark-cli，只打印每篇将执行的命令。"""
+    parent_token = (args.parent_token or (credentials or {}).get("folder_token") or "").strip()
+    print("[DRY-RUN] 不联网、不调用 lark-cli，只预览将要执行的命令")
+    print("=" * 72)
+    failures = 0
+    for rel_path in docs:
+        try:
+            markdown = read_markdown(rel_path)
+        except ToolError as exc:
+            print("  ✗ %s：%s" % (rel_path, exc))
+            failures += 1
+            continue
+        entry = (state.get("documents") or {}).get(rel_path) or {}
+        title = extract_title(markdown, fallback=os.path.basename(rel_path))
+        lines = len(markdown.splitlines())
+        size = len(markdown.encode("utf-8"))
+        if entry.get("document_id") and not args.recreate:
+            action = "刷新（overwrite）"
+            command = cmd_update_args(
+                entry.get("url") or entry["document_id"], rel_path, args.mode, identity
+            )
+            extra = "已有文档：%s" % (entry.get("url") or entry["document_id"])
+        else:
+            action = "新建"
+            command = cmd_create_args(rel_path, title, parent_token, identity)
+            extra = "目标文件夹：%s" % (parent_token or "（未设置 FEISHU_FOLDER_TOKEN）")
+        print("  ✓ %s  [%s]" % (rel_path, action))
+        print("      标题    : %s" % title)
+        print("      规模    : %d 行 / %d 字节" % (lines, size))
+        print("      %s" % extra)
+        print("      命令    : %s" % shlex.join(command))
+    print("=" * 72)
+    print("共 %d 篇，失败 %d 篇（dry-run 不调用 lark-cli、不写任何文件）" % (len(docs), failures))
+    return 1 if failures else 0
+
+
+def run_check(args, credentials):
+    cli = require_cli()
+    print("✓ lark-cli: %s" % cli)
+    cli_dir = os.path.dirname(os.path.abspath(cli))
+    if cli_dir not in os.environ.get("PATH", "").split(os.pathsep):
+        print("      · 注意：%s 不在 PATH 里，子进程可能找不到它" % cli_dir)
+    if credentials and credentials.get("app_id"):
+        print("✓ 应用凭证：LARKSUITE_CLI_APP_ID=%s…（已隐藏）" % credentials["app_id"][:8])
+    else:
+        print("· 未设置 LARKSUITE_CLI_APP_ID / LARKSUITE_CLI_APP_SECRET（只能靠已登录的用户身份）")
+    folder_token = (args.parent_token or (credentials or {}).get("folder_token") or "").strip()
+    print("✓ 目标文件夹：%s" % (folder_token or "（未设置 FEISHU_FOLDER_TOKEN，将建在默认位置）"))
+    returncode, stdout, stderr = run_cli(["whoami", "--format", "json"], env=build_env(credentials))
+    if returncode != 0:
+        print("! lark-cli whoami 失败：%s" % describe_failure(returncode, stdout, stderr))
+        return 1
+    envelope = extract_json(stdout) or {}
+    print("✓ 当前身份：%s" % json.dumps(envelope.get("data") or envelope, ensure_ascii=False)[:400])
+    return 0
+
+
+def run_sync(docs, state, state_path, args, credentials, identity):
+    require_cli()
+    failures = []
+    for rel_path in docs:
+        print("→ %s" % rel_path)
+        try:
+            markdown = read_markdown(rel_path)
+            entry = (state.get("documents") or {}).get(rel_path)
+            result, action = sync_one(rel_path, markdown, entry, args, credentials, identity)
+        except (ToolError, CliError) as exc:
+            print("  ✗ 失败：%s" % exc)
+            failures.append((rel_path, str(exc)))
+            continue
+        state.setdefault("documents", {})[rel_path] = result
+        if credentials.get("folder_token"):
+            state["folder_token"] = credentials["folder_token"]
+        save_state(state_path, state)
+        print("  ✓ %s :: %s" % (action, result.get("url") or result.get("document_id")))
+    print("-" * 72)
+    print("成功 %d 篇，失败 %d 篇" % (len(docs) - len(failures), len(failures)))
+    for rel_path, message in failures:
+        print("  ✗ %s：%s" % (rel_path, message))
+    return 1 if failures else 0
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="feishu_docs.py",
+        description=(
+            "把仓库 Markdown 发布成飞书云文档（新版 docx），重复运行刷新同一篇（URL 稳定）。"
+            "转换由官方 lark-cli 完成，本工具负责状态记录与批量调度。"
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "示例：\n"
+            "  python3 tools/feishu_docs.py --dry-run\n"
+            "  python3 tools/feishu_docs.py --check\n"
+            "  python3 tools/feishu_docs.py --only HANDOFF.md\n"
+            "  python3 tools/feishu_docs.py\n"
+            "  python3 tools/feishu_docs.py --recreate --only HANDOFF.md\n"
+        ),
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true", help="不联网，只打印每篇将执行的 lark-cli 命令"
+    )
+    parser.add_argument(
+        "--check", action="store_true", help="只自检环境（lark-cli / 凭证 / 身份），不写文档"
+    )
+    parser.add_argument(
+        "--only", action="append", metavar="文件名", help="只处理指定文件（文件名或路径片段，可重复）"
+    )
+    parser.add_argument(
+        "--state", default=DEFAULT_STATE_PATH, help="本地状态文件（默认 tools/feishu_sync.json）"
+    )
+    parser.add_argument("--config", default=None, help="可选 JSON 配置（{\"docs\": [...], \"folder_token\": \"...\"}）")
+    parser.add_argument("--docs", action="append", metavar="路径", help="额外追加要发布的 md")
+    parser.add_argument(
+        "--parent-token",
+        default=None,
+        help="目标文件夹 / 知识库节点 token（默认取环境变量 FEISHU_FOLDER_TOKEN）",
+    )
+    parser.add_argument(
+        "--mode",
+        default="overwrite",
+        choices=("overwrite", "append"),
+        help="已存在文档时的写法：overwrite=清空后重写（默认，保证与 md 一致）、append=只在末尾追加",
+    )
+    parser.add_argument(
+        "--as",
+        dest="identity",
+        default="auto",
+        choices=("auto", "bot", "user"),
+        help="以什么身份操作：auto（有应用凭证走 bot）、bot、user（默认 auto）",
+    )
+    parser.add_argument("--recreate", action="store_true", help="忽略已有记录，重新新建文档")
+    parser.add_argument("--verbose", action="store_true", help="出错时打印完整堆栈（调试用）")
+    return parser
+
+
+def main(argv=None):
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    try:
+        config = load_config(args.config)
+        if not args.parent_token and config.get("folder_token"):
+            args.parent_token = str(config["folder_token"]).strip()
+        docs = resolve_docs(args, config)
+        state = load_state(args.state)
+        credentials = read_credentials(required=not args.dry_run)
+        identity = pick_identity(args.identity, credentials)
+
+        if args.check:
+            return run_check(args, credentials)
+        if args.dry_run:
+            return run_dry(docs, state, args, credentials, identity)
+        return run_sync(docs, state, args.state, args, credentials, identity)
+    except ToolError as exc:
+        if args.verbose:
+            raise
+        print("✗ %s" % exc, file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\n已中断（本地状态文件是原子写入，不会留下半截内容）", file=sys.stderr)
+        return 130
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,23 @@
+{
+  "_说明": "这是 tools/feishu_sync.json 的样例（真正的状态文件已 gitignore，只含文档 token，不含任何密钥）",
+  "version": 1,
+  "folder_token": "fld_xxxxxxxxxxxxxxxx",
+  "documents": {
+    "docs/玩法教学.md": {
+      "document_id": "doxcnXXXXXXXXXXXXXXXXXXXXXXXX",
+      "url": "https://example.feishu.cn/docx/doxcnXXXXXXXXXXXXXXXXXXXXXXXX",
+      "title": "Mage Odyssey · 玩法教学（一页版）",
+      "revision_id": 12,
+      "identity": "bot",
+      "updated_at": "2026-10-14T08:00:00Z"
+    },
+    "HANDOFF.md": {
+      "document_id": "doxcnYYYYYYYYYYYYYYYYYYYYYYYY",
+      "url": "https://example.feishu.cn/docx/doxcnYYYYYYYYYYYYYYYYYYYYYYYY",
+      "title": "交接文档 · 2026-10-09",
+      "revision_id": 5,
+      "identity": "bot",
+      "updated_at": "2026-10-14T08:00:03Z"
+    }
+  }
+}

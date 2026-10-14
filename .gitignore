@@ -2,3 +2,6 @@
 .DS_Store
 *.tmp
 build/
+
+# 飞书同步工具的本地状态（记录 md -> document_id，不含密钥）
+tools/feishu_sync.json
