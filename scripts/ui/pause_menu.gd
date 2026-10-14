@@ -201,7 +201,7 @@ func _build() -> void:
 			.pressed.connect(_do_save)
 	_add_button(column, "读取存档", "F9", Color(0.20, 0.24, 0.32)) \
 			.pressed.connect(_do_load)
-	_add_button(column, "回主菜单", "", Color(0.22, 0.20, 0.28)) \
+	_add_button(column, "回维度界面", "", Color(0.22, 0.20, 0.28)) \
 			.pressed.connect(func(): _leave_to("res://scenes/ui/dimension_menu.tscn"))
 	_add_button(column, "退出游戏", "", Color(0.30, 0.16, 0.20)) \
 			.pressed.connect(func(): get_tree().quit())

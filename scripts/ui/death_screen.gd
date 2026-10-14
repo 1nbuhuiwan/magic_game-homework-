@@ -2,7 +2,7 @@ extends CanvasLayer
 ## 死亡结算。
 ##
 ## 血条归零 → 冻住整局 → 弹出这块面板，报一下这局打到哪，
-## 然后给两条路：**回存档点**和**回主菜单**。
+## 然后给两条路：**回存档点**和**回维度界面**。
 ##
 ## 回哪去由「有没有存档点」决定：
 ##   * 有存档点（去过小镇）→ 读回存档点，复活在小镇。
@@ -203,12 +203,12 @@ func _build() -> void:
 	_restart_button.pressed.connect(_respawn)
 	column.add_child(_restart_button)
 
-	var menu_button := _make_button("回主菜单（重新选人）", Color(0.22, 0.20, 0.30))
+	var menu_button := _make_button("回维度界面（重选维度）", Color(0.22, 0.20, 0.30))
 	menu_button.pressed.connect(_to_menu)
 	column.add_child(menu_button)
 
 	var key_hint := Label.new()
-	key_hint.text = "Enter 继续　Esc 回主菜单"
+	key_hint.text = "Enter 继续　Esc 回维度界面"
 	key_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	key_hint.add_theme_font_size_override("font_size", 12)
 	key_hint.add_theme_color_override("font_color", Color(0.58, 0.56, 0.66))

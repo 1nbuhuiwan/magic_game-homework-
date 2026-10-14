@@ -1,9 +1,10 @@
 extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
-## 现在只有**森林**是真做过的（就是原来那套法师 + 第一关）。
-## 其余维度的关卡和主角立绘都还没做 —— 选它们会**直接进游戏**占个位
-## （不走选人流程），等各自的内容做出来再挂上去。
+## 九个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
+## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
+## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
+## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
 ##
 ## 森林是唯一"要选两次角色"的维度：主法师 + 祝福法师，见 `Mage`。
 
@@ -34,7 +35,7 @@ const ALL := [
 			"sun_energy": 0.9, "prop": "coral", "props": 30,
 			"enemies": [Elements.Kind.WATER, Elements.Kind.ICE],
 			"scenes": ["res://scenes/enemies/acid_spitter.tscn"]}},
-	{"id": "swamp", "name": "沼泽", "hero": "泥人", "flow": "straight", "locked": false,
+	{"id": "swamp", "name": "污地", "hero": "泥人", "flow": "straight", "locked": false,
 		"hue": Color(0.56, 0.52, 0.32), "desc": "浊水里站起一个泥人。",
 		"theme": {"ground": Color(0.44, 0.47, 0.28), "sky": Color(0.12, 0.16, 0.13),
 			"ambient": Color(0.38, 0.44, 0.34), "sun": Color(0.86, 0.92, 0.70),

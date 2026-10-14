@@ -11,7 +11,7 @@ signal game_saved()
 signal game_loaded()
 signal load_failed(reason: String)
 
-## 主菜单点「继续游戏」时先插个旗，等第一关场景装好了再去读。
+## 维度界面点「继续游戏」时先插个旗，等关卡场景装好了再去读。
 ## 直接读会读空 —— 那时候玩家和关卡都还没进树。
 var _pending_load: bool = false
 var _pending_slot: int = 1

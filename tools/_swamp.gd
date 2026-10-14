@@ -1,7 +1,7 @@
 extends Node
-## 泥人（沼泽）自检：三条数值 + 伤害吸收 + 干裂/稀泥 + 养分 + Q + 减速 + 关卡集成。
+## 泥人（污地）自检：三条数值 + 伤害吸收 + 干裂/稀泥 + 养分 + Q + 减速 + 关卡集成。
 ##
-## 前半直接操作 HeroStats（纯数值），后半实例化真实的沼泽关卡，确认
+## 前半直接操作 HeroStats（纯数值），后半实例化真实的污地关卡，确认
 ## tick 真的被分发、Q 在真实场景里真的打得动、减速真的挂上了敌人。
 
 const EPS := 0.01
@@ -192,21 +192,21 @@ func _run() -> void:
 	_shot("humus", 5.0)
 	_check("养分不够放不出 Q", not HeroStats.cast_mud_feast())
 
-	# 14. 沼泽维度接的是泥人
+	# 14. 污地维度接的是泥人
 	Dimensions.select("swamp")
-	_check("沼泽维度主角改成泥人", str(Dimensions.find("swamp").get("hero", "")) == "泥人")
+	_check("污地维度主角改成泥人", str(Dimensions.find("swamp").get("hero", "")) == "泥人")
 	_check("分件指向 mud", Dimensions.hero_sprite("swamp") == "mud")
 	var hero := Dimensions.hero_mage("swamp")
 	_check("现造出来的主角分件是 mud", hero != null and hero.rig_sprite == "mud")
 	var kinds: Array = Dimensions.theme().get("enemies", [])
-	_check("沼泽刷怪池里有火属性（会烤干泥）", kinds.has(Elements.Kind.FIRE))
-	_check("沼泽：重开本关回维度关卡",
+	_check("污地刷怪池里有火属性（会烤干泥）", kinds.has(Elements.Kind.FIRE))
+	_check("污地：重开本关回维度关卡",
 			Dimensions.level_scene().ends_with("dimension_level.tscn"))
 
 	_setup_swamp_level()
 
 
-## 实例化真实的沼泽关卡（刷怪调快），验证：
+## 实例化真实的污地关卡（刷怪调快），验证：
 ##   1. 关卡自己认对主角（死亡重开走的就是这条路）；
 ##   2. 泥量在真实帧里会变（防 tick 没被分发）；
 ##   3. Q 在真实场景里打得到敌人、挂得上减速、回得了泥。
@@ -233,8 +233,8 @@ func _enter_hero_phase() -> void:
 	_hero_frames += 1
 	if _hero_frames < 5:
 		return
-	_check("进沼泽关卡后 HeroStats 自己认对主角", HeroStats.hero_id == "mud")
-	_check("进沼泽关卡后 Mage 换成泥人",
+	_check("进污地关卡后 HeroStats 自己认对主角", HeroStats.hero_id == "mud")
+	_check("进污地关卡后 Mage 换成泥人",
 			Mage.primary != null and Mage.primary.rig_sprite == "mud")
 	_mud_at_start = HeroStats.value("mud")
 	_phase = "probe"

@@ -121,7 +121,7 @@ func _on_start() -> void:
 	else:
 		Mage.set_loadout(Mage.primary_index, SPOTS[_picked]["mage"])
 	# 走到这里 = 新游戏。等级和经验从头算，旧的存档点也作废
-	# （想接着上次的进度就回主菜单点「继续游戏」）。
+	# （想接着上次的进度就回维度界面点「继续游戏」）。
 	GameState.reset_all()
 	SaveSystem.delete_save()
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

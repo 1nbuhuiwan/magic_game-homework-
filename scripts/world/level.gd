@@ -74,7 +74,7 @@ func _ready() -> void:
 		if e.get_parent() != enemies:
 			e.queue_free()
 	EventBus.enemy_died.connect(_on_enemy_died)
-	# 从主菜单点"继续游戏"进来的话，存档在场景装好之后才应用。
+	# 从维度界面点"继续游戏"进来的话，存档在场景装好之后才应用。
 	if SaveSystem.consume_pending_load():
 		_load_save_after_ready()
 
@@ -274,7 +274,7 @@ func _start_boss() -> void:
 	# 留一拍再放 BOSS，别和退场挤在一起。
 	# 第二个参数 false = 暂停时这个计时器也停，不然暂停里 BOSS 会偷偷登场。
 	await get_tree().create_timer(2.2, false).timeout
-	# 这 2.2 秒里玩家可能已经退出了关卡（暂停里回主菜单 / 退出）。
+	# 这 2.2 秒里玩家可能已经退出了关卡（暂停里回维度界面 / 退出）。
 	# 不检查的话，协程会在一个已经释放的节点上继续跑。
 	if not is_inside_tree():
 		return
@@ -344,6 +344,6 @@ func _wait(seconds: float) -> void:
 	await get_tree().create_timer(seconds, false).timeout
 
 
-## 玩家可能中途退出这一关（暂停里回主菜单），协程要自己停。
+## 玩家可能中途退出这一关（暂停里回维度界面），协程要自己停。
 func _aborted() -> bool:
 	return not is_inside_tree()

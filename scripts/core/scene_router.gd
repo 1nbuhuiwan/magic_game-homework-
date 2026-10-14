@@ -13,7 +13,7 @@ var _busy: bool = false
 
 func _ready() -> void:
 	layer = 100
-	# 暂停时也要能转场：玩家可能在暂停里点了"回主菜单"。
+	# 暂停时也要能转场：玩家可能在暂停里点了"回维度界面"。
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_veil = ColorRect.new()
 	_veil.anchor_right = 1.0

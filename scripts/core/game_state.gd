@@ -53,7 +53,7 @@ func reset_run() -> void:
 	_emit_all()
 
 
-## 真正从头开始（主菜单选了法师 = 新游戏）。存档点也一并作废。
+## 真正从头开始（在维度界面选了维度 = 新游戏）。存档点也一并作废。
 func reset_all() -> void:
 	level = 1
 	xp = 0.0
