@@ -239,7 +239,8 @@ class FeishuDocsTest(unittest.TestCase):
             self.assertIn(name, out)
         self.assertIn("新建", out)
         self.assertIn("docs +create", out)
-        self.assertIn("未设置 FEISHU_FOLDER_TOKEN", out)
+        self.assertIn("未指定 —— 会建在默认位置", out)
+        self.assertIn("--parent-position my_library", out)
 
     def test_dry_run_shows_update_command_when_state_exists(self):
         first = self.run_tool("--only", "HANDOFF.md", "--state", self.state, env=self.creds())
@@ -412,6 +413,30 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
         self.assertIn("你本人账号", out)
         self.assertIn("fld_test_folder", out)
+
+    def test_parent_position_for_my_library(self):
+        """--parent-position my_library：不用 folder token 也能指定位置（我的空间）。"""
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state, "--as", "user",
+            "--parent-position", "my_library",
+            env={"FEISHU_FAKE_LOG": self.log},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        argv = self.cli_calls()[0]["argv"]
+        self.assertIn("--parent-position", argv)
+        self.assertIn("my_library", argv)
+        self.assertNotIn("--parent-token", argv, "两者互斥，不应同时传")
+
+    def test_parent_token_and_position_are_mutually_exclusive(self):
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state, "--as", "user",
+            "--parent-position", "my_library", "--parent-token", "fld_x",
+            env={"FEISHU_FAKE_LOG": self.log},
+        )
+        err = proc.stderr.decode("utf-8")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("互斥", err)
+        self.assertEqual(self.cli_calls(), [])
 
     # ---- 4. 报错路径 ---------------------------------------------------- #
     def test_missing_credentials_gives_chinese_guidance(self):

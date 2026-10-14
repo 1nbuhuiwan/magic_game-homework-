@@ -352,7 +352,7 @@ def print_warnings(data, prefix="      ! "):
 # --------------------------------------------------------------------------- #
 
 
-def cmd_create_args(rel_path, title, parent_token, identity):
+def cmd_create_args(rel_path, title, parent_token, identity, parent_position=None):
     args = [
         "docs",
         "+create",
@@ -367,6 +367,9 @@ def cmd_create_args(rel_path, title, parent_token, identity):
     ]
     if parent_token:
         args += ["--parent-token", parent_token]
+    elif parent_position:
+        # 官方 --parent-position（如 my_library = 我的空间），与 --parent-token 互斥
+        args += ["--parent-position", parent_position]
     if identity:
         args += ["--as", identity]
     return args
@@ -419,6 +422,23 @@ def resolve_folder_token(args, config, credentials):
     return ""
 
 
+def resolve_parent_position(args, config):
+    """--parent-position（如 my_library = 我的空间）；与 --parent-token 互斥。"""
+    for value in (getattr(args, "parent_position", None), (config or {}).get("parent_position")):
+        if value and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
+def position_note(parent_token, parent_position):
+    if parent_token:
+        return parent_token
+    if parent_position:
+        return "%s（官方位置别名，如 my_library = 我的空间）" % parent_position
+    return ("（未指定 —— 会建在默认位置；用 --parent-token fldcnXXX 指定文件夹，"
+            "或 --parent-position my_library 放进我本人的空间）")
+
+
 def identity_note(identity):
     if identity == "user":
         return "user（你本人账号，文档归你、在你自己的云空间里可见）"
@@ -427,7 +447,8 @@ def identity_note(identity):
     return "auto（未指定，由 lark-cli 按可用凭证自己判断）"
 
 
-def sync_one(rel_path, markdown, entry, args, credentials, identity, parent_token=""):
+def sync_one(rel_path, markdown, entry, args, credentials, identity,
+             parent_token="", parent_position=""):
     """发布或刷新一篇。返回 (状态条目, 动作说明)。"""
     title = extract_title(markdown, fallback=os.path.basename(rel_path))
     env = build_env(credentials)
@@ -437,7 +458,7 @@ def sync_one(rel_path, markdown, entry, args, credentials, identity, parent_toke
     if not document_id or args.recreate:
         # 首次（或强制重来）：新建一篇
         data = call_json(
-            cmd_create_args(rel_path, title, parent_token, identity),
+            cmd_create_args(rel_path, title, parent_token, identity, parent_position),
             env=env,
             what="docs +create",
         )
@@ -496,11 +517,11 @@ def sync_one(rel_path, markdown, entry, args, credentials, identity, parent_toke
 def run_dry(docs, state, args, credentials, identity, config=None):
     """不联网、不调用 lark-cli，只打印每篇将执行的命令。"""
     parent_token = resolve_folder_token(args, config or {}, credentials)
+    parent_position = resolve_parent_position(args, config or {})
     print("[DRY-RUN] 不联网、不调用 lark-cli，只预览将要执行的命令")
     print("=" * 72)
     print("身份 : %s" % identity_note(identity))
-    print("位置 : %s" % (parent_token or "（未指定 —— 会建在默认位置，"
-                                        "用 --parent-token 或 FEISHU_FOLDER_TOKEN 指定文件夹）"))
+    print("位置 : %s" % position_note(parent_token, parent_position))
     print("=" * 72)
     failures = 0
     for rel_path in docs:
@@ -522,8 +543,10 @@ def run_dry(docs, state, args, credentials, identity, config=None):
             extra = "已有文档：%s" % (entry.get("url") or entry["document_id"])
         else:
             action = "新建"
-            command = cmd_create_args(rel_path, title, parent_token, identity)
-            extra = "目标文件夹：%s" % (parent_token or "（未设置 FEISHU_FOLDER_TOKEN）")
+            command = cmd_create_args(
+                rel_path, title, parent_token, identity, parent_position
+            )
+            extra = "目标位置：%s" % position_note(parent_token, parent_position)
         print("  ✓ %s  [%s]" % (rel_path, action))
         print("      标题    : %s" % title)
         print("      规模    : %d 行 / %d 字节" % (lines, size))
@@ -534,7 +557,7 @@ def run_dry(docs, state, args, credentials, identity, config=None):
     return 1 if failures else 0
 
 
-def run_check(args, credentials, identity, parent_token):
+def run_check(args, credentials, identity, parent_token, parent_position=""):
     cli = require_cli()
     print("✓ lark-cli: %s" % cli)
     cli_dir = os.path.dirname(os.path.abspath(cli))
@@ -546,9 +569,7 @@ def run_check(args, credentials, identity, parent_token):
         print("· 未设置 LARKSUITE_CLI_APP_ID / LARKSUITE_CLI_APP_SECRET"
               "（--as user 时靠 lark-cli auth login 的登录态即可）")
     print("✓ 发文档用的身份：%s" % identity_note(identity))
-    print("✓ 目标位置：%s" % (
-        parent_token or "（未指定 --parent-token / FEISHU_FOLDER_TOKEN，会建在默认位置）"
-    ))
+    print("✓ 目标位置：%s" % position_note(parent_token, parent_position))
     returncode, stdout, stderr = run_cli(["whoami", "--format", "json"], env=build_env(credentials))
     if returncode != 0:
         print("! lark-cli whoami 失败：%s" % describe_failure(returncode, stdout, stderr))
@@ -559,7 +580,8 @@ def run_check(args, credentials, identity, parent_token):
     return 0
 
 
-def run_sync(docs, state, state_path, args, credentials, identity, parent_token):
+def run_sync(docs, state, state_path, args, credentials, identity, parent_token,
+             parent_position=""):
     require_cli()
     failures = []
     for rel_path in docs:
@@ -568,7 +590,8 @@ def run_sync(docs, state, state_path, args, credentials, identity, parent_token)
             markdown = read_markdown(rel_path)
             entry = (state.get("documents") or {}).get(rel_path)
             result, action = sync_one(
-                rel_path, markdown, entry, args, credentials, identity, parent_token
+                rel_path, markdown, entry, args, credentials, identity,
+                parent_token, parent_position,
             )
         except (ToolError, CliError) as exc:
             print("  ✗ 失败：%s" % exc)
@@ -630,7 +653,16 @@ def build_parser():
     parser.add_argument(
         "--parent-token",
         default=None,
-        help="目标文件夹 / 知识库节点 token（默认取环境变量 FEISHU_FOLDER_TOKEN）",
+        help=(
+            "目标文件夹 / 知识库节点 token（官方 flag 名就是 --parent-token，"
+            "不是 --folder-token；默认取环境变量 FEISHU_FOLDER_TOKEN）"
+        ),
+    )
+    parser.add_argument(
+        "--parent-position",
+        default=None,
+        metavar="位置",
+        help="目标位置别名，如 my_library（我的空间）；与 --parent-token 互斥（仅新建时生效）",
     )
     parser.add_argument(
         "--mode",
@@ -664,15 +696,23 @@ def main(argv=None):
         credentials = read_credentials(required=False)
         identity = resolve_identity(args.identity, config, credentials)
         parent_token = resolve_folder_token(args, config, credentials)
+        parent_position = resolve_parent_position(args, config)
+        if parent_token and parent_position:
+            raise ToolError(
+                "--parent-token 与 --parent-position 互斥（官方限制）："
+                "前者指定文件夹/知识库节点 token（%s…），后者是位置别名（%s）。请只留一个。"
+                % (parent_token[:12], parent_position)
+            )
         if not args.dry_run and not args.check and identity != "user":
             credentials = read_credentials(required=True)  # 触发友好的缺凭证报错
 
         if args.check:
-            return run_check(args, credentials, identity, parent_token)
+            return run_check(args, credentials, identity, parent_token, parent_position)
         if args.dry_run:
             return run_dry(docs, state, args, credentials, identity, config)
         return run_sync(
-            docs, state, args.state, args, credentials, identity, parent_token
+            docs, state, args.state, args, credentials, identity,
+            parent_token, parent_position,
         )
     except ToolError as exc:
         if args.verbose:
