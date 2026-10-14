@@ -231,6 +231,8 @@ def read_credentials(environ=None, required=True):
             "    export LARKSUITE_CLI_APP_ID=\"cli_xxxxxxxx\"\n"
             "    export LARKSUITE_CLI_APP_SECRET=\"xxxxxxxx\"\n"
             "    export FEISHU_FOLDER_TOKEN=\"fld_xxxxxxxx\"   # 可选：文档放哪个文件夹/知识库节点\n\n"
+            "想让文档直接进**你本人**的云空间，就先跑一次 `lark-cli auth login`（浏览器授权），\n"
+            "然后加 `--as user` —— 这条路径不需要上面两个应用凭证变量。\n\n"
             "配置步骤见 docs/飞书同步说明.md。\n"
             "只想看将执行哪些命令、不联网、不需要凭证时：\n"
             "    python3 tools/feishu_docs.py --dry-run"
@@ -390,20 +392,45 @@ def cmd_update_args(url_or_token, rel_path, mode, identity):
     return args
 
 
-def pick_identity(requested, credentials):
-    """auto：有应用凭证就走 bot，否则交给 CLI 自己判断（可能是已登录的 user）。"""
-    if requested and requested != "auto":
-        return requested
+def resolve_identity(explicit, config, credentials):
+    """决定用哪个身份发文档：--as > 配置文件 as > 环境变量 FEISHU_AS > auto。
+
+    auto：有应用凭证就走 bot（应用身份）；没有凭证则交给 CLI 自己判断（通常是已 auth login 的用户）。
+    """
+    for value in (explicit, (config or {}).get("as"), os.environ.get("FEISHU_AS")):
+        if value:
+            value = str(value).strip().lower()
+            if value and value != "auto":
+                return value
     if credentials and credentials.get("app_id") and credentials.get("app_secret"):
         return "bot"
     return None
 
 
-def sync_one(rel_path, markdown, entry, args, credentials, identity):
+def resolve_folder_token(args, config, credentials):
+    """目标位置：--parent-token > 配置文件 folder_token > 环境变量 FEISHU_FOLDER_TOKEN。"""
+    for value in (
+        getattr(args, "parent_token", None),
+        (config or {}).get("folder_token"),
+        (credentials or {}).get("folder_token"),
+    ):
+        if value and str(value).strip():
+            return str(value).strip()
+    return ""
+
+
+def identity_note(identity):
+    if identity == "user":
+        return "user（你本人账号，文档归你、在你自己的云空间里可见）"
+    if identity == "bot":
+        return "bot（应用身份，文档归应用；需靠目标文件夹共享才能被人看到）"
+    return "auto（未指定，由 lark-cli 按可用凭证自己判断）"
+
+
+def sync_one(rel_path, markdown, entry, args, credentials, identity, parent_token=""):
     """发布或刷新一篇。返回 (状态条目, 动作说明)。"""
     title = extract_title(markdown, fallback=os.path.basename(rel_path))
     env = build_env(credentials)
-    parent_token = (args.parent_token or credentials.get("folder_token") or "").strip()
     document_id = (entry or {}).get("document_id")
     url = (entry or {}).get("url") or ""
 
@@ -466,10 +493,14 @@ def sync_one(rel_path, markdown, entry, args, credentials, identity):
 # --------------------------------------------------------------------------- #
 
 
-def run_dry(docs, state, args, credentials, identity):
+def run_dry(docs, state, args, credentials, identity, config=None):
     """不联网、不调用 lark-cli，只打印每篇将执行的命令。"""
-    parent_token = (args.parent_token or (credentials or {}).get("folder_token") or "").strip()
+    parent_token = resolve_folder_token(args, config or {}, credentials)
     print("[DRY-RUN] 不联网、不调用 lark-cli，只预览将要执行的命令")
+    print("=" * 72)
+    print("身份 : %s" % identity_note(identity))
+    print("位置 : %s" % (parent_token or "（未指定 —— 会建在默认位置，"
+                                        "用 --parent-token 或 FEISHU_FOLDER_TOKEN 指定文件夹）"))
     print("=" * 72)
     failures = 0
     for rel_path in docs:
@@ -503,7 +534,7 @@ def run_dry(docs, state, args, credentials, identity):
     return 1 if failures else 0
 
 
-def run_check(args, credentials):
+def run_check(args, credentials, identity, parent_token):
     cli = require_cli()
     print("✓ lark-cli: %s" % cli)
     cli_dir = os.path.dirname(os.path.abspath(cli))
@@ -512,19 +543,23 @@ def run_check(args, credentials):
     if credentials and credentials.get("app_id"):
         print("✓ 应用凭证：LARKSUITE_CLI_APP_ID=%s…（已隐藏）" % credentials["app_id"][:8])
     else:
-        print("· 未设置 LARKSUITE_CLI_APP_ID / LARKSUITE_CLI_APP_SECRET（只能靠已登录的用户身份）")
-    folder_token = (args.parent_token or (credentials or {}).get("folder_token") or "").strip()
-    print("✓ 目标文件夹：%s" % (folder_token or "（未设置 FEISHU_FOLDER_TOKEN，将建在默认位置）"))
+        print("· 未设置 LARKSUITE_CLI_APP_ID / LARKSUITE_CLI_APP_SECRET"
+              "（--as user 时靠 lark-cli auth login 的登录态即可）")
+    print("✓ 发文档用的身份：%s" % identity_note(identity))
+    print("✓ 目标位置：%s" % (
+        parent_token or "（未指定 --parent-token / FEISHU_FOLDER_TOKEN，会建在默认位置）"
+    ))
     returncode, stdout, stderr = run_cli(["whoami", "--format", "json"], env=build_env(credentials))
     if returncode != 0:
         print("! lark-cli whoami 失败：%s" % describe_failure(returncode, stdout, stderr))
+        print("  提示：想以你本人账号发文档，先跑一次 lark-cli auth login（浏览器授权）")
         return 1
     envelope = extract_json(stdout) or {}
-    print("✓ 当前身份：%s" % json.dumps(envelope.get("data") or envelope, ensure_ascii=False)[:400])
+    print("✓ lark-cli 当前身份：%s" % json.dumps(envelope.get("data") or envelope, ensure_ascii=False)[:400])
     return 0
 
 
-def run_sync(docs, state, state_path, args, credentials, identity):
+def run_sync(docs, state, state_path, args, credentials, identity, parent_token):
     require_cli()
     failures = []
     for rel_path in docs:
@@ -532,14 +567,16 @@ def run_sync(docs, state, state_path, args, credentials, identity):
         try:
             markdown = read_markdown(rel_path)
             entry = (state.get("documents") or {}).get(rel_path)
-            result, action = sync_one(rel_path, markdown, entry, args, credentials, identity)
+            result, action = sync_one(
+                rel_path, markdown, entry, args, credentials, identity, parent_token
+            )
         except (ToolError, CliError) as exc:
             print("  ✗ 失败：%s" % exc)
             failures.append((rel_path, str(exc)))
             continue
         state.setdefault("documents", {})[rel_path] = result
-        if credentials.get("folder_token"):
-            state["folder_token"] = credentials["folder_token"]
+        if parent_token:
+            state["folder_token"] = parent_token
         save_state(state_path, state)
         print("  ✓ %s :: %s" % (action, result.get("url") or result.get("document_id")))
     print("-" * 72)
@@ -569,6 +606,11 @@ def build_parser():
             "  python3 tools/feishu_docs.py --only HANDOFF.md\n"
             "  python3 tools/feishu_docs.py\n"
             "  python3 tools/feishu_docs.py --recreate --only HANDOFF.md\n"
+            "\n"
+            "发到指定账号 / 指定位置：\n"
+            "  --as user                     以你本人账号创建（先跑 lark-cli auth login）\n"
+            "  --parent-token fldcnXXXX      放进指定文件夹 / 知识库节点\n"
+            "  也可写进配置文件：{\"as\": \"user\", \"folder_token\": \"fldcnXXXX\", \"docs\": [...]}\n"
         ),
     )
     parser.add_argument(
@@ -583,7 +625,7 @@ def build_parser():
     parser.add_argument(
         "--state", default=DEFAULT_STATE_PATH, help="本地状态文件（默认 tools/feishu_sync.json）"
     )
-    parser.add_argument("--config", default=None, help="可选 JSON 配置（{\"docs\": [...], \"folder_token\": \"...\"}）")
+    parser.add_argument("--config", default=None, help="可选 JSON 配置（{\"docs\": [...], \"folder_token\": \"...\", \"as\": \"user|bot\"}）")
     parser.add_argument("--docs", action="append", metavar="路径", help="额外追加要发布的 md")
     parser.add_argument(
         "--parent-token",
@@ -599,9 +641,12 @@ def build_parser():
     parser.add_argument(
         "--as",
         dest="identity",
-        default="auto",
+        default=None,
         choices=("auto", "bot", "user"),
-        help="以什么身份操作：auto（有应用凭证走 bot）、bot、user（默认 auto）",
+        help=(
+            "以什么身份发文档：user=你本人账号（需先 lark-cli auth login）、"
+            "bot=应用身份、auto=有应用凭证走 bot（默认，也可用配置文件 as 或环境变量 FEISHU_AS 固定）"
+        ),
     )
     parser.add_argument("--recreate", action="store_true", help="忽略已有记录，重新新建文档")
     parser.add_argument("--verbose", action="store_true", help="出错时打印完整堆栈（调试用）")
@@ -613,18 +658,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         config = load_config(args.config)
-        if not args.parent_token and config.get("folder_token"):
-            args.parent_token = str(config["folder_token"]).strip()
         docs = resolve_docs(args, config)
         state = load_state(args.state)
-        credentials = read_credentials(required=not args.dry_run)
-        identity = pick_identity(args.identity, credentials)
+        # 先宽松地读环境变量，用它决定身份；再按身份决定是否强制要求应用凭证
+        credentials = read_credentials(required=False)
+        identity = resolve_identity(args.identity, config, credentials)
+        parent_token = resolve_folder_token(args, config, credentials)
+        if not args.dry_run and not args.check and identity != "user":
+            credentials = read_credentials(required=True)  # 触发友好的缺凭证报错
 
         if args.check:
-            return run_check(args, credentials)
+            return run_check(args, credentials, identity, parent_token)
         if args.dry_run:
-            return run_dry(docs, state, args, credentials, identity)
-        return run_sync(docs, state, args.state, args, credentials, identity)
+            return run_dry(docs, state, args, credentials, identity, config)
+        return run_sync(
+            docs, state, args.state, args, credentials, identity, parent_token
+        )
     except ToolError as exc:
         if args.verbose:
             raise

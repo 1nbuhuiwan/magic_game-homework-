@@ -330,8 +330,90 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertIn("部分成功", out)
         self.assertIn("飞书返回警告", out)
 
-    # ---- 4. 报错路径 ---------------------------------------------------- #
+    # ---- 3b. 指定账号 / 指定位置 ---------------------------------------- #
 
+    def test_as_user_works_without_app_credentials(self):
+        """--as user 走浏览器登录态，不应该强制要求 app_id/app_secret。"""
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state, "--as", "user",
+            env={"FEISHU_FAKE_LOG": self.log, "FEISHU_FOLDER_TOKEN": "fld_my_folder"},
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        argv = self.cli_calls()[0]["argv"]
+        self.assertIn("--as", argv)
+        self.assertIn("user", argv)
+        self.assertIn("--parent-token", argv)
+        self.assertIn("fld_my_folder", argv)
+        self.assertFalse(self.cli_calls()[0]["has_secret"])
+
+    def test_config_file_pins_identity_and_folder(self):
+        config_path = os.path.join(self.tmp, "sync.config.json")
+        with open(config_path, "w", encoding="utf-8") as handle:
+            json.dump(
+                {"as": "user", "folder_token": "fld_from_config", "docs": ["HANDOFF.md"]},
+                handle,
+                ensure_ascii=False,
+            )
+        proc = self.run_tool("--config", config_path, "--state", self.state,
+                             env={"FEISHU_FAKE_LOG": self.log})
+        out = proc.stdout.decode("utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        self.assertIn("HANDOFF.md", out)
+        self.assertNotIn("docs/玩法教学.md", out, "配置文件里的 docs 应替换默认清单")
+        argv = self.cli_calls()[0]["argv"]
+        self.assertIn("user", argv)
+        self.assertIn("fld_from_config", argv)
+
+    def test_env_as_and_folder_token(self):
+        proc = self.run_tool(
+            "--only", "HANDOFF.md", "--state", self.state,
+            env={
+                "FEISHU_FAKE_LOG": self.log,
+                "FEISHU_AS": "user",
+                "FEISHU_FOLDER_TOKEN": "fld_from_env",
+            },
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        argv = self.cli_calls()[0]["argv"]
+        self.assertIn("user", argv)
+        self.assertIn("fld_from_env", argv)
+
+    def test_cli_flag_beats_config(self):
+        config_path = os.path.join(self.tmp, "sync.config.json")
+        with open(config_path, "w", encoding="utf-8") as handle:
+            json.dump({"as": "user", "folder_token": "fld_cfg"}, handle)
+        proc = self.run_tool(
+            "--config", config_path, "--only", "HANDOFF.md", "--state", self.state,
+            "--as", "bot", "--parent-token", "fld_flag",
+            env=self.creds(),
+        )
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        argv = self.cli_calls()[0]["argv"]
+        self.assertIn("bot", argv)
+        self.assertNotIn("user", argv)
+        self.assertIn("fld_flag", argv)
+        self.assertNotIn("fld_cfg", argv)
+
+    def test_dry_run_reports_identity_and_position(self):
+        proc = self.run_tool("--dry-run", "--only", "HANDOFF.md", "--state", self.state,
+                             env=self.creds())
+        out = proc.stdout.decode("utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        self.assertIn("身份 :", out)
+        self.assertIn("bot（应用身份", out)
+        self.assertIn("位置 :", out)
+        self.assertIn("fld_test_folder", out)
+        self.assertIn("--as bot", out)
+
+    def test_check_reports_identity_and_position(self):
+        proc = self.run_tool("--check", "--state", self.state, "--as", "user",
+                             env=self.creds())
+        out = proc.stdout.decode("utf-8")
+        self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
+        self.assertIn("你本人账号", out)
+        self.assertIn("fld_test_folder", out)
+
+    # ---- 4. 报错路径 ---------------------------------------------------- #
     def test_missing_credentials_gives_chinese_guidance(self):
         proc = self.run_tool("--only", "HANDOFF.md", "--state", self.state)
         err = proc.stderr.decode("utf-8")
