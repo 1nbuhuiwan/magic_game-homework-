@@ -108,6 +108,8 @@ func _process(delta: float) -> void:
 	_cast(spell, power)
 	# 远程是吃老本：每放一次骨刺，骨密度掉一点
 	HeroStats.note_ranged_shot()
+	# 鸟人：每出手一次扇一下翅膀，翼力掉一点
+	HeroStats.note_attack()
 	# 附在法器上的祝福卷轴跟着这一次普通攻击一起放（各有各的冷却）。
 	SpellBook.cast_weapon_scrolls()
 

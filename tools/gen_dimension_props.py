@@ -169,7 +169,6 @@ PROPS = {
     "lava_rock": _lava_rock,
     "ice_spike": _ice_spike,
     "cloud_pillar": _cloud_pillar,
-    "bone_pile": _bone_pile,
 }
 
 

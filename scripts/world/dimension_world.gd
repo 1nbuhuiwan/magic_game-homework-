@@ -38,7 +38,7 @@ func _apply_theme() -> void:
 		env.background_color = theme.get("sky", env.background_color)
 		env.ambient_light_color = theme.get("ambient", env.ambient_light_color)
 		env.fog_enabled = true
-		# 雾色跟**环境光**走而不是天空色：地下城那种近黑的天空，
+		# 雾色跟**环境光**走而不是天空色：近黑的天空（比如圣殿），
 		# 拿它当雾色会把整个场地糊成一团黑，什么都看不见。
 		env.fog_light_color = theme.get("ambient", Color(0.3, 0.3, 0.34))
 		env.fog_density = 0.010

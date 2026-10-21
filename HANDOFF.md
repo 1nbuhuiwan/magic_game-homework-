@@ -344,7 +344,7 @@ cd /Users/Admin/Documents/codex_game
 回归：`_skeleton` 48、`_shark` 43、`_dim` 15、`_shop` 20、`_melee` 14、`_prog` 4、`_swamp` 46，全 0 FAIL；
 场景冒烟 0 SCRIPT ERROR（**无渲染 headless 下截图落盘会报 `save_png on null`，属正常，不是逻辑失败**）。
 
-**下一个维度**：还剩 火山·火焰人 / 冰川·冰人 / 天空·鸟人 / 地下城·鼠人，
+**下一个维度**：还剩 火山·火焰人 / 冰川·冰人（天空 · 鸟人后来做了；地下城按用户要求删掉了），
 步骤见上面 2026-10-11 那节的「加下一个维度主角的标准步骤」。
 
 ---
@@ -366,3 +366,29 @@ cd /Users/Admin/Documents/codex_game
 **内部 id 仍是 `"swamp"`**（`HEROES["swamp"]`、`_swamp.tscn`）—— 存档存的是 id，改了会让老存档认不出维度；展示名和 id 本来就是分开的（`id: "ocean"` 的主角是鲨鱼娘）。`docs/精灵与骷髅人机制.md` 的文件名也保留，免得飞书那边按文件名建的文档对不上。
 
 回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_dim` 15 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；五个场景冒烟 0 SCRIPT ERROR。
+
+---
+
+## 2026-10-21 删除地下城维度 + 鸟人（天空）做完整
+
+用户要求：删掉地下城，然后把鸟人做完整。
+
+**一、删除地下城维度**：
+
+- `dimensions.gd`：`ALL` 里的 dungeon 行 + `HEROES["dungeon"]` 都删了；现在 **8 个维度**（森林 / 沙漠 / 海洋 / 污地 / 火山 / 冰川 / 天空 / 圣殿锁着）。
+- 美术/生成器：删掉 `assets/sprites/parts/rat/`、`props/bone_pile.png`，并从 `gen_dimension_heroes.py` / `gen_dimension_props.py` 移掉对应条目（重新生成不会再把它带回来）。
+- 测试：`_dim` 改成 8 个维度 + 加一条"地下城已删除"；`_dimshots` 的 IDS 去掉 dungeon。文档里的名单/数量同步。
+
+**二、鸟人（天空）**：第四个做完整的维度主角，核心是**高度滑杆**。
+
+- 三数值：**翼力 / 高度 / 气流**。
+  - 翼力：扇翅（移动）与每次出手都耗、低速滑翔才回；见底会**坠落 2.5s**（不能攻击）。
+  - 高度：自然下沉、扇翅抬升。**高 = 挨打少但打不动；低 = 打得狠但挨得疼**（减伤 −45% ↔ 增伤 +40%）。
+  - 气流：风属性往上托、秘法往下压，直接改高度的下沉速度。
+- **Q 俯冲**：高度 −30、3.5m 一圈 12 伤害 + 击退，4s 内攻速 +30% / 伤害 +20%；花 15 翼力。
+- 新钩子：`HeroStats.damage_scale()`（接进 `PlayerEffects.damage_scale()`），高度视觉在 `player.gd` 里把 `Rig` 整体抬高（影子留在地上）。
+- 自检 `tools/_sky.tscn` **52 项**：三数值、扇翅/滑翔、高度风险收益、气流耦合、坠落、Q、真实关卡集成 + 分件抬升。
+
+回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_sky` 52 / `_dim` 16 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；五个场景冒烟 0 SCRIPT ERROR。
+
+**还剩的维度**：火山·火焰人 / 冰川·冰人。

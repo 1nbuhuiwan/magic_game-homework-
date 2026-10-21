@@ -1,9 +1,9 @@
 extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
-## 九个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
+## 八个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
 ## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
-## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
+## 海洋（鲨鱼娘）、污地（泥人）、天空（鸟人）**已经做完；其余维度进去是基础版
 ## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
 ##
 ## 森林是唯一"要选两次角色"的维度：主法师 + 祝福法师，见 `Mage`。
@@ -59,12 +59,6 @@ const ALL := [
 			"ambient": Color(0.76, 0.82, 0.94), "sun": Color(1.0, 0.98, 0.90),
 			"sun_energy": 1.2, "prop": "cloud_pillar", "props": 30,
 			"enemies": [Elements.Kind.WIND, Elements.Kind.ARCANE]}},
-	{"id": "dungeon", "name": "地下城", "hero": "鼠人", "flow": "straight", "locked": false,
-		"hue": Color(0.62, 0.54, 0.68), "desc": "火把照不到底的走廊，鼠人挖了千年。",
-		"theme": {"ground": Color(0.62, 0.58, 0.64), "sky": Color(0.05, 0.05, 0.07),
-			"ambient": Color(0.40, 0.37, 0.44), "sun": Color(0.95, 0.76, 0.54),
-			"sun_energy": 1.0, "prop": "bone_pile", "props": 30,
-			"enemies": [Elements.Kind.DARK, Elements.Kind.WATER]}},
 	{"id": "temple", "name": "圣殿", "hero": "最终 BOSS", "flow": "straight", "locked": true,
 		"hue": Color(0.95, 0.86, 0.55), "desc": "所有维度的尽头。最终 BOSS 在里面。",
 		"theme": {"ground": Color(0.86, 0.84, 0.74), "sky": Color(0.14, 0.12, 0.16),
@@ -109,11 +103,6 @@ const HEROES := {
 		"cooldown": 0.52, "speed": 21.0, "push": {"temperature": -2.4},
 		"resist": {Elements.Kind.WIND: 0.65, Elements.Kind.DARK: 1.3},
 		"tolerance": {"temperature": -5.0, "sanity": 4.0}},
-	"dungeon": {"name": "鼠人", "sprite": "rat", "desc": "在火把照不到的地方挖了千年。",
-		"element": Elements.Kind.DARK, "spell": "暗影弹", "damage": 13.5,
-		"cooldown": 0.78, "speed": 19.0, "push": {"sanity": -3.0},
-		"resist": {Elements.Kind.DARK: 0.6, Elements.Kind.ARCANE: 1.3},
-		"tolerance": {"sanity": 7.0, "temperature": -3.0}},
 }
 
 ## 圣殿是终点，不作为起点开放。

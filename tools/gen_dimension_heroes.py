@@ -380,13 +380,6 @@ CHARS = {
         "head": _head_bird, "torso": _torso_bird, "arm": _arm_bird,
         "leg": _leg_bird,
     },
-    "rat": {
-        "pal": {"fur": (128, 116, 134), "fur_l": (182, 172, 194),
-                "fur_d": (94, 84, 100), "ear": (198, 152, 168),
-                "nose": (228, 152, 162), "white": (250, 248, 252),
-                "socket": (48, 42, 52)},
-        "head": _head_rat, "torso": _torso_rat, "arm": _arm_rat, "leg": _leg_rat,
-    },
     "shark": {
         "pal": {"skin": (102, 138, 184), "skin_l": (166, 202, 236),
                 "belly": (238, 244, 250), "fin": (58, 84, 132),

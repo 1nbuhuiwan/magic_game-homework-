@@ -103,7 +103,8 @@ static func damage_scale() -> float:
 		scale *= 1.0 + COLLAPSE_DAMAGE_BONUS
 	if Skills.is_active(Skills.WARRIOR):
 		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
-	return scale
+	# 维度主角自己的伤害倍率（鸟人：高度 + 俯冲）。
+	return scale * HeroStats.damage_scale()
 
 
 ## 挨打时的伤害倍率。element 传 -1 表示无属性攻击。

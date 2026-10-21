@@ -212,6 +212,12 @@ func _apply_movement(delta: float) -> void:
 func _update_rig_motion() -> void:
 	if absf(_input.x) > 0.05:
 		_facing_left = _input.x < 0.0
+	# 鸟人：整套分件抬起来，高度一眼可见（影子留在地上）。
+	if HeroStats.hero_id == "bird":
+		rig.position.y = lerpf(-0.12, 0.65,
+				clampf(HeroStats.value("altitude") / 100.0, 0.0, 1.0))
+	elif not is_zero_approx(rig.position.y):
+		rig.position.y = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
 
