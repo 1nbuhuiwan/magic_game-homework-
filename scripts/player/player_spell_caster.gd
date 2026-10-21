@@ -274,6 +274,8 @@ func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
 		(projectile as Node3D).global_position = origin
 	if projectile.has_method("set_element"):
 		projectile.set_element(spell.element)
+	if projectile.has_method("set_visual_height"):
+		projectile.set_visual_height(HeroStats.flight_height())
 	if projectile.has_method("launch"):
 		projectile.launch(direction, spell.damage * power * PlayerEffects.damage_scale(),
 				spell.projectile_lifetime, spell.projectile_speed)

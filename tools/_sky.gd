@@ -174,7 +174,15 @@ func _run() -> void:
 	_shot("wing", 5.0)
 	_check("翼力不够放不出 Q", not HeroStats.cast_dive())
 
-	# 9. 维度 + 地下城已删除
+	# 9. 弹体的视觉高度：碰撞留在地面，贴图抬到手上
+	var bolt: Node = load("res://scenes/spells/magic_bolt.tscn").instantiate()
+	add_child(bolt)
+	bolt.set_visual_height(2.5)
+	var bs := bolt.get_node("Sprite") as Sprite3D
+	_check("弹体贴图能单独抬高（y=%.1f）" % bs.position.y, absf(bs.position.y - 2.5) < 0.01)
+	bolt.queue_free()
+
+	# 10. 维度 + 地下城已删除
 	Dimensions.select("sky")
 	_check("天空维度主角改成鸟人", str(Dimensions.find("sky").get("hero", "")) == "鸟人")
 	_check("分件指向 bird", Dimensions.hero_sprite("sky") == "bird")
@@ -273,9 +281,17 @@ func _check_rig() -> void:
 		_check("高度把分件抬起来了", false)
 		return
 	var rig := player.get_node_or_null("Rig") as Node3D
-	_check("高度把分件抬起来了（y=%.2f）" % (rig.position.y if rig != null else -1.0),
-			irg_ok(rig))
+	_check("高度把分件真的抬离地面（y=%.2f > 2.5）"
+			% (rig.position.y if rig != null else -1.0), irg_ok(rig))
+	var shadow := player.get_node_or_null("Shadow") as MeshInstance3D
+	var mat: StandardMaterial3D = null
+	if shadow != null:
+		mat = shadow.material_override as StandardMaterial3D
+	_check("影子随高度缩小（scale=%.2f）" % (shadow.scale.x if shadow != null else -1.0),
+			shadow != null and shadow.scale.x < 0.7)
+	_check("影子随高度变淡但还看得见（alpha=%.2f）" % (mat.albedo_color.a if mat != null else -1.0),
+			mat != null and mat.albedo_color.a < 0.8 and mat.albedo_color.a > 0.4)
 
 
 func irg_ok(rig: Node3D) -> bool:
-	return rig != null and rig.position.y > 0.3
+	return rig != null and rig.position.y > 2.5

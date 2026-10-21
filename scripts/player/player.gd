@@ -29,6 +29,7 @@ extends CharacterBody3D
 @export var phantom_interval: float = 2.6
 
 @onready var rig: CharacterRig = $Rig
+@onready var shadow: MeshInstance3D = $Shadow
 @onready var interact_area: Area3D = $InteractArea
 
 var _input: Vector2 = Vector2.ZERO
@@ -39,6 +40,9 @@ var _dodge_cd: float = 0.0
 var _invuln: float = 0.0
 var _dodge_dir: Vector3 = Vector3.FORWARD
 var _facing_left: bool = false
+## 鸟人悬空：影子材质要单独复制一份，改透明度才不会串到别的玩家实例。
+var _shadow_mat: StandardMaterial3D = null
+var _fly_phase: float = 0.0
 
 
 func _ready() -> void:
@@ -50,6 +54,10 @@ func _ready() -> void:
 	HeroStats.changed.connect(_sync_hero_tint)
 	_on_loadout_changed(Mage.primary, Mage.blessing)
 	_sync_hero_tint()
+	var shadow_mat := shadow.material_override as StandardMaterial3D
+	if shadow_mat != null:
+		_shadow_mat = shadow_mat.duplicate()
+		shadow.material_override = _shadow_mat
 	EventBus.player_spawned.emit(self)
 
 
@@ -71,6 +79,7 @@ func _physics_process(delta: float) -> void:
 	_apply_movement(delta)
 	move_and_slide()
 	_update_rig_motion()
+	_update_altitude_visual(delta)
 	_update_status_feedback()
 
 
@@ -212,14 +221,33 @@ func _apply_movement(delta: float) -> void:
 func _update_rig_motion() -> void:
 	if absf(_input.x) > 0.05:
 		_facing_left = _input.x < 0.0
-	# 鸟人：整套分件抬起来，高度一眼可见（影子留在地上）。
-	if HeroStats.hero_id == "bird":
-		rig.position.y = lerpf(-0.12, 0.65,
-				clampf(HeroStats.value("altitude") / 100.0, 0.0, 1.0))
-	elif not is_zero_approx(rig.position.y):
-		rig.position.y = 0.0
 	var flat := Vector3(velocity.x, 0.0, velocity.z)
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
+
+
+## 鸟人悬空：分件真的抬离地面（0.15~3.6），影子跟着缩小变淡，再加一点上下浮动。
+## 相机仍跟地面点 —— 角色越高，在画面里越靠上，"飞起来"才读得出来。
+func _update_altitude_visual(delta: float) -> void:
+	if HeroStats.hero_id == "bird":
+		var t := clampf(HeroStats.value("altitude") / 100.0, 0.0, 1.0)
+		_fly_phase += delta * (2.0 + 2.0 * t)
+		rig.position.y = HeroStats.flight_height() \
+				+ sin(_fly_phase) * 0.10 * (0.25 + 0.75 * t)
+		rig.set_floating(true)
+		# 贴图本身最大 alpha 只有 ~0.53，所以这里不能再狠淡，否则影子直接消失。
+		var s := lerpf(1.05, 0.55, t)
+		shadow.scale = Vector3(s, s, s)
+		if _shadow_mat != null:
+			_shadow_mat.albedo_color = Color(1, 1, 1, lerpf(1.0, 0.65, t))
+	else:
+		if not is_zero_approx(rig.position.y):
+			rig.position.y = 0.0
+		if not is_equal_approx(shadow.scale.x, 1.0):
+			shadow.scale = Vector3.ONE
+		if _shadow_mat != null:
+			_shadow_mat.albedo_color = Color(1, 1, 1, 1)
+		rig.set_floating(false)
+		_fly_phase = 0.0
 
 
 ## 换组合、或者 TAB 切了出手权，整套分件贴图都跟着当前出战的那位走。

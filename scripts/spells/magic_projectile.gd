@@ -27,6 +27,12 @@ func set_element(new_element: int) -> void:
 	sprite.modulate = Elements.tint(new_element)
 
 
+## 只抬高**贴图**，碰撞体仍留在原来的平面 —— 鸟人悬空时弹体看起来从手上出来，
+## 但命中判定不会因为高度差打空。
+func set_visual_height(height: float) -> void:
+	sprite.position.y = height
+
+
 func launch(new_direction: Vector3, new_damage: float, new_lifetime: float,
 		new_speed: float) -> void:
 	direction = new_direction.normalized()

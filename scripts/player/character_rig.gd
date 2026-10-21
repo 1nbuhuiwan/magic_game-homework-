@@ -57,6 +57,7 @@ var _phase: float = 0.0
 var _motion: float = 0.0
 var _attack: float = 0.0
 var _flip: bool = false
+var _floating: bool = false
 var _pixel: float = HEIGHT / CANVAS
 
 
@@ -135,6 +136,11 @@ func set_tint(color: Color) -> void:
 		part.modulate = color
 
 
+## 悬空姿势：腿收起来、手臂张开 —— 一眼看出不是站在地上。
+func set_floating(on: bool) -> void:
+	_floating = on
+
+
 func facing_left() -> bool:
 	return _flip
 
@@ -179,6 +185,8 @@ func _animate(delta: float) -> void:
 		_animate_front(swing, bob)
 	else:
 		_animate_side(swing, dir, bob)
+	if _floating:
+		_apply_float_pose(bob)
 
 	# 上半身跟着起伏（两种风格共用）
 	for part in [torso, head, hat]:
@@ -213,6 +221,19 @@ func _animate_front(swing: float, bob: float) -> void:
 		arm_front.rotation.z = 0.0
 		arm_back.position.y = shoulder - maxf(0.0, -swing) * 0.02
 		arm_back.rotation.z = 0.0
+
+
+## 悬空：腿收上去、手臂往外张，配合整体抬升就是"飘着"。
+## 正面视角不要转四肢（会劈叉），只用位移。
+func _apply_float_pose(bob: float) -> void:
+	var hip := _joint(ROW_HIP)
+	var sway := sin(_phase * 0.7) * 0.02
+	leg_front.position = Vector3(_px(LEG_SPREAD + 1.5), hip + 0.14 + sway, 0.0)
+	leg_back.position = Vector3(_px(-LEG_SPREAD - 1.5), hip + 0.11 - sway, 0.0)
+	if arm_front.visible:
+		var shoulder := _joint(ROW_SHOULDER) + bob
+		arm_front.position = Vector3(_px(ARM_SPREAD + 2.0), shoulder + 0.06, 0.0)
+		arm_back.position = Vector3(_px(-ARM_SPREAD - 2.0), shoulder + 0.06, 0.0)
 
 
 ## 3/4 侧视：绕胯/肩旋转，真正的迈步和摆臂。

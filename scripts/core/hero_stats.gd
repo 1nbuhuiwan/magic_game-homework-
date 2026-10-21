@@ -373,6 +373,15 @@ func _tick_bird(delta: float) -> void:
 	add("altitude", (flap - sink) * delta)
 
 
+## 鸟人的视觉离地高度（世界单位，0 = 贴地）。施法口与弹体贴图都读它，
+## 保证"人在天上、法术从手上出来"是同一套高度。
+func flight_height() -> float:
+	if hero_id != "bird":
+		return 0.0
+	var t := clampf(value("altitude") / 100.0, 0.0, 1.0)
+	return lerpf(0.15, 3.6, pow(t, 0.85))
+
+
 ## 当前移动速度占"正常移速"的比例（0~1）。含氧量就看它。
 func _player_speed_ratio() -> float:
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D

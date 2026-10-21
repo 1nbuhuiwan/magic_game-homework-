@@ -386,9 +386,9 @@ cd /Users/Admin/Documents/codex_game
   - 高度：自然下沉、扇翅抬升。**高 = 挨打少但打不动；低 = 打得狠但挨得疼**（减伤 −45% ↔ 增伤 +40%）。
   - 气流：风属性往上托、秘法往下压，直接改高度的下沉速度。
 - **Q 俯冲**：高度 −30、3.5m 一圈 12 伤害 + 击退，4s 内攻速 +30% / 伤害 +20%；花 15 翼力。
-- 新钩子：`HeroStats.damage_scale()`（接进 `PlayerEffects.damage_scale()`），高度视觉在 `player.gd` 里把 `Rig` 整体抬高（影子留在地上）。
-- 自检 `tools/_sky.tscn` **52 项**：三数值、扇翅/滑翔、高度风险收益、气流耦合、坠落、Q、真实关卡集成 + 分件抬升。
+- 新钩子：`HeroStats.damage_scale()`（接进 `PlayerEffects.damage_scale()`）。锚定高度：`HeroStats.flight_height()` 把高度映射到 **0.15~3.6 世界单位**，`player.gd` 每帧抬 `Rig` 并加浮动，`Shadow` 随高度缩小/变淡，`character_rig.set_floating()` 给悬空姿势；弹体只抬贴图（`set_visual_height`），碰撞留在地面，避免高度差打空。
+- 自检 `tools/_sky.tscn` **55 项**：三数值、扇翅/滑翔、高度风险收益、气流耦合、坠落、Q、真实关卡集成 + 分件抬升。
 
-回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_sky` 52 / `_dim` 16 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；五个场景冒烟 0 SCRIPT ERROR。
+回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_sky` 55 / `_dim` 16 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；五个场景冒烟 0 SCRIPT ERROR。
 
 **还剩的维度**：火山·火焰人 / 冰川·冰人。
