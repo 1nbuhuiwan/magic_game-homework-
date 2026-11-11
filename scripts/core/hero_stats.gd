@@ -38,14 +38,6 @@ const HERO_STATS := {
 		{"id": "humus", "label": "养分", "color": Color(0.58, 0.78, 0.42),
 			"start": 0.0},
 	],
-	"bird": [
-		{"id": "wing", "label": "翼力", "color": Color(0.90, 0.82, 0.56),
-			"start": 50.0},
-		{"id": "altitude", "label": "高度", "color": Color(0.66, 0.84, 0.98),
-			"start": 50.0, "band": 15.0},
-		{"id": "airflow", "label": "气流", "color": Color(0.72, 0.92, 0.78),
-			"start": 50.0, "band": 15.0},
-	],
 }
 
 ## ── 骷髅人 ────────────────────────────────────────────────────────────
@@ -151,42 +143,6 @@ const MUD_Q_HUMUS_COST := 20.0      ## Q 需要多少养分
 const MUD_Q_COOLDOWN := 6.0
 const MUD_Q_MANA := 6.0
 
-## ── 鸟人（天空） ─────────────────────────────────────────────────────
-## 核心三角：**高度 = 安全 ↔ 输出**（飞高挨打少、但打不动；贴地打得狠、也挨得疼），
-## **翼力 = 扇翅 / 滑翔的节奏**（移动和出手都耗，低速滑翔才回），
-## **气流 = 高度自己往上飘还是往下沉**（风属性抬升、秘法压沉）。
-const BIRD_WING_DRAIN_MOVE := 3.0    ## 全速扇翅每秒掉多少翼力
-const BIRD_WING_DRAIN_ATTACK := 1.5  ## 每次出手额外掉多少翼力
-const BIRD_WING_GAIN_GLIDE := 4.0    ## 滑翔（速度 < 35%）每秒回多少
-const BIRD_WING_LOW_MOVE := 0.30     ## 翼力不足时移速最多降多少
-const BIRD_WING_LOW_ATTACK := 0.30   ## 翼力不足时攻速最多降多少
-const BIRD_FALL_TIME := 2.5          ## 翼力耗尽后的坠落时长
-const BIRD_FALL_WING_BACK := 25.0    ## 坠落结束后回多少翼力
-
-const BIRD_ALT_SINK := 1.5           ## 高度每秒自然下沉
-const BIRD_ALT_FLAP := 3.0           ## 全速扇翅每秒抬升多少
-const BIRD_ALT_HIGH_ARMOR := 0.45    ## 高空减伤最多多少（地面怪够不着）
-const BIRD_ALT_HIGH_DAMAGE := 0.30   ## 高空输出最多降多少（够不着地面）
-const BIRD_ALT_HIGH_ATTACK := 0.25   ## 高空攻速最多降多少
-const BIRD_ALT_LOW_VULN := 0.20      ## 低空挨打最多多疼多少
-const BIRD_ALT_LOW_DAMAGE := 0.40    ## 低空输出最多加多少
-const BIRD_ALT_LOW_ATTACK := 0.30    ## 低空攻速最多加多少
-
-const BIRD_AIR_LOW_SINK := 0.8       ## 下沉气流让高度掉得更快（按严重度）
-const BIRD_AIR_HIGH_SINK := 0.7      ## 上升气流把下沉抵掉多少（按严重度）
-const BIRD_AIR_DRIFT := 1.2          ## 气流每秒回正
-const BIRD_AIR_PUSH := 0.7           ## 敌人每次命中推气流 = 这个 × 冲量（风 + / 秘法 −）
-
-const BIRD_Q_COOLDOWN := 6.0
-const BIRD_Q_MANA := 6.0
-const BIRD_Q_WING_COST := 15.0       ## Q 俯冲要花多少翼力
-const BIRD_Q_DROP := 30.0            ## Q 把高度直接压下去多少
-const BIRD_Q_DAMAGE := 12.0          ## Q 落地一圈的伤害
-const BIRD_Q_RADIUS := 3.5           ## Q 的落地半径
-const BIRD_Q_DIVE_TIME := 4.0        ## 俯冲后的爆发持续
-const BIRD_Q_DIVE_ATTACK := 0.30     ## 俯冲期间攻速加成
-const BIRD_Q_DIVE_DAMAGE := 0.20     ## 俯冲期间伤害加成
-
 var hero_id: String = ""
 ## id -> 当前值
 var stats: Dictionary = {}
@@ -196,10 +152,6 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
-## 鸟人：坠落状态 / 俯冲爆发剩余时间
-var _fallen := false
-var _fall_left := 0.0
-var _dive_left := 0.0
 
 
 func _ready() -> void:
@@ -215,9 +167,6 @@ func setup(new_hero: String) -> void:
 	_fracture_left = 0.0
 	_decay_cd = 0.0
 	_mortal = false
-	_fallen = false
-	_fall_left = 0.0
-	_dive_left = 0.0
 	for d in HERO_STATS.get(hero_id, []):
 		var def: Dictionary = d.duplicate()
 		defs[str(def["id"])] = def
@@ -261,7 +210,6 @@ func _process(delta: float) -> void:
 		return
 	_fracture_left = maxf(0.0, _fracture_left - delta)
 	_decay_cd = maxf(0.0, _decay_cd - delta)
-	_dive_left = maxf(0.0, _dive_left - delta)
 	match hero_id:
 		"skeleton":
 			_tick_skeleton(delta)
@@ -269,8 +217,6 @@ func _process(delta: float) -> void:
 			_tick_shark(delta)
 		"mud":
 			_tick_mud(delta)
-		"bird":
-			_tick_bird(delta)
 	if Input.is_action_just_pressed("hero_skill"):
 		match hero_id:
 			"skeleton":
@@ -279,8 +225,6 @@ func _process(delta: float) -> void:
 				cast_oxygenate()
 			"mud":
 				cast_mud_feast()
-			"bird":
-				cast_dive()
 
 
 func _tick_skeleton(delta: float) -> void:
@@ -340,46 +284,6 @@ func _tick_mud(delta: float) -> void:
 		add("mud", -loss * delta)
 	# 养分：每秒自然发酵消耗，所以不给它找点事做就会见底。
 	add("humus", -HUMUS_DECAY * delta)
-
-
-## 鸟人：气流回正 / 翼力扇翅与滑翔 / 高度下沉与抬升。
-func _tick_bird(delta: float) -> void:
-	# 气流：每秒朝中性回正；敌人命中由 apply_element_hit() 推。
-	_drift("airflow", BIRD_AIR_DRIFT * delta)
-	var speed := _player_speed_ratio()
-	# 翼力：扇翅（移动）消耗、滑翔（低速）回复；每次出手再由 note_attack() 扣一点。
-	if speed > 0.35:
-		add("wing", -BIRD_WING_DRAIN_MOVE * speed * delta)
-	else:
-		add("wing", BIRD_WING_GAIN_GLIDE * delta)
-	# 翼力见底 → 坠落：强制贴地、交不出手，2.5 秒后回一截。
-	if _fallen:
-		_fall_left = maxf(0.0, _fall_left - delta)
-		if _fall_left <= 0.0:
-			_fallen = false
-			add("wing", BIRD_FALL_WING_BACK)
-			changed.emit()
-	elif value("wing") <= 0.0:
-		_fallen = true
-		_fall_left = BIRD_FALL_TIME
-		stats["altitude"] = 0.0
-		EventBus.camera_shake_requested.emit(0.3, 0.2)
-		changed.emit()
-	# 高度：气流决定下沉速度，扇翅（移动）把它托起来。
-	var air_low := _severity("airflow", false)
-	var air_high := _severity("airflow", true)
-	var sink := BIRD_ALT_SINK * (1.0 + BIRD_AIR_LOW_SINK * air_low - BIRD_AIR_HIGH_SINK * air_high)
-	var flap := 0.0 if _fallen else BIRD_ALT_FLAP * speed
-	add("altitude", (flap - sink) * delta)
-
-
-## 鸟人的视觉离地高度（世界单位，0 = 贴地）。施法口与弹体贴图都读它，
-## 保证"人在天上、法术从手上出来"是同一套高度。
-func flight_height() -> float:
-	if hero_id != "bird":
-		return 0.0
-	var t := clampf(value("altitude") / 100.0, 0.0, 1.0)
-	return lerpf(0.15, 3.6, pow(t, 0.85))
 
 
 ## 当前移动速度占"正常移速"的比例（0~1）。含氧量就看它。
@@ -456,20 +360,6 @@ func apply_element_hit(kind: int, impulse: float) -> void:
 			_:
 				return
 		add("wet", d * WET_PUSH_PER_IMPULSE * impulse)
-		changed.emit()
-	elif hero_id == "bird":
-		# 气流：风属性把鸟人往上托，秘法把它往下压。
-		var d := 0.0
-		match kind:
-			Elements.Kind.WIND:
-				d = 1.0
-			Elements.Kind.ARCANE:
-				d = -0.8
-			Elements.Kind.DARK:
-				d = -0.5
-			_:
-				return
-		add("airflow", d * BIRD_AIR_PUSH * impulse)
 		changed.emit()
 
 
@@ -553,13 +443,6 @@ func note_ranged_shot() -> void:
 	add("bone_density", -RANGED_DENSITY_COST)
 
 
-## 鸟人每次出手都要扇一下翅膀：翼力 −1.5。
-func note_attack() -> void:
-	if hero_id != "bird":
-		return
-	add("wing", -BIRD_WING_DRAIN_ATTACK)
-
-
 ## 击杀吞噬：近处杀死的怪直接吸掉（补泥多），远处只能舔到一点。
 ## 顺带攒养分 —— 泥人越打越肥，但养分同时也在把泥烤干。
 func _on_enemy_died(_enemy: Node3D, at: Vector3) -> void:
@@ -591,12 +474,6 @@ func damage_taken_scale() -> float:
 		if _severity("wet", true) > 0.0:
 			reduction *= WET_SLOPPY_ARMOR_SCALE
 		return clampf(1.0 - reduction, 1.0 - MUD_ARMOR_MAX, 1.0)
-	if hero_id == "bird":
-		# 飞得高，地面小怪够不着；贴地就吃满，还会多吃。
-		var s := 1.0
-		s -= BIRD_ALT_HIGH_ARMOR * _severity("altitude", true)
-		s += BIRD_ALT_LOW_VULN * _severity("altitude", false)
-		return clampf(s, 0.4, 1.4)
 	if hero_id != "skeleton":
 		return 1.0
 	var v := value("bone_density")
@@ -639,14 +516,6 @@ func move_scale() -> float:
 		heavy -= MUD_HEAVY_MOVE_MAX * (value("mud") / 100.0)
 		heavy -= WET_SLOPPY_MOVE * _severity("wet", true)
 		return maxf(0.1, heavy)
-	if hero_id == "bird":
-		# 翼力不足扇不动；坠落时几乎只能爬。
-		var s := 1.0
-		if _fallen:
-			s -= 0.60
-		else:
-			s -= BIRD_WING_LOW_MOVE * _severity("wing", false)
-		return maxf(0.1, s)
 	return 1.0
 
 
@@ -668,30 +537,7 @@ func attack_scale() -> float:
 		s -= WET_DRY_ATTACK * _severity("wet", false)
 		s += HUMUS_ATTACK_MAX * (value("humus") / 100.0)
 		return maxf(0.1, s)
-	if hero_id == "bird":
-		# 贴地打得快、飞高挥空；翼力不足也挥不动；俯冲期间再加速。
-		if _fallen:
-			return 0.1
-		var s := 1.0
-		s -= BIRD_WING_LOW_ATTACK * _severity("wing", false)
-		s -= BIRD_ALT_HIGH_ATTACK * _severity("altitude", true)
-		s += BIRD_ALT_LOW_ATTACK * _severity("altitude", false)
-		if _dive_left > 0.0:
-			s += BIRD_Q_DIVE_ATTACK
-		return maxf(0.1, s)
 	return 1.0
-
-
-## 鸟人的伤害倍率：飞得低打得狠、飞得高打不动；俯冲期间再加成。
-func damage_scale() -> float:
-	if hero_id != "bird":
-		return 1.0
-	var s := 1.0
-	s *= 1.0 - BIRD_ALT_HIGH_DAMAGE * _severity("altitude", true)
-	s *= 1.0 + BIRD_ALT_LOW_DAMAGE * _severity("altitude", false)
-	if _dive_left > 0.0:
-		s *= 1.0 + BIRD_Q_DIVE_DAMAGE
-	return s
 
 
 ## 水温过高时施法冷却变慢（和森林的过热同一套手感）。
@@ -703,8 +549,6 @@ func cast_cooldown_scale() -> float:
 
 ## 变回凡人的时候交不出手 —— 攻击全被挡掉。
 func can_attack() -> bool:
-	if hero_id == "bird":
-		return not _fallen      # 坠落期间交不出手
 	if hero_id != "skeleton":
 		return true
 	return not _mortal
@@ -729,7 +573,7 @@ func decay_cooldown_left() -> float:
 ## HUD 用：这位主角有没有一个 Q 技能、叫什么、还差多少秒。
 ## 三位主角的 Q 共用同一个冷却计时器（_decay_cd）。
 func has_skill() -> bool:
-	return hero_id in ["skeleton", "shark", "mud", "bird"]
+	return hero_id in ["skeleton", "shark", "mud"]
 
 
 func skill_name() -> String:
@@ -740,8 +584,6 @@ func skill_name() -> String:
 			return "增压加氧"
 		"mud":
 			return "泥沼吞噬"
-		"bird":
-			return "俯冲"
 	return ""
 
 
@@ -755,9 +597,6 @@ func skill_ready() -> bool:
 		return false
 	if hero_id == "mud":
 		return _decay_cd <= 0.0 and value("humus") >= MUD_Q_HUMUS_COST
-	if hero_id == "bird":
-		return _decay_cd <= 0.0 and not _fallen \
-				and value("wing") >= BIRD_Q_WING_COST
 	return _decay_cd <= 0.0
 
 
@@ -783,42 +622,6 @@ func cast_decay() -> bool:
 				continue
 			var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
 			enemy.take_damage(DECAY_DAMAGE, push, 0.5, Color(0.5, 0.8, 0.4))
-	changed.emit()
-	return true
-
-
-## Q：俯冲。主动把高度压下去换一段爆发：落地一圈伤害 + 4 秒攻速/伤害加成。
-## 代价是翼力和低空的脆弱 —— 俯冲是「主动选择危险」。
-func cast_dive() -> bool:
-	if hero_id != "bird" or _decay_cd > 0.0 or _fallen:
-		return false
-	if value("wing") < BIRD_Q_WING_COST:
-		return false
-	if not GameState.spend_mana(BIRD_Q_MANA):
-		return false
-	_decay_cd = BIRD_Q_COOLDOWN
-	_dive_left = BIRD_Q_DIVE_TIME
-	add("wing", -BIRD_Q_WING_COST)
-	add("altitude", -BIRD_Q_DROP)
-	var player := get_tree().get_first_node_in_group("player") as Node3D
-	if player != null:
-		var element := Mage.primary_element()
-		for node in get_tree().get_nodes_in_group("enemy"):
-			var enemy := node as Node3D
-			if enemy == null or not enemy.has_method("take_damage"):
-				continue
-			var off := enemy.global_position - player.global_position
-			off.y = 0.0
-			if off.length() > BIRD_Q_RADIUS:
-				continue
-			var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-			var kind: Variant = enemy.get("element")
-			var defender: int = kind if kind != null else -1
-			var damage := BIRD_Q_DAMAGE * PlayerEffects.damage_scale() \
-					* Elements.effectiveness(element, defender)
-			enemy.take_damage(damage, push, 4.0, Elements.effectiveness_color(element, defender))
-		SkillRing.spawn(player.global_position, BIRD_Q_RADIUS, Color(0.72, 0.86, 1.0))
-	EventBus.camera_shake_requested.emit(0.22, 0.18)
 	changed.emit()
 	return true
 
@@ -860,23 +663,6 @@ func status_text() -> String:
 		if value("humus") >= HUMUS_HOT:
 			m.append("发酵过热")
 		return " · ".join(m)
-	if hero_id == "bird":
-		var air: PackedStringArray = []
-		if _fallen:
-			air.append("坠落")
-		elif _severity("wing", false) > 0.0:
-			air.append("翼力不足")
-		if _severity("altitude", true) > 0.0:
-			air.append("高空")
-		elif _severity("altitude", false) > 0.0:
-			air.append("低空")
-		if _severity("airflow", true) > 0.0:
-			air.append("上升气流")
-		elif _severity("airflow", false) > 0.0:
-			air.append("下沉气流")
-		if _dive_left > 0.0:
-			air.append("俯冲 %.1fs" % _dive_left)
-		return " · ".join(air)
 	return ""
 
 
@@ -895,9 +681,6 @@ func to_dict() -> Dictionary:
 		"stats": stats.duplicate(),
 		"fracture_left": _fracture_left,
 		"mortal": _mortal,
-		"fallen": _fallen,
-		"fall_left": _fall_left,
-		"dive_left": _dive_left,
 	}
 
 
@@ -916,7 +699,4 @@ func from_dict(data: Dictionary) -> void:
 				stats[id] = clampf(float((saved as Dictionary)[k]), 0.0, 100.0)
 	_fracture_left = maxf(0.0, float(data.get("fracture_left", 0.0)))
 	_mortal = bool(data.get("mortal", false))
-	_fallen = bool(data.get("fallen", false))
-	_fall_left = maxf(0.0, float(data.get("fall_left", 0.0)))
-	_dive_left = maxf(0.0, float(data.get("dive_left", 0.0)))
 	changed.emit()

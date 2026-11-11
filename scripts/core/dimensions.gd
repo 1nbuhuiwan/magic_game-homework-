@@ -1,9 +1,9 @@
 extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
-## 八个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
+## 七个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
 ## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
-## 海洋（鲨鱼娘）、污地（泥人）、天空（鸟人）**已经做完；其余维度进去是基础版
+## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
 ## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
 ##
 ## 森林是唯一"要选两次角色"的维度：主法师 + 祝福法师，见 `Mage`。
@@ -53,12 +53,6 @@ const ALL := [
 			"ambient": Color(0.68, 0.80, 0.90), "sun": Color(0.88, 0.95, 1.0),
 			"sun_energy": 1.0, "prop": "ice_spike", "props": 32,
 			"enemies": [Elements.Kind.ICE, Elements.Kind.WIND]}},
-	{"id": "sky", "name": "天空", "hero": "鸟人", "flow": "straight", "locked": false,
-		"hue": Color(0.72, 0.80, 0.96), "desc": "浮岛踩着云，鸟人在云上盘旋。",
-		"theme": {"ground": Color(0.88, 0.90, 0.96), "sky": Color(0.38, 0.58, 0.86),
-			"ambient": Color(0.76, 0.82, 0.94), "sun": Color(1.0, 0.98, 0.90),
-			"sun_energy": 1.2, "prop": "cloud_pillar", "props": 30,
-			"enemies": [Elements.Kind.WIND, Elements.Kind.ARCANE]}},
 	{"id": "temple", "name": "圣殿", "hero": "最终 BOSS", "flow": "straight", "locked": true,
 		"hue": Color(0.95, 0.86, 0.55), "desc": "所有维度的尽头。最终 BOSS 在里面。",
 		"theme": {"ground": Color(0.86, 0.84, 0.74), "sky": Color(0.14, 0.12, 0.16),
@@ -98,11 +92,6 @@ const HEROES := {
 		"cooldown": 0.65, "speed": 18.5, "push": {"humidity": -2.4},
 		"resist": {Elements.Kind.ICE: 0.6, Elements.Kind.FIRE: 1.35},
 		"tolerance": {"temperature": -6.0, "humidity": 5.0}},
-	"sky": {"name": "鸟人", "sprite": "bird", "desc": "云上盘旋的羽族，落地只是为了捕食。",
-		"element": Elements.Kind.WIND, "spell": "翔空弹", "damage": 10.0,
-		"cooldown": 0.52, "speed": 21.0, "push": {"temperature": -2.4},
-		"resist": {Elements.Kind.WIND: 0.65, Elements.Kind.DARK: 1.3},
-		"tolerance": {"temperature": -5.0, "sanity": 4.0}},
 }
 
 ## 圣殿是终点，不作为起点开放。

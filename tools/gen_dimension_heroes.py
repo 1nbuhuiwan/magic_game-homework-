@@ -1,4 +1,4 @@
-"""八个维度主角的分件美术。
+"""七个维度主角的分件美术。
 
 产出 `assets/sprites/parts/<id>/{head,torso,arm,leg_l,leg_r}.png`，
 和 `docs/美术标准.md` 里法师分件**同一套锚点**，所以不用改 rig 的常量：
@@ -372,13 +372,6 @@ CHARS = {
                 "ice_d": (96, 150, 190), "socket": (54, 74, 102)},
         "head": _head_frost, "torso": _torso_frost, "arm": _arm_frost,
         "leg": _leg_frost,
-    },
-    "bird": {
-        "pal": {"feather": (146, 158, 224), "feather_l": (192, 202, 246),
-                "crest": (240, 214, 120), "beak": (238, 176, 64),
-                "white": (250, 250, 252), "socket": (52, 48, 74)},
-        "head": _head_bird, "torso": _torso_bird, "arm": _arm_bird,
-        "leg": _leg_bird,
     },
     "shark": {
         "pal": {"skin": (102, 138, 184), "skin_l": (166, 202, 236),

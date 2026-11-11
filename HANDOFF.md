@@ -391,4 +391,21 @@ cd /Users/Admin/Documents/codex_game
 
 回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_sky` 55 / `_dim` 16 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；五个场景冒烟 0 SCRIPT ERROR。
 
+**还剩的维度**：火山·火焰人 / 冰川·冰人（天空 · 鸟人后来按用户要求删掉了，见下一节）。
+
+---
+
+## 2026-11-11 删除天空维度（鸟人）
+
+用户要求把鸟人删掉，确认范围是**整个「天空」维度一起删**（不是只回退专属玩法或悬空表现）。
+
+- `dimensions.gd`：`ALL` 里的 sky 行 + `HEROES["sky"]` 都删了；现在 **7 个维度**（森林 / 沙漠 / 海洋 / 污地 / 火山 / 冰川 / 圣殿锁着），可玩 6 个。
+- 鸟人的专属玩法整段移除（`hero_stats.gd` 的 `HERO_STATS["bird"]`、翼力/高度/气流、`_tick_bird`、Q 俯冲、伤害倍率钩子、状态文本、存档字段）。
+- 悬空表现一并回滚：`player.gd` 的 Rig 抬升 / 影子缩放 / 浮动、`character_rig.set_floating()`、`magic_projectile.set_visual_height()`、`player_spell_caster` 的 `note_attack()` 与贴图抬高。`PlayerEffects.damage_scale()` 恢复成纯状态倍率。
+- 美术/生成器：删掉 `assets/sprites/parts/bird/`、天空专属摆件 `props/cloud_pillar.png`，并从 `gen_dimension_heroes.py` / `gen_dimension_props.py` 移掉对应条目。
+- 测试：删掉 `tools/_sky.*`；`_dim` 改成 7 个维度并新增「天空维度已删除」断言（现 17 项）；`_dimshots` 的 IDS 去掉 sky。
+- 文档：README / 游戏说明 / 玩法教学 / 关卡设计手册 / 维度主角机制 里所有鸟人与天空维度段落、数量、名单同步。
+
+回归：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_dim` 17 / `_shop` 20 / `_melee` 14 / `_prog` 4，全 0 FAIL；四个场景冒烟 0 SCRIPT ERROR（headless 截图落盘仍会报 `save_png on null`，属正常）。
+
 **还剩的维度**：火山·火焰人 / 冰川·冰人。

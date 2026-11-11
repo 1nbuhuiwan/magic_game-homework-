@@ -21,9 +21,10 @@ func _process(_d: float) -> void:
 		get_viewport().get_texture().get_image().save_png("res://docs/dimension_menu.png")
 		print("[截图] docs/dimension_menu.png")
 	elif frames == 25:
-		_check("一共 8 个维度（实际 %d）" % Dimensions.ALL.size(),
-				Dimensions.ALL.size() == 8)
+		_check("一共 7 个维度（实际 %d）" % Dimensions.ALL.size(),
+				Dimensions.ALL.size() == 7)
 		_check("地下城维度已删除", Dimensions.find("dungeon").is_empty())
+		_check("天空维度已删除", Dimensions.find("sky").is_empty())
 		_check("圣殿锁着，选不进去", Dimensions.select("temple").is_empty())
 		_check("森林要选两次角色", Dimensions.select("forest") and
 				Dimensions.needs_hero_pick())

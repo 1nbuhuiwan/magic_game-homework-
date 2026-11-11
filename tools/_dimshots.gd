@@ -1,6 +1,6 @@
 extends Node
-## 临时：把六个维度各进一次，各拍一张（写到 user://）。
-const IDS := ["desert", "ocean", "swamp", "volcano", "glacier", "sky"]
+## 临时：把五个维度各进一次，各拍一张（写到 user://）。
+const IDS := ["desert", "ocean", "swamp", "volcano", "glacier"]
 const LEVEL := "res://scenes/world/dimension_level.tscn"
 var frames := 0
 var idx := -1
