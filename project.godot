@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Mage Odyssey"
-config/description="2.5D 俯视角割草 RPG · 九维度，每位维度主角一套专属生存数值"
+config/description="2.5D 俯视角割草 RPG · 七个维度，每位维度主角一套专属生存数值"
 run/main_scene="res://scenes/ui/dimension_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
