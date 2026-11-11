@@ -65,7 +65,7 @@ thick dark outline, limited palette, clean alpha cutout
 - 五官简化：眼白 + 瞳孔，或两个发光眼点；不要写实鼻子 / 嘴唇 / 牙齿。
 - 手可以简化成 2~3 根手指 / 手套 / 鳍。
 - 武器如果画，单独一根、竖直或斜握，不要横跨整个画面。
-- **整身像优先**。如果要做分件动画，我们后期另切；AI 不必按 64×64 分件。
+- **整身像优先**；如果这张图要直接进 rig，按第 7 节的骨架分件出（头 / 躯干 / 单臂 / 腿）——**AI 不必命中精确锚点**，但必须留足重叠余量。
 
 ### 3.2 敌人
 
@@ -198,15 +198,111 @@ transparent background, no ground, no shadow, no text.
 
 ---
 
-## 7. 如果确实要分件（进阶）
+## 7. 骨架与分件（给 rig 用的角色）
 
-整身像最好出，但游戏动画需要分件。要分件时：
+游戏里的角色不是一张整图，而是 `character_rig.gd` 拼起来的：
+**头（含帽 / 发 / 耳 / 鳍）**、**躯干（不含手臂）**、**单条手臂（左右翻转复用）**、**双腿**。
+要让 AI 出的图能直接进 rig，**不是让 AI 算锚点**，而是让它按下面的部件清单和重叠规则出图；
+精确对齐由后期做。
 
-1. 先出一张**整身像**当风格基准（同 seed / 参考图）。
-2. 再逐件出：**头（含帽 / 发）**、**躯干（不含手臂）**、**单条手臂**、**双腿 / 单腿**。
-3. 不要求锚点，但要求**部件边缘留重叠余量**：头压脖子、袍压胯、袖压肩。
-4. 同一光照、同一调色板、同一线宽；不同部件不要换风格。
-5. 后期按形状对齐；如果对齐成本高于收益，动态角色继续用现有像素分件，AI 图只做静态 / 海报 / 概念。
+### 7.1 骨架结构
+
+```text
+        [ 头 + 帽 / 发 / 耳 / 鳍 ]      ← 压住躯干顶部
+                    │ 脖子
+        [ 躯干 / 长袍 ]                 ← 不含手臂；下摆盖住胯
+          ╱             ╲
+    [ 手臂 ]          [ 手臂 ]          ← 只出一条，另一条翻转复用
+                    │ 胯
+        [ 双腿 / 腿 + 鞋 ]              ← 从袍摆下露出
+```
+
+- 关节顺序（自下而上）：`ROW_HIP（胯） → ROW_TORSO（躯干底） → ROW_SHOULDER（肩） → ROW_HEAD（脖子） → ROW_HAT（帽底）`。
+- 现行 rig 是 **5 件**：`head` / `torso` / `arm` / `leg_l` / `leg_r`（左右腿分开，才能各自迈步）。
+  早期法师素材里还留着 `legs.png`（两条腿同一张），但代码现在读的是 `leg_l` / `leg_r`；**出 5 件最稳**。
+- **只换形状和配色，骨架不变**：任何角色 / 维度主角都按这一套出。
+
+### 7.2 分件清单（AI 出图要求）
+
+| 部件 | 画什么 | 绝对不要画 | 与相邻件的重叠 |
+| --- | --- | --- | --- |
+| **head** | 头 + 帽子 / 头发 / 耳朵 / 角 / 鳍 | 脖子以下、身体、手臂 | 底部多画 **10~15%** 脖子 / 衣领，压进躯干 |
+| **torso** | 长袍 / 身体，含腰带、衣褶 | 手臂、手、头、腿 | 下摆多画 **10~15%** 盖住胯；肩部留出袖口 |
+| **arm** | 单条手臂：上臂 + 小臂 + 手 | 另一条手臂、躯干 | 肩部多画 **15~20%** 上臂根，压进袖子 |
+| **leg_l / leg_r** | 左 / 右小腿 + 鞋，各一张 | 另一条腿、膝盖以上、躯干 | 顶部多画 **10~15%** 大腿根，藏进袍摆 |
+
+- 每个部件都要**完整、单独、透明底**，不要拼成一张图。
+- 部件之间不要画"刚好贴边"的硬切线；用衣褶 / 颜色过渡藏接缝。
+- 关节处要留"埋进身体"的部分（腿根、肩根、脖子），**旋转 30° 不露底**。
+
+### 7.3 视角与一致性
+
+- 所有部件**同一正面视角、同一光照（左上）、同一调色板、同一线宽**。
+- 头 / 躯干 / 腿的中轴对齐；手臂画在正中间（左右翻转复用）。
+- 先出一张**整身像**当风格基准（同 seed / 参考图），再逐件出。
+- 不同批次的图不要混用；部件之间不要换风格。
+
+### 7.4 每个部件的提示词模板
+
+**头部**
+```text
+A single front-facing [CHARACTER] head with [hat/hair/ears/fins], cut at the neck,
+no body, no arms, no legs. Neck area extended 10-15% below the chin for overlap.
+Chunky silhouette, flat colors, thick dark outline, left-top light,
+transparent background, no ground, no shadow, no text.
+```
+
+**躯干**
+```text
+A single front-facing [CHARACTER] torso/robe, no arms, no head, no legs.
+Hem extended 10-15% below the waist for overlap.
+Chunky silhouette, flat colors, thick dark outline, left-top light,
+transparent background, no ground, no shadow, no text.
+```
+
+**手臂**
+```text
+A single arm (upper arm + forearm + hand), vertical, centered, shoulder at the top.
+Shoulder root extended 15-20% for overlap.
+Chunky silhouette, flat colors, thick dark outline, left-top light,
+transparent background, no ground, no shadow, no text.
+```
+
+**腿（左右各一张）**
+```text
+A single [LEFT/RIGHT] lower leg and boot, front view, feet at the bottom, no upper body.
+Thigh root extended 10-15% at the top for overlap.
+Chunky silhouette, flat colors, thick dark outline, left-top light,
+transparent background, no ground, no shadow, no text.
+```
+
+**负面提示词**（分件共用）：
+```text
+full body, head attached to torso, arms attached to torso, legs attached to torso,
+multiple characters, background, ground, shadow, text, watermark, frame
+```
+
+### 7.5 后期骨架对齐（我们做）
+
+- 目标画布：角色 / 维度主角 **64×64**（精确规格见 [美术标准.md](美术标准.md)）。
+- 参考行号（64 画布）：
+  `ROW_HAT=22 / ROW_HEAD=34 / ROW_SHOULDER=38 / ROW_HIP=52 / ROW_TORSO=54`。
+- 步骤：
+  1. 每个部件缩放到 64×64（**NEAREST**）。
+  2. 头底对齐 **34**；躯干底对齐 **54**；肩对齐 **38**；胯对齐 **52**。
+  3. 手臂只保留一条，左右各用一次（`flip_h`）。
+  4. 腿用 `leg_l` / `leg_r` 两张图（左右各一条，脚底对齐 64）。
+  5. 补 1px `#1E1826` 描边、去半透明毛边。
+  6. 叠起来检查：**站立 / 走路 / 攻击** 三个姿势不穿帮。
+- 这些行号是**后期**用的；给 AI 的提示词里不要写。
+
+### 7.6 分件验收
+
+- [ ] 5 个部件能按锚点叠成完整角色，接缝看不出
+- [ ] 头 / 躯干 / 手臂 / 腿的比例与整身像一致
+- [ ] 关节旋转 30° 不露底
+- [ ] 同一光照 / 调色板 / 线宽
+- [ ] 每个部件透明底、无地面 / 阴影 / 文字
 
 ---
 
@@ -236,13 +332,15 @@ transparent background, no ground, no shadow, no text.
 - [ ] 没有地面、阴影、文字、水印、边框
 - [ ] 角色是正面站姿，没有攻击 / 奔跑姿势
 - [ ] 属性和配色对得上
+- [ ] 如果是分件：每个部件完整、单独、透明底
+- [ ] 如果是分件：关节处有 10~20% 重叠余量
 
 ---
 
 ## 10. 不要做的事
 
 - ❌ 在提示词里写 `64×64`、`pixel grid`、`16-bit exact`、锚点行号
-- ❌ 要求 AI 直接输出"可用的分件"（头 / 身 / 手 / 腿精确对齐）——它做不到，后期切
+- ❌ 要求 AI 直接命中精确锚点 / 64×64（它做不到）；分件按第 7 节出，精确对齐后期做
 - ❌ 白底、灰格底、场景底、投影
 - ❌ 多主体、拼图、四视图、角色设定表（除非明确要概念图）
 - ❌ 写实皮肤 / 布料纹理、3D 渲染、景深、强透视
