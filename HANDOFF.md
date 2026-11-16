@@ -444,3 +444,12 @@ cd /Users/Admin/Documents/codex_game
 - 弹体：`proj_{fire,ice,wind,arcane}` 进 `assets/sprites/`，`magic_projectile.gd` 按属性换贴图（水→冰、暗→秘法），`magic_bolt.tscn` pixel_size 0.016。
 - 未实装：`hero_elf`、敌人/BOSS 的 rig 分件（敌人仍是单图）、`icon_spellbook`、菜单 160×220 卡面/头像（包内只有 64px 角色图）。
 - 自测：192 PASS（`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_dim` 17 / `_shop` 20 / `_melee` 14 / `_prog` 4）；`_dim/_shop` 的 SCRIPT ERROR 仍是 headless `save_png` 预期；城镇冒烟 0 错误。
+
+---
+
+## 2026-11-16 新增可行性研究报告 / 需求规格说明书
+
+- docs/可行性研究报告.md / .docx：8 章（背景 / 市场 / 技术 / 经济 / 运营 / 进度 / 风险 / 结论），含 0.1.0 现状、192 项自检、经济/进度估算与 go/no-go。
+- docs/需求规格说明书.md / .docx：17 条 FR、10 条 NFR、DR/IR/AC 与实现状态/差距；含 3D 实验说明。
+- Word 含封面、目录域、页眉页脚、表格；打开后右键更新目录域（页码域自动）。
+- 用户明确不要 PDF；未生成/未保留新 PDF。
