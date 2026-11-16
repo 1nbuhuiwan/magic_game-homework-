@@ -29,13 +29,13 @@ material_override = SubResource("Mat_shadow")
 
 [node name="Sprite" type="Sprite3D" parent="."]
 texture_filter = 0
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 cast_shadow = 0
 texture = ExtResource("2_slime_tex")
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.022
-offset = Vector2(0, 24)
+pixel_size = 0.024
+offset = Vector2(0, 30)
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)

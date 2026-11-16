@@ -47,8 +47,8 @@ cast_shadow = 0
 texture = ExtResource("2_goblin_tex")
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.022
-offset = Vector2(0, 26)
+pixel_size = 0.026
+offset = Vector2(0, 30)
 
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

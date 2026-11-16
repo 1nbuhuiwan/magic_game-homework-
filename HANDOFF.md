@@ -430,3 +430,17 @@ cd /Users/Admin/Documents/codex_game
 - 新增 `docs/AI生图美术规范.md`：**只规范美学与形状**（剪影、正面 / 俯视、粗描边、平涂有限色、左上来光、属性配色），**不规定尺寸 / 像素 / 锚点**；硬性要求**透明背景 PNG 或异形成品图**，允许插画 / 卡通 / 矢量感，不要求真像素画。
 - 给出通用提示词 + 负面提示词、分资产示例（4 法师 / 4 位维度主角 / 5 类敌人 / 场景道具 / 图标弹体）、透明底不稳定时的品红底兜底、后期压缩流程与验收清单。
 - 旧 `docs/美术标准.md` 顶部加了指针：AI 生图用新规范，旧规范只给程序化像素画 / 分件。
+
+---
+
+## 2026-11-16 实装 AI 美术素材（temp_20261111_01）
+
+用户把 `~/Documents/Trae-CN/temp_20261111_01/` 的素材包拿来实装。包内已有 raw / cutout / 64px / rig 分件 + manifest。
+
+- 角色：`wizard_{fire,ice,wind,arcane}` + `hero_{skeleton,shark,mud}` 的 5 件分件（head/torso/arm/leg_l/leg_r）替换 `assets/sprites/parts/...`；`LEG_SPREAD`/`ARM_SPREAD` 从 6/11 改为 **12**（新分件的腿居中画，靠位置分开；素材包 offset=12）。
+- 敌人：slime/goblin/beast/acid_spitter 用 64px 单图，pixel_size 0.024/0.026，offset 30；boss_bear 128×88，0.035/41；slime Sprite 节点 y 从 0.5 改为 0（新图脚底贴边，不然悬空）。`boss_mystery` 保留旧图（素材包的 enemy_mystic 是 64px 小图，不适合 110×152 的剧情 BOSS）。
+- 道具：`prop_tree`→`pine.png`（圆树 `tree.png` 保留旧图）；rock/bush/well/barrel/fence/signpost 换 64px，pixel_size 按旧世界高度换算（0.0308/0.02/0.0312/0.0183/0.0202/0.0312），offset 30；5 个维度边界道具（cactus/coral/mud_mound/lava_rock/ice_spike）同步，`dimension_world.gd` 改 0.055/offset-2。
+- 图标：`icon_skill_fire`→`ui/skill_mage_fire.png`，`icon_skill_heal`→`ui/skill_priest.png`。
+- 弹体：`proj_{fire,ice,wind,arcane}` 进 `assets/sprites/`，`magic_projectile.gd` 按属性换贴图（水→冰、暗→秘法），`magic_bolt.tscn` pixel_size 0.016。
+- 未实装：`hero_elf`、敌人/BOSS 的 rig 分件（敌人仍是单图）、`icon_spellbook`、菜单 160×220 卡面/头像（包内只有 64px 角色图）。
+- 自测：192 PASS（`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_dim` 17 / `_shop` 20 / `_melee` 14 / `_prog` 4）；`_dim/_shop` 的 SCRIPT ERROR 仍是 headless `save_png` 预期；城镇冒烟 0 错误。

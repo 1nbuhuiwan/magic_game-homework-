@@ -16,7 +16,7 @@ texture_filter = 0
 cast_shadow = 0
 texture = ExtResource("2_projectile_tex")
 billboard = 1
-pixel_size = 0.02
+pixel_size = 0.016
 
 [node name="Shape" type="CollisionShape3D" parent="."]
 shape = SubResource("SphereShape3D_hit")

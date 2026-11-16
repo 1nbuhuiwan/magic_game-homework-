@@ -38,9 +38,11 @@ const ROW_TORSO := 54.0
 const ROW_SHOULDER := 38.0
 const ROW_HIP := 52.0
 ## 两条腿各离中轴多少像素。
-const LEG_SPREAD := 6.0
+## 新素材（AI 分件）的 leg_l / leg_r 都画在画布正中，靠位置分开；
+## 素材包拼装基准给的是 12px，和旧素材“腿已画在左右两侧”不同。
+const LEG_SPREAD := 12.0
 ## 两条手臂各离中轴多少像素（手臂贴图画在画布正中，所以靠位置分开）
-const ARM_SPREAD := 11.0
+const ARM_SPREAD := 12.0
 
 @onready var leg_back: Sprite3D = $LegBack
 @onready var leg_front: Sprite3D = $LegFront

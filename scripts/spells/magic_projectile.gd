@@ -9,6 +9,13 @@ extends Area3D
 @export var lifetime: float = 2.0
 @export var knockback: float = 2.5
 
+## 每种属性一张弹体贴图。新素材只画了火/冰/风/秘法；
+## 水复用冰的蓝色弹，暗复用秘法的紫色弹。
+const TEX_FIRE := preload("res://assets/sprites/proj_fire.png")
+const TEX_ICE := preload("res://assets/sprites/proj_ice.png")
+const TEX_WIND := preload("res://assets/sprites/proj_wind.png")
+const TEX_ARCANE := preload("res://assets/sprites/proj_arcane.png")
+
 var direction: Vector3 = Vector3.FORWARD
 var element: int = 0
 
@@ -21,10 +28,24 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
-## 按法术属性给弹体上色，让玩家一眼分清火和风。
+## 按法术属性换弹体贴图，让玩家一眼分清火和风。
 func set_element(new_element: int) -> void:
 	element = new_element
-	sprite.modulate = Elements.tint(new_element)
+	var tex: Texture2D = null
+	match new_element:
+		Elements.Kind.FIRE:
+			tex = TEX_FIRE
+		Elements.Kind.ICE, Elements.Kind.WATER:
+			tex = TEX_ICE
+		Elements.Kind.WIND:
+			tex = TEX_WIND
+		Elements.Kind.DARK, Elements.Kind.ARCANE:
+			tex = TEX_ARCANE
+	if tex != null:
+		sprite.texture = tex
+		sprite.modulate = Color.WHITE
+	else:
+		sprite.modulate = Elements.tint(new_element)
 
 
 func launch(new_direction: Vector3, new_damage: float, new_lifetime: float,

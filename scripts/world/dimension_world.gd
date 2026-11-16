@@ -81,9 +81,9 @@ func _scatter_props(theme: Dictionary) -> void:
 		s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		s.pixel_size = 0.022
-		# offset 把贴图整体抬起来，底部正好落在地面上
-		s.offset = Vector2(0, tex.get_height() * 0.5)
+		s.pixel_size = 0.055
+		# offset 把贴图整体抬起来，底部正好落在地面上；新 64px 素材脚底在 61 行
+		s.offset = Vector2(0, tex.get_height() * 0.5 - 2)
 		var sc := rng.randf_range(0.9, 1.6)
 		s.scale = Vector3(sc, sc, sc)
 		s.position = Vector3(cos(a) * r, 0.0, sin(a) * r)
