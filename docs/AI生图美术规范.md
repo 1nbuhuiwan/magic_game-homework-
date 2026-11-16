@@ -10,7 +10,7 @@
 
 ## 0. 和旧规范的关系
 
-| | 旧版 `docs/美术标准.md` | 本版 |
+| | 旧版（分件，已归档） | 本版 |
 | --- | --- | --- |
 | 给谁 | 程序化像素画 / 手工分件 | AI 生图 |
 | 规定 | 64×64、行号、枢轴、1px 描边 | **只规定美学、形状、剪影、配色** |
@@ -18,6 +18,8 @@
 | 风格 | 必须是像素画 | **不要求像素画**；插画 / 卡通 / 矢量感都行 |
 
 旧版里「必须 64×64、脚底第 64 行、中轴第 32 列」这类硬指标，**不要写进 AI 提示词**——AI 做不到，只会把画面搞坏。尺寸在后期统一处理。
+
+2026-11-16 起角色改为 **全身帧动画 15 FPS**（见第 7 节）；旧分件规格归档在 `docs/美术标准_分件旧版.md`。
 
 ---
 
@@ -65,7 +67,7 @@ thick dark outline, limited palette, clean alpha cutout
 - 五官简化：眼白 + 瞳孔，或两个发光眼点；不要写实鼻子 / 嘴唇 / 牙齿。
 - 手可以简化成 2~3 根手指 / 手套 / 鳍。
 - 武器如果画，单独一根、竖直或斜握，不要横跨整个画面。
-- **整身像优先**；如果这张图要直接进 rig，按第 7 节的骨架分件出（头 / 躯干 / 单臂 / 腿）——**AI 不必命中精确锚点**，但必须留足重叠余量。
+- **整身像优先**；如果要做动画，按第 7 节的**全身帧 / pose sheet** 出（idle / walk / attack / death）——**不要拆 5 件 rig**；15 FPS 是播放帧率，不是每动作 15 张。
 
 ### 3.2 敌人
 
@@ -198,111 +200,75 @@ transparent background, no ground, no shadow, no text.
 
 ---
 
-## 7. 骨架与分件（给 rig 用的角色）
+## 7. 全身帧动画（15 FPS）
 
-游戏里的角色不是一张整图，而是 `character_rig.gd` 拼起来的：
-**头（含帽 / 发 / 耳 / 鳍）**、**躯干（不含手臂）**、**单条手臂（左右翻转复用）**、**双腿**。
-要让 AI 出的图能直接进 rig，**不是让 AI 算锚点**，而是让它按下面的部件清单和重叠规则出图；
-精确对齐由后期做。
+2026-11-16 起，角色不再做 5 件分件 / 骨骼；改为整张全身帧序列，15 FPS 播放。
+旧分件流程已归档在 docs/美术标准_分件旧版.md，仅供参考。
 
-### 7.1 骨架结构
+### 7.1 目标
 
-```text
-        [ 头 + 帽 / 发 / 耳 / 鳍 ]      ← 压住躯干顶部
-                    │ 脖子
-        [ 躯干 / 长袍 ]                 ← 不含手臂；下摆盖住胯
-          ╱             ╲
-    [ 手臂 ]          [ 手臂 ]          ← 只出一条，另一条翻转复用
-                    │ 胯
-        [ 双腿 / 腿 + 鞋 ]              ← 从袍摆下露出
-```
+- 一个角色一张全身图，不拆头/手/腿。
+- 每个动作 4~6 张全身帧；15 FPS 播放（单帧 66.7ms）。
+- 15 FPS 是播放帧率，不是每个动作 15 张。
+- 帧内不画位移；脚底/中轴每帧一致。
 
-- 关节顺序（自下而上）：`ROW_HIP（胯） → ROW_TORSO（躯干底） → ROW_SHOULDER（肩） → ROW_HEAD（脖子） → ROW_HAT（帽底）`。
-- 现行 rig 是 **5 件**：`head` / `torso` / `arm` / `leg_l` / `leg_r`（左右腿分开，才能各自迈步）。
-  早期法师素材里还留着 `legs.png`（两条腿同一张），但代码现在读的是 `leg_l` / `leg_r`；**出 5 件最稳**。
-- **只换形状和配色，骨架不变**：任何角色 / 维度主角都按这一套出。
+### 7.2 帧数
 
-### 7.2 分件清单（AI 出图要求）
-
-| 部件 | 画什么 | 绝对不要画 | 与相邻件的重叠 |
+| 动作 | 帧数 | 15 FPS 时长 | 循环 |
 | --- | --- | --- | --- |
-| **head** | 头 + 帽子 / 头发 / 耳朵 / 角 / 鳍 | 脖子以下、身体、手臂 | 底部多画 **10~15%** 脖子 / 衣领，压进躯干 |
-| **torso** | 长袍 / 身体，含腰带、衣褶 | 手臂、手、头、腿 | 下摆多画 **10~15%** 盖住胯；肩部留出袖口 |
-| **arm** | 单条手臂：上臂 + 小臂 + 手 | 另一条手臂、躯干 | 肩部多画 **15~20%** 上臂根，压进袖子 |
-| **leg_l / leg_r** | 左 / 右小腿 + 鞋，各一张 | 另一条腿、膝盖以上、躯干 | 顶部多画 **10~15%** 大腿根，藏进袍摆 |
+| idle | 4 | 267ms | loop |
+| walk | 6 | 400ms | loop |
+| run | 6 | 400ms | loop（可选） |
+| attack | 5 | 333ms | once |
+| hit | 2 | 133ms | once（可选） |
+| death | 6 | 400ms | once，停最后一帧 |
+| spawn | 4 | 267ms | once（可选） |
 
-- 每个部件都要**完整、单独、透明底**，不要拼成一张图。
-- 部件之间不要画"刚好贴边"的硬切线；用衣褶 / 颜色过渡藏接缝。
-- 关节处要留"埋进身体"的部分（腿根、肩根、脖子），**旋转 30° 不露底**。
+最低四套：idle / walk / attack / death。
 
-### 7.3 视角与一致性
+### 7.3 生成流程
 
-- 所有部件**同一正面视角、同一光照（左上）、同一调色板、同一线宽**。
-- 头 / 躯干 / 腿的中轴对齐；手臂画在正中间（左右翻转复用）。
-- 先出一张**整身像**当风格基准（同 seed / 参考图），再逐件出。
-- 不同批次的图不要混用；部件之间不要换风格。
+1. 先出一张全身基准图（正面/3/4 正面），锁死比例、配色、描边、光。
+2. 用同一参考图/seed 出 pose sheet：一张图里 4~6 个姿势。
+3. 不要逐帧单独抽卡；AI 保持不了一致性。
+4. 512~1024 出图 → NEAREST 缩到 64 → 固定调色板 → 1px 描边。
+5. Aseprite 开 15 FPS 时间轴 + onion skin：对齐脚底/中轴、修首尾循环、补 10~20 个像素。
 
-### 7.4 每个部件的提示词模板
+### 7.4 提示词模板
 
-**头部**
-```text
-A single front-facing [CHARACTER] head with [hat/hair/ears/fins], cut at the neck,
-no body, no arms, no legs. Neck area extended 10-15% below the chin for overlap.
-Chunky silhouette, flat colors, thick dark outline, left-top light,
-transparent background, no ground, no shadow, no text.
-```
+pose sheet（推荐）：
 
-**躯干**
-```text
-A single front-facing [CHARACTER] torso/robe, no arms, no head, no legs.
-Hem extended 10-15% below the waist for overlap.
-Chunky silhouette, flat colors, thick dark outline, left-top light,
-transparent background, no ground, no shadow, no text.
-```
+    One character, [CHARACTER], front 3/4 view, a 3x2 pose sheet on a transparent background:
+    idle, walk contact, walk passing, attack windup, attack release, death.
+    Same outfit, same palette, same lighting, same proportions in every pose.
+    Chunky silhouette, flat colors, thick dark outline, left-top light, no ground, no shadow, no text.
 
-**手臂**
-```text
-A single arm (upper arm + forearm + hand), vertical, centered, shoulder at the top.
-Shoulder root extended 15-20% for overlap.
-Chunky silhouette, flat colors, thick dark outline, left-top light,
-transparent background, no ground, no shadow, no text.
-```
+单帧（图生图/参考）：
 
-**腿（左右各一张）**
-```text
-A single [LEFT/RIGHT] lower leg and boot, front view, feet at the bottom, no upper body.
-Thigh root extended 10-15% at the top for overlap.
-Chunky silhouette, flat colors, thick dark outline, left-top light,
-transparent background, no ground, no shadow, no text.
-```
+    [CHARACTER], [ACTION] pose, front 3/4 view, full body, same outfit and palette as the reference,
+    chunky silhouette, flat colors, thick dark outline, left-top light, transparent background,
+    no ground, no shadow, no text.
 
-**负面提示词**（分件共用）：
-```text
-full body, head attached to torso, arms attached to torso, legs attached to torso,
-multiple characters, background, ground, shadow, text, watermark, frame
-```
+负面词：
 
-### 7.5 后期骨架对齐（我们做）
+    different character, changing outfit, changing palette, 3D render, realistic skin, strong perspective,
+    background, ground shadow, text, watermark, frame
 
-- 目标画布：角色 / 维度主角 **64×64**（精确规格见 [美术标准.md](美术标准.md)）。
-- 参考行号（64 画布）：
-  `ROW_HAT=22 / ROW_HEAD=34 / ROW_SHOULDER=38 / ROW_HIP=52 / ROW_TORSO=54`。
-- 步骤：
-  1. 每个部件缩放到 64×64（**NEAREST**）。
-  2. 头底对齐 **34**；躯干底对齐 **54**；肩对齐 **38**；胯对齐 **52**。
-  3. 手臂只保留一条，左右各用一次（`flip_h`）。
-  4. 腿用 `leg_l` / `leg_r` 两张图（左右各一条，脚底对齐 64）。
-  5. 补 1px `#1E1826` 描边、去半透明毛边。
-  6. 叠起来检查：**站立 / 走路 / 攻击** 三个姿势不穿帮。
-- 这些行号是**后期**用的；给 AI 的提示词里不要写。
+### 7.5 后期对齐 / 循环
 
-### 7.6 分件验收
+- 64×64；脚底第 64 行、中轴 x=32；每帧一致。
+- 15 FPS；loop 动作首尾接得上；attack 末帧回 idle。
+- 调色板 DB32 / Endesga 32；1px #1E1826 描边；NEAREST。
+- 帧文件命名：assets/sprites/actors/<id>/<action>_<nn>.png。
 
-- [ ] 5 个部件能按锚点叠成完整角色，接缝看不出
-- [ ] 头 / 躯干 / 手臂 / 腿的比例与整身像一致
-- [ ] 关节旋转 30° 不露底
-- [ ] 同一光照 / 调色板 / 线宽
-- [ ] 每个部件透明底、无地面 / 阴影 / 文字
+### 7.6 验收
+
+- [ ] 角色是全身帧，不是 5 件分件
+- [ ] 每个动作 4~6 张，15 FPS 播放
+- [ ] 脚底/中轴每帧一致
+- [ ] 循环首尾接得上
+- [ ] 同一角色跨帧比例/配色/线宽一致
+- [ ] 透明底，无地面/阴影/文字
 
 ---
 
@@ -325,22 +291,23 @@ multiple characters, background, ground, shadow, text, watermark, frame
 ## 9. 验收清单
 
 - [ ] PNG 有 alpha 通道，背景全透明（或已去底）
-- [ ] 只有一个主体，完整、不裁切
+- [ ] 单张资产只有一个主体；pose sheet 只重复同一个角色
 - [ ] 缩到 64px 仍认得出剪影
 - [ ] 3~4 个主色 + 深色描边，没有彩虹渐变
 - [ ] 左上来光，暗部统一
 - [ ] 没有地面、阴影、文字、水印、边框
-- [ ] 角色是正面站姿，没有攻击 / 奔跑姿势
+- [ ] 单张资产是正面站姿；动画帧按第 7 节动作表出 pose
 - [ ] 属性和配色对得上
-- [ ] 如果是分件：每个部件完整、单独、透明底
-- [ ] 如果是分件：关节处有 10~20% 重叠余量
+- [ ] 如果是动画：同一角色同一朝向 / 比例 / 调色板
+- [ ] 如果是动画：脚底 / 中轴一致，循环首尾接得上
 
 ---
 
 ## 10. 不要做的事
 
 - ❌ 在提示词里写 `64×64`、`pixel grid`、`16-bit exact`、锚点行号
-- ❌ 要求 AI 直接命中精确锚点 / 64×64（它做不到）；分件按第 7 节出，精确对齐后期做
+- ❌ 要求 AI 直接命中精确锚点 / 64×64（它做不到）；全身帧按第 7 节出，脚底/循环后期做
+- ❌ 要求 AI 一次出 15 张精确帧；先出 pose sheet，再逐帧修
 - ❌ 白底、灰格底、场景底、投影
-- ❌ 多主体、拼图、四视图、角色设定表（除非明确要概念图）
+- ❌ 多主体、拼图、四视图、角色设定表（pose sheet 除外：同一角色的动作姿势表可以）
 - ❌ 写实皮肤 / 布料纹理、3D 渲染、景深、强透视

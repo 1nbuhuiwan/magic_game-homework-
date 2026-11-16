@@ -453,3 +453,15 @@ cd /Users/Admin/Documents/codex_game
 - docs/需求规格说明书.md / .docx：17 条 FR、10 条 NFR、DR/IR/AC 与实现状态/差距；含 3D 实验说明。
 - Word 含封面、目录域、页眉页脚、表格；打开后右键更新目录域（页码域自动）。
 - 用户明确不要 PDF；未生成/未保留新 PDF。
+
+---
+
+## 2026-11-16 美术方向定稿：2D 全身帧动画 15 FPS
+
+- 3D 低模 Demo 只做备选，不进入主线；`docs/3D低模Demo.md` 顶部已标。
+- 不做分件 rig / 骨骼 / 3D；角色改为全身帧序列，15 FPS 播放。
+- 新 `docs/美术标准.md`（v2）；旧分件规格归档 `docs/美术标准_分件旧版.md`（图标/城镇/BOSS 仍查归档）。
+- `docs/AI生图美术规范.md` §7 改为全身帧 / pose sheet；不再要求 5 件分件。
+- 15 FPS 是播放帧率，不是每动作 15 张；每个动作 4~6 帧。
+- 下一步：先做 fire 的 idle4/walk6/attack5/death6 共 21 帧，做 `FrameActor` 兼容层，替换 CharacterRig 显示层；再批量。
+
