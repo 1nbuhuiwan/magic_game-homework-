@@ -98,47 +98,126 @@ def content_bbox(img: Image.Image, pad: int = 3) -> tuple[int, int, int, int]:
             min(img.width, x1 + pad), min(img.height, y1 + pad))
 
 
-def split_grid(img: Image.Image, cols: int, rows: int) -> list[Image.Image]:
-    """把 pose sheet 切成 cols×rows 块。
+def _bands(hit: np.ndarray, min_width: int) -> list[tuple[int, int]]:
+    """把一维投影切成"有内容"的若干段。
 
-    先用"投影剖面"找空行空列（真实分界），找不到就退回均分。
-    这样即使模型没严格按网格画，也能切对。
+    合并间隔很小的段（同一个姿势的多个连通块），
+    丢掉太窄的段（零散的小碎片）。
     """
-    a = np.asarray(img.getchannel("A"))
-    col_hit = (a > 8).sum(axis=0)
-    row_hit = (a > 8).sum(axis=1)
+    on = hit > 0
+    runs: list[tuple[int, int]] = []
+    start = None
+    for i, v in enumerate(on):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            runs.append((start, i))
+            start = None
+    if start is not None:
+        runs.append((start, len(on)))
 
-    def bands(hit, n):
-        on = hit > 0
-        runs, start = [], None
-        for i, v in enumerate(on):
-            if v and start is None:
-                start = i
-            elif not v and start is not None:
-                runs.append((start, i))
-                start = None
-        if start is not None:
-            runs.append((start, len(on)))
-        # 合并过近的块（同一个姿势的多个连通域）
-        merged = []
-        for r in runs:
-            if merged and r[0] - merged[-1][1] < 8:
-                merged[-1] = (merged[-1][0], r[1])
-            else:
-                merged.append(r)
-        if len(merged) == n:
-            return merged
-        # 均分
-        step = len(hit) / n
-        return [(int(i * step), int((i + 1) * step)) for i in range(n)]
+    merged: list[tuple[int, int]] = []
+    for r in runs:
+        if merged and r[0] - merged[-1][1] < 8:
+            merged[-1] = (merged[-1][0], r[1])
+        else:
+            merged.append(r)
+    wide = [r for r in merged if r[1] - r[0] >= min_width]
+    return wide or merged
 
-    cb = bands(col_hit, cols)
-    rb = bands(row_hit, rows)
-    out = []
-    for y0, y1 in rb:
-        for x0, x1 in cb:
-            out.append(img.crop((x0, y0, x1, y1)))
+
+def _reading_order(figs: list[tuple[int, int, int, int]]) -> list[tuple[int, int, int, int]]:
+    """按"先上后下、同一行从左到右"排序。"""
+    if not figs:
+        return []
+    h = max(f[1] for f in figs) - min(f[0] for f in figs) + 1
+    gap = max(24, int(h * 0.18))
+
+    rows: list[list[tuple[int, int, int, int]]] = []
+    centers: list[int] = []
+    for f in sorted(figs, key=lambda f: (f[0] + f[1]) / 2):
+        c = (f[0] + f[1]) / 2
+        if rows and abs(c - centers[-1]) <= gap:
+            rows[-1].append(f)
+            centers[-1] = sum((g[0] + g[1]) / 2 for g in rows[-1]) / len(rows[-1])
+        else:
+            rows.append([f])
+            centers.append(c)
+    out: list[tuple[int, int, int, int]] = []
+    for r in rows:
+        out.extend(sorted(r, key=lambda f: f[2]))
     return out
+
+
+def split_figures(img: Image.Image, expect: int = 0,
+                  min_area_ratio: float = 0.004) -> list[Image.Image]:
+    """用连通域把 pose sheet 拆成一个个姿势图。
+
+    为什么不用投影切分：模型经常把相邻两个姿势画到几乎贴在一起
+    （熊的两只前爪刚好挨上），投影分不开，连通域能分开。
+
+    离主体较远的小碎块（模型画歪的冰渣之类）会并到最近的主体上。
+    """
+    from scipy import ndimage
+
+    mask = np.asarray(img.getchannel("A")) > 8
+    lab, n = ndimage.label(mask, structure=np.ones((3, 3), dtype=int))
+    if n == 0:
+        return []
+    objs = ndimage.find_objects(lab)
+    areas = ndimage.sum(mask, lab, index=np.arange(1, n + 1))
+    min_area = max(120, int(img.width * img.height * min_area_ratio))
+
+    comps = []
+    for i, sl in enumerate(objs):
+        if sl is None:
+            continue
+        area = float(areas[i])
+        y0, y1 = sl[0].start, sl[0].stop
+        x0, x1 = sl[1].start, sl[1].stop
+        comps.append((area, (y0, y1, x0, x1)))
+
+    mains_all = sorted(comps, key=lambda c: -c[0])
+    if expect and len(mains_all) >= expect:
+        # 预期姿势数 → 面积最大的 N 个是主体，剩下的都是碎片
+        mains = mains_all[:expect]
+        smalls = mains_all[expect:]
+    else:
+        mains = [c for c in mains_all if c[0] >= min_area]
+        smalls = [c for c in mains_all if c[0] < min_area]
+        if not mains:
+            mains = mains_all[:1]
+            smalls = mains_all[1:]
+
+    boxes = [list(b) for _, b in mains]
+    # 没连上但离得近的碎块（模型把法杖画开了、帽子掉在旁边）并回主体
+    limit = max(16, int(img.width * 0.05))
+    for _, (y0, y1, x0, x1) in smalls:
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        best, bd = None, 1 << 30
+        for b in boxes:
+            bcx, bcy = (b[2] + b[3]) / 2, (b[0] + b[1]) / 2
+            d = (cx - bcx) ** 2 + (cy - bcy) ** 2
+            if d < bd:
+                best, bd = b, d
+        if best is None:
+            continue
+        dx = max(0, max(best[2], x0) - min(best[3], x1))
+        dy = max(0, max(best[0], y0) - min(best[1], y1))
+        if max(dx, dy) > limit:
+            continue          # 离太远，当成独立姿势
+        best[0] = min(best[0], y0)
+        best[1] = max(best[1], y1)
+        best[2] = min(best[2], x0)
+        best[3] = max(best[3], x1)
+
+    ordered = _reading_order([tuple(b) for b in boxes])
+    return [img.crop((x0, y0, x1, y1)) for (y0, y1, x0, x1) in ordered]
+
+
+def split_grid(img: Image.Image, cols: int = 3, rows: int = 2) -> list[Image.Image]:
+    """兼容旧调用：按连通域拆姿势图。"""
+    return split_figures(img, expect=cols * rows)
 
 
 # ── 3. 缩放 + 调色板 ────────────────────────────────────────────────────

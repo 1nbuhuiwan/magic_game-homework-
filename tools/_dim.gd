@@ -43,8 +43,8 @@ func _process(_d: float) -> void:
 		_check("主角是骷髅人（实际 %s）" % str(Mage.primary.display_name),
 				Mage.primary != null and Mage.primary.display_name == "骷髅人")
 		var rig := get_tree().get_first_node_in_group("player").get_node("Rig")
-		_check("角色分件换成了 skeleton（实际 %s）" % rig._palette,
-				rig._palette == "skeleton")
+		_check("角色分件换成了 skeleton（实际 %s）" % rig.actor_id(),
+				rig.actor_id() == "skeleton")
 		var props := get_tree().current_scene.get_node_or_null("Props")
 		_check("边界撒了仙人掌（实际 %d 个）" % (props.get_child_count() if props else 0),
 				props != null and props.get_child_count() == 34)

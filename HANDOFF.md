@@ -476,4 +476,16 @@ cd /Users/Admin/Documents/codex_game
 - 文档 `docs/调试模式.md`，截图 `docs/调试模式.png`。
 - 下一步：仍按美术标准 v2 做 fire 的 `FrameActor` 运行时接入。
 
+---
+
+## 2026-11-18 全身帧美术实装（12 角色）
+
+- `player.tscn` 的 Rig 从 `CharacterRig` 换为 `FrameActor`；`player.gd` 的 rig 类型改 `FrameActor`；删掉 7 个分件 Sprite3D。
+- 12 角色帧齐（4 法师 / 3 维度主角 / 4 小怪 / BOSS）；源图、管线、验收脚本、预览入库。
+- 清理 315 个 `.import-*` 与 `.uid-*` 冲突备份；真实 `.import` 入库。
+- `_frametest` 12 通过；全量 **211 PASS**（`_shark` 43、`_dim` 17 恢复；`_dim/_shop` 的 SCRIPT ERROR 仍是 headless `save_png`）。
+- 敌人场景仍用静态 `Sprite3D`（帧已就绪），下一步接 `EnemyFrameSprite`；BOSS 同理。
+- 实机截图 `docs/帧动画实装.png`；美术预览 `docs/actors_preview.png`。
+
+
 

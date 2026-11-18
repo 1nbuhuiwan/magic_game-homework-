@@ -28,7 +28,7 @@ extends CharacterBody3D
 ## 精神崩溃时，平均多久看到一次幻影（严重程度越高越频繁）。
 @export var phantom_interval: float = 2.6
 
-@onready var rig: CharacterRig = $Rig
+@onready var rig: FrameActor = $Rig
 @onready var interact_area: Area3D = $InteractArea
 
 var _input: Vector2 = Vector2.ZERO
