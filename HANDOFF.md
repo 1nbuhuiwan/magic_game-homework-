@@ -465,3 +465,15 @@ cd /Users/Admin/Documents/codex_game
 - 15 FPS 是播放帧率，不是每动作 15 张；每个动作 4~6 帧。
 - 下一步：先做 fire 的 idle4/walk6/attack5/death6 共 21 帧，做 `FrameActor` 兼容层，替换 CharacterRig 显示层；再批量。
 
+---
+
+## 2026-11-18 调试模式
+
+- `DebugMode` autoload（`scripts/debug/debug_mode.gd`）：输入 **114514** 启用；`F1` 面板；`F2` 重载；`[`/`]` 切换；`Esc` 关闭；启动参数 `-- --debug-code=114514`。
+- 12 个场景；切换时按类型 setup：森林火法、维度选主角、城镇/房间/选人重置本局；维度选择不重置。
+- 面板打开暂停、关闭恢复原暂停；切换走 `SceneRouter` 淡入淡出。
+- 自测 `tools/_debug` 19 PASS；`_debugswitch` 实测 forest→desert PASS（临时工具已删）。
+- 文档 `docs/调试模式.md`，截图 `docs/调试模式.png`。
+- 下一步：仍按美术标准 v2 做 fire 的 `FrameActor` 运行时接入。
+
+
