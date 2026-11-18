@@ -66,17 +66,20 @@ def binarize_alpha(img: Image.Image, thresh: int = 128) -> Image.Image:
 
 
 def despill(img: Image.Image) -> Image.Image:
-    """抠完底再洗一次边缘的品红残留。"""
+    """抠完底再洗一次边缘的品红残留。
+
+    只洗"蓝比绿高"的像素 —— 那是品红；
+    角色自己的橙色（蓝比绿低）不会被误伤。
+    """
     rgba = img.convert("RGBA")
-    a = np.asarray(rgba).astype(np.int16)
-    rgb = a[..., :3].astype(np.float32)
+    a = np.asarray(rgba).astype(np.float32)
+    rgb = a[..., :3]
     alpha = a[..., 3]
     edge = (alpha > 0) & (alpha < 255)
-    # 品红越多越往里收
-    mg = np.maximum(0, rgb[..., 0] - rgb[..., 2])
-    k = np.clip(mg / 160.0, 0, 1) * (edge / 255.0)
-    rgb[..., 0] -= mg * k
-    rgb[..., 2] -= mg * k * 0.5
+    excess = np.maximum(0, rgb[..., 2] - rgb[..., 1])
+    k = np.clip(excess / 120.0, 0, 1) * (edge / 255.0)
+    rgb[..., 2] -= excess * k * 0.85
+    rgb[..., 0] -= excess * k * 0.25
     out = np.dstack([np.clip(rgb, 0, 255).astype(np.uint8),
                      alpha.astype(np.uint8)])
     return Image.fromarray(out, "RGBA")
