@@ -487,5 +487,18 @@ cd /Users/Admin/Documents/codex_game
 - 敌人场景仍用静态 `Sprite3D`（帧已就绪），下一步接 `EnemyFrameSprite`；BOSS 同理。
 - 实机截图 `docs/帧动画实装.png`；美术预览 `docs/actors_preview.png`。
 
+---
+
+## 2026-11-19 Sylwen 角色包实装
+
+- 包安装到 `assets/sprites/actors/sylwen/`：21 张全身帧 + `rig/`（27 骨 / 22 分件）+ Spine + `godot/` 两路线资源。
+- 路线 A：`AnimatedSprite3D` billboard；路线 B：2D 运行时骨架。调试面板新增 **Sylwen 3D / Sylwen 2D** 两个入口（共 14 场景）。
+- 路线 B 加了 `scenes/demo/sylwen_2d_view.tscn` 包装：包内 `sylwen_demo2d.tscn` 没有相机，rig 在原点上方，直接跑会看不到。
+- 工程默认纹理过滤设为 Nearest（`project.godot` 的 `[rendering]`）。
+- 路线 A 的 `sylwen_sprite.tscn` 从 `texture_filter=1` 改为 `0`：Godot 4 里 1 是 Linear，截图验证会糊；包 README 写反了。
+- 自测 `_debug` 21；全量 **213 PASS**；截图 `docs/sylwen_3d.png` / `sylwen_2d.png`。
+- 尚未把 Sylwen 接成玩家皮肤/新职业；需要的话下一步接。
+
+
 
 

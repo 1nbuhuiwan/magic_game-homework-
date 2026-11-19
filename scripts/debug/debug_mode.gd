@@ -28,6 +28,8 @@ const SCENES := [
 	{"id": "town", "name": "落叶镇", "path": "res://scenes/town/town.tscn", "kind": "town"},
 	{"id": "room", "name": "主角房间", "path": "res://scenes/town/room.tscn", "kind": "town"},
 	{"id": "demo3d", "name": "3D Demo（备选）", "path": "res://scenes/demo/lowpoly_demo.tscn", "kind": "demo"},
+	{"id": "sylwen3d", "name": "Sylwen 3D（新）", "path": "res://assets/sprites/actors/sylwen/godot/sylwen_demo.tscn", "kind": "demo"},
+	{"id": "sylwen2d", "name": "Sylwen 2D（新）", "path": "res://scenes/demo/sylwen_2d_view.tscn", "kind": "demo"},
 ]
 
 var enabled := false

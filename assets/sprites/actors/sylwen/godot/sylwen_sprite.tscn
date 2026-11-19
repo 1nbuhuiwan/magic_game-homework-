@@ -1,0 +1,19 @@
+[gd_scene load_steps=2 format=3]
+
+; Sylwen - full-body frame route (21 PNG frames, 15 FPS).
+; Node origin sits at the character's FEET; the sprite is lifted by half a
+; canvas so the 64x64 frame hangs above the origin.
+; Requires Project Settings > Rendering > Textures > Default Filters to be
+; Nearest (or keep the per-node texture_filter = 0 below).
+
+[ext_resource type="SpriteFrames" path="res://assets/sprites/actors/sylwen/godot/sylwen_frames.tres" id="1_frames"]
+
+[node name="SylwenSprite" type="AnimatedSprite3D"]
+sprite_frames = ExtResource("1_frames")
+animation = &"idle"
+autoplay = "idle"
+texture_filter = 0
+alpha_cut = 1
+billboard = 1
+pixel_size = 0.03125
+offset = Vector2(0, -32)

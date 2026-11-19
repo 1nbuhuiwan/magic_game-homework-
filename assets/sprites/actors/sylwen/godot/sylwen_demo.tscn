@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+; Sylwen - ready-to-run demo scene (route A, full-body frames).
+; Drop this file into any Godot 4 scene and press F5.
+; Keys: 1 idle / 2 walk / 3 attack / 4 death, A = flip facing.
+
+[ext_resource type="PackedScene" path="res://assets/sprites/actors/sylwen/godot/sylwen_sprite.tscn" id="1"]
+[ext_resource type="Script" path="res://assets/sprites/actors/sylwen/godot/sylwen_demo.gd" id="2"]
+
+[node name="SylwenDemo" type="Node3D"]
+script = ExtResource("2")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 4)
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.87, 0, 0.5, 0, 0.86, -0.5, -0.5, 0, -0.87, 0, 3, 3)
+
+[node name="SylwenSprite" parent="." instance=ExtResource("1")]

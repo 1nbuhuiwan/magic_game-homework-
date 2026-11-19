@@ -6,7 +6,7 @@ var _fails := 0
 
 func _ready() -> void:
 	_check(DebugMode.CODE == "114514", "启动代码 114514")
-	_check(DebugMode.SCENES.size() == 12, "场景数量 12")
+	_check(DebugMode.SCENES.size() == 14, "场景数量 14")
 	for e in DebugMode.SCENES:
 		_check(ResourceLoader.exists(str(e["path"])), "场景存在 " + str(e["id"]))
 	_check(not DebugMode.try_code("111111"), "错误代码不启用")
