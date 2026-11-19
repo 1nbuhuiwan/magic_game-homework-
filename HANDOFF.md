@@ -498,6 +498,7 @@ cd /Users/Admin/Documents/codex_game
 - 路线 A 的 `sylwen_sprite.tscn` 从 `texture_filter=1` 改为 `0`：Godot 4 里 1 是 Linear，截图验证会糊；包 README 写反了。
 - 自测 `_debug` 21；全量 **213 PASS**；截图 `docs/sylwen_3d.png` / `sylwen_2d.png`。
 - 尚未把 Sylwen 接成玩家皮肤/新职业；需要的话下一步接。
+- 2026-11-19 反馈路线 A 太快：`sylwen_sprite.tscn` 加 `speed_scale = 0.6`（15→9 FPS），路线 B 不变。
 
 
 
