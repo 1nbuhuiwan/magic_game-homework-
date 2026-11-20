@@ -459,9 +459,16 @@ func _is_new_forest() -> bool:
 	return level != null and level.has_method("is_new_forest") and level.is_new_forest()
 
 
+## 森林来源的操作（含从森林进圣殿）：K 普攻 / J 元素，第四格不显示 E 书。
+func _is_forest_controls() -> bool:
+	if Dimensions.current_id == "forest" and not HeroStats.active():
+		return true
+	return TempleProgress.in_temple and TempleProgress.source_dimension == "forest"
+
+
 func _update_skills() -> void:
 	var ids := [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
-	var forest := _is_new_forest()
+	var forest := _is_forest_controls()
 	for i in ids.size():
 		var id: String = ids[i]
 		var cd := Skills.cooldown_left(id)
@@ -501,6 +508,11 @@ func _update_level_banner() -> void:
 			_level_banner.text = ""
 			_set_boss_bar(false)
 			return
+	if TempleProgress.in_temple:
+		_level_banner.text = "圣殿"
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.9, 0.55))
+		_update_boss_bar()
+		return
 	if _is_new_forest():
 		_level_banner.text = "森林 · 探索"
 		_level_banner.add_theme_color_override("font_color", Color(0.78, 0.95, 0.75))
@@ -628,7 +640,7 @@ func _update_status_line() -> void:
 			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
 		if HeroStats.has_melee():
 			parts.append("K 骨刀（手动）")
-	elif _is_new_forest():
+	elif _is_forest_controls():
 		parts.append("K 普攻 · J 元素")
 	_status_line.text = "　".join(parts)
 
@@ -686,7 +698,7 @@ func _on_micro_spirit_acquired(name: String) -> void:
 
 
 func _on_temple_reached() -> void:
-	_show_toast("抵达圣殿入口：维度能力将在下一阶段接入")
+	_show_toast("进入圣殿：已通关 %d 个维度" % TempleProgress.cleared_count())
 
 
 func _on_interact_target_changed(target: Node3D) -> void:

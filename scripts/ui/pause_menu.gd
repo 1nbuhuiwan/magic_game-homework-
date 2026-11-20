@@ -102,7 +102,9 @@ func _refresh_header() -> void:
 		who = mage.display_name
 	var level := get_tree().get_first_node_in_group("level")
 	var progress := ""
-	if level != null and level.has_method("is_new_forest") and level.is_new_forest():
+	if TempleProgress.in_temple:
+		progress = "圣殿"
+	elif level != null and level.has_method("is_new_forest") and level.is_new_forest():
 		progress = "森林探索"
 	elif level != null:
 		if level.phase == 1:

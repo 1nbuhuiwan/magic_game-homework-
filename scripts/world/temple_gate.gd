@@ -1,6 +1,8 @@
 extends Area3D
-## 圣殿入口。每个维度终点都能进；本阶段先记录通关标记并提示，
-## 维度能力/圣殿难度在后续阶段接。
+## 圣殿入口。每个维度终点都能进；进入时记录该维度通关并加载 temple。
+## 来源维度决定玩家是谁（森林=Sylwen，其他=对应维度主角）。
+
+@export var source_dimension: String = ""
 
 var _used := false
 
@@ -37,13 +39,12 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	return "进入圣殿（本阶段先记录森林通关）"
+	return "进入圣殿（已通关 %d 个维度）" % TempleProgress.cleared_count()
 
 
 func interact() -> void:
 	if _used:
 		return
 	_used = true
-	GameState.story_flags["forest_cleared"] = true
-	EventBus.temple_reached.emit()
-	SaveSystem.save_game()
+	var source := source_dimension if source_dimension != "" else Dimensions.current_id
+	TempleProgress.enter_temple(source)

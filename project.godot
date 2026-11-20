@@ -29,6 +29,7 @@ Statuses="*res://scripts/core/statuses.gd"
 Skills="*res://scripts/core/skills.gd"
 SpellBook="*res://scripts/core/spell_book.gd"
 HeroStats="*res://scripts/core/hero_stats.gd"
+TempleProgress="*res://scripts/core/temple_progress.gd"
 SceneRouter="*res://scripts/core/scene_router.gd"
 DebugMode="*res://scripts/debug/debug_mode.gd"
 

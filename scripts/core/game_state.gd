@@ -87,6 +87,8 @@ func spend_mana(amount: float) -> bool:
 func damage_player(amount: float) -> void:
 	if amount <= 0.0 or health <= 0.0 or invulnerable or dead or unconscious:
 		return
+	if TempleProgress.in_temple:
+		amount *= TempleProgress.damage_taken_scale()
 	# 维度主角可以先用「自己的资源」扛一刀（泥人的泥量）：扣完剩下的才落到血上。
 	amount = HeroStats.absorb_damage(amount)
 	if amount <= 0.0:

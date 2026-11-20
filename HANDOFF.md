@@ -544,6 +544,19 @@ cd /Users/Admin/Documents/codex_game
 - 测试 **218 PASS** + `_forestshot` **7 PASS**（新森林/K-J）；截图 `docs/森林新版.png`。
 - 待续：圣殿维度能力/难度、四殿堂加护的战斗效果、其他维度终点、完整森林地图/护法者、HUD/文档/飞书收尾。
 
+---
+
+## 2026-11-21 圣殿维度能力/难度（第二批）
+
+- 新增 `TempleProgress` autoload：记录 6 个维度通关、维度能力、圣殿 BOSS 强度；独立存 `user://temple_progress.json`，切维度不丢。
+- 维度能力：森林 +20 生命、沙漠 +12% 伤害、海洋 +10% 攻速、污地 −12% 受伤、火山 +15% 伤害、冰川 +10% 攻速。
+- 圣殿 BOSS 强度 = 1.0 +（6 − 已通关维度数）× 0.12；通关越多越弱；当前 BOSS 用森林巨熊占位。
+- 森林/其他维度终点都有 `TempleGate`；通用维度清空后自动生成；进入保留来源维度的主角/操作（森林 Sylwen K/J，其他维度原机制）。
+- 新增 `scenes/temple/temple.tscn` + `temple_level.gd`；HUD 显示“圣殿”、BOSS 血条、森林来源仍显示 J/K。
+- 测试 **229 PASS**（含 `_temple` 11）+ `_forestshot` 7；截图 `docs/圣殿.png`；飞书 4 篇已刷新。
+- 待续：专属圣殿 BOSS/结局、四殿堂加护深化、完整森林地图/护法者、其他维度内容、文档收尾。
+
+
 
 
 

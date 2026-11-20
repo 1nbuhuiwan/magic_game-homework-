@@ -116,8 +116,20 @@ func _clear_arena() -> void:
 		if e.has_method("retreat"):
 			e.retreat()
 	EventBus.camera_shake_requested.emit(0.5, 0.4)
+	TempleProgress.mark_cleared(Dimensions.current_id)
+	_spawn_temple_gate()
 	if not _restoring:
 		SaveSystem.save_game()
+
+
+## 清空后在场地中央放圣殿入口；玩家自己决定什么时候进去。
+func _spawn_temple_gate() -> void:
+	const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
+	var gate := Area3D.new()
+	gate.set_script(GATE_SCRIPT)
+	gate.set("source_dimension", Dimensions.current_id)
+	gate.position = Vector3(0, 0, 0)
+	add_child(gate)
 
 
 func power_scale() -> float:

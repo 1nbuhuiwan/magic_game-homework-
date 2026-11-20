@@ -62,6 +62,7 @@ func _build_halls() -> void:
 func _build_temple_gate() -> void:
 	var gate := Area3D.new()
 	gate.set_script(GATE_SCRIPT)
+	gate.set("source_dimension", "forest")
 	gate.position = Vector3(0, 0, 55)
 	add_child(gate)
 

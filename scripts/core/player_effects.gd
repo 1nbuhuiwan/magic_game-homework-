@@ -61,6 +61,8 @@ static func attack_speed_scale(element: int = -1) -> float:
 		scale -= FATIGUE_ATTACK_PENALTY
 	if element == Elements.Kind.ICE:
 		scale += ICE_AFFINITY_MAX_BONUS * ice_affinity()
+	if TempleProgress.in_temple:
+		scale *= 1.0 + TempleProgress.attack_speed_bonus()
 	# 主角专属：骨折之后挥不动
 	return maxf(0.05, scale * HeroStats.attack_scale())
 
@@ -103,6 +105,8 @@ static func damage_scale() -> float:
 		scale *= 1.0 + COLLAPSE_DAMAGE_BONUS
 	if Skills.is_active(Skills.WARRIOR):
 		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
+	if TempleProgress.in_temple:
+		scale *= 1.0 + TempleProgress.damage_bonus()
 	return scale
 
 
@@ -115,6 +119,8 @@ static func damage_taken_scale(element: int = -1) -> float:
 	if element == Elements.Kind.ICE and severity(Survival.TEMPERATURE, true) > 0.0:
 		scale *= 1.0 - OVERHEAT_ICE_DAMAGE_REDUCTION
 	# 主角专属：骨密度当护甲用（每次挨打只调一次，骨折判定在那边）
+	if TempleProgress.in_temple:
+		scale *= TempleProgress.damage_taken_scale()
 	return scale * HeroStats.damage_taken_scale()
 
 
