@@ -518,7 +518,7 @@ cd /Users/Admin/Documents/codex_game
 - 旧 rig/Spine 保留，**路线 B 仍是旧 64 rig**（新包没有 rig，只有全身帧）。
 - 新包整包留档 `assets/sprites/actors/sylwen/sprite_v1/`（frames/README/manifest/preview/src/tools）。
 - `docs/sylwen_3d.png` 更新为 v1 截图；`_debug` 21 PASS。
-- 飞书同步待续：关卡设计手册已刷新；游戏说明 / 精灵与骷髅人机制 / 玩法教学因 lark-cli user token 过期未刷新，需要用户重新授权。
+- 飞书同步已完成：游戏说明 / 关卡设计手册 / 精灵与骷髅人机制 / 玩法教学 四篇均已刷新；已删人物（鸟人/鼠人/地下城）不再出现，弹速规则已写入。游戏说明有 2 条图片资源警告（正文已更新，图片如需可单独补）。
 
 
 
