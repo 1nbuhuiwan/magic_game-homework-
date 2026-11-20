@@ -17,14 +17,14 @@ const LAYER := 120
 
 const SCENES := [
 	{"id": "dimension_menu", "name": "维度选择", "path": "res://scenes/ui/dimension_menu.tscn", "kind": "menu"},
-	{"id": "forest", "name": "森林 · 主关卡", "path": "res://scenes/main.tscn", "kind": "forest"},
+	{"id": "forest", "name": "森林 · 新版", "path": "res://scenes/forest/forest_level.tscn", "kind": "forest"},
+	{"id": "arena", "name": "旧竞技场（教学）", "path": "res://scenes/main.tscn", "kind": "forest"},
 	{"id": "desert", "name": "沙漠 · 骷髅人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "desert"},
 	{"id": "ocean", "name": "海洋 · 鲨鱼娘", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "ocean"},
 	{"id": "swamp", "name": "污地 · 泥人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "swamp"},
 	{"id": "volcano", "name": "火山 · 火焰人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "volcano"},
 	{"id": "glacier", "name": "冰川 · 冰人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "glacier"},
-	{"id": "primary", "name": "选择主法师", "path": "res://scenes/ui/main_menu.tscn", "kind": "primary"},
-	{"id": "blessing", "name": "选择祝福", "path": "res://scenes/ui/blessing_menu.tscn", "kind": "blessing"},
+	{"id": "primary", "name": "选择初始微精灵", "path": "res://scenes/ui/main_menu.tscn", "kind": "primary"},
 	{"id": "town", "name": "落叶镇", "path": "res://scenes/town/town.tscn", "kind": "town"},
 	{"id": "room", "name": "主角房间", "path": "res://scenes/town/room.tscn", "kind": "town"},
 	{"id": "demo3d", "name": "3D Demo（备选）", "path": "res://scenes/demo/lowpoly_demo.tscn", "kind": "demo"},
@@ -199,7 +199,9 @@ func _prepare(entry: Dictionary) -> void:
 	var kind := str(entry.get("kind", ""))
 	match kind:
 		"forest":
-			Mage.set_loadout(0, -1)
+			Dimensions.select("forest")
+			HeroStats.setup("")
+			Mage.set_loadout(0)
 			GameState.reset_all()
 		"dimension":
 			var id := str(entry.get("dimension", ""))
@@ -209,8 +211,10 @@ func _prepare(entry: Dictionary) -> void:
 			if md != null:
 				Mage.set_hero(md)
 			GameState.reset_all()
-		"primary", "blessing", "town":
-			Mage.set_loadout(0, -1)
+		"primary", "town":
+			Dimensions.select("forest")
+			HeroStats.setup("")
+			Mage.set_loadout(0)
 			GameState.reset_all()
 		_:
 			pass
