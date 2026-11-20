@@ -216,7 +216,7 @@ func _setup_swamp_level() -> void:
 		_probe_player.remove_from_group("player")
 		_probe_player.queue_free()
 	Dimensions.select("swamp")
-	Mage.set_loadout(0, -1)
+	Mage.set_loadout(0)
 	HeroStats.setup("")
 	GameState.reset_all()
 	var level: Node = load(LEVEL).instantiate()

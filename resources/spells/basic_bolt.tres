@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_data.gd" id="1_spell"]
+[ext_resource type="PackedScene" path="res://scenes/spells/magic_bolt.tscn" id="2_bolt"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "微光弹"
+description = "无元素的普通法术攻击。不推动温度/湿度/精神。"
+element = 0
+self_push = {}
+mana_cost = 0.0
+cooldown = 0.55
+damage = 8.0
+projectile_scene = ExtResource("2_bolt")
+projectile_speed = 18.0
+projectile_lifetime = 1.6
+projectile_count = 1
+spread_degrees = 10.0

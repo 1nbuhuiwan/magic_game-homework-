@@ -62,7 +62,9 @@ func _ready() -> void:
 	EventBus.player_leveled_up.connect(_on_leveled_up)
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
 	Mage.loadout_changed.connect(_on_loadout_changed)
-	Mage.active_changed.connect(_on_active_changed)
+	Mage.acquired_changed.connect(_on_acquired_changed)
+	EventBus.micro_spirit_acquired.connect(_on_micro_spirit_acquired)
+	EventBus.temple_reached.connect(_on_temple_reached)
 	SaveSystem.game_saved.connect(_on_game_saved)
 	SaveSystem.game_loaded.connect(_on_game_loaded)
 	SaveSystem.load_failed.connect(_on_load_failed)
@@ -86,7 +88,7 @@ func _ready() -> void:
 	_dizzy = DizzyOverlay.new()
 	add_child(_dizzy)
 
-	_on_loadout_changed(Mage.primary, Mage.blessing)
+	_on_loadout_changed(Mage.primary)
 	_refresh_books(false)
 	_sync_from_state()
 
@@ -452,12 +454,25 @@ func _icon_path(id: String, active: bool) -> String:
 # ── 每帧刷新 ───────────────────────────────────────────────────────────
 
 
+func _is_new_forest() -> bool:
+	var level := get_tree().get_first_node_in_group("level")
+	return level != null and level.has_method("is_new_forest") and level.is_new_forest()
+
+
 func _update_skills() -> void:
 	var ids := [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
+	var forest := _is_new_forest()
 	for i in ids.size():
 		var id: String = ids[i]
 		var cd := Skills.cooldown_left(id)
 		var key: String = SKILL_KEYS[i]
+		if forest and i == 3:
+			# 森林新版：第四格是 J 元素攻击；E 魔法书暂不绑键。
+			var palette := Elements.palette_name(Mage.primary_element())
+			_skill_icons[3].texture = load("res://assets/sprites/proj_%s.png" % palette)
+			_skill_tags[3].text = "J"
+			_skill_icons[3].modulate = Color(1, 1, 1, 1)
+			continue
 		if i == 3:
 			# E 放出战格的魔法书；那一格要是装的是普通卷轴，就改成 K 手动放。
 			var aid := SpellBook.active_id()
@@ -486,6 +501,11 @@ func _update_level_banner() -> void:
 			_level_banner.text = ""
 			_set_boss_bar(false)
 			return
+	if _is_new_forest():
+		_level_banner.text = "森林 · 探索"
+		_level_banner.add_theme_color_override("font_color", Color(0.78, 0.95, 0.75))
+		_set_boss_bar(false)
+		return
 	if _level.phase == 1:                      # BOSS
 		_level_banner.text = "BOSS"
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
@@ -568,27 +588,24 @@ func _update_screen_tint() -> void:
 	_screen_tint.color = tint
 
 
-## 法师那一行 + 状态那一行
+## 微精灵那一行 + 状态那一行
 func _refresh_mage_line() -> void:
 	var primary := Mage.primary
 	if primary == null:
 		_mage_line.text = ""
 		return
-	var active := Mage.active_mage()
-	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if Mage.active_is_blessing else "主"
-	var line := "出战：%s（%s）" % [active.display_name if active else "无", tag]
-	if Mage.blessing != null:
-		line += "　TAB ⇄"
-	# 第二行平时报的是"法术 + 温湿度耐受"。维度主角压根不吃那套（连 Survival
-	# 都关了），报耐受只是噪音 —— 只留法术名。
-	var detail := active.summary() if active != null else ""
-	if HeroStats.active() and active != null and active.spell != null:
-		detail = active.spell.display_name
+	var acquired := Mage.acquired_data()
+	var line := "出战：%s" % primary.display_name
+	if acquired.size() > 0:
+		line += "　加护 %d" % acquired.size()
+	# 森林报法术 + 耐受；维度主角只留法术名。
+	var detail := primary.summary()
+	if HeroStats.active() and primary.spell != null:
+		detail = primary.spell.display_name
 	_mage_line.text = "%s　Lv.%d\n%s" % [line, GameState.level, detail]
-	# 头像跟着当前出战的那位法师换色
 	var palette := "arcane"
-	if active != null and active.spell != null:
-		palette = Elements.palette_name(active.spell.element)
+	if primary.spell != null:
+		palette = Elements.palette_name(primary.spell.element)
 	_portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
 
 
@@ -611,6 +628,8 @@ func _update_status_line() -> void:
 			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
 		if HeroStats.has_melee():
 			parts.append("K 骨刀（手动）")
+	elif _is_new_forest():
+		parts.append("K 普攻 · J 元素")
 	_status_line.text = "　".join(parts)
 
 
@@ -654,16 +673,20 @@ func _pellet_count(level: int) -> int:
 	return Progression.projectile_count(nb, level)
 
 
-func _on_loadout_changed(_primary: MageData, _blessing: MageData) -> void:
+func _on_loadout_changed(_primary: MageData) -> void:
 	_refresh_mage_line()
 
 
-func _on_active_changed(active: MageData, is_blessing: bool) -> void:
+func _on_acquired_changed(_primary: MageData, _acquired: Array) -> void:
 	_refresh_mage_line()
-	if active == null:
-		return
-	var tag := "祝福 · %.1f 倍" % Mage.BLESSING_POWER_SCALE if is_blessing else "主法师"
-	_show_toast("切换 → %s（%s）" % [active.display_name, tag])
+
+
+func _on_micro_spirit_acquired(name: String) -> void:
+	_show_toast("获得 %s 的加护" % name)
+
+
+func _on_temple_reached() -> void:
+	_show_toast("抵达圣殿入口：维度能力将在下一阶段接入")
 
 
 func _on_interact_target_changed(target: Node3D) -> void:

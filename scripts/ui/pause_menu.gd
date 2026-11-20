@@ -97,14 +97,14 @@ func _leave_to(scene: String) -> void:
 
 func _refresh_header() -> void:
 	var who := "无"
-	var mage := Mage.active_mage()
+	var mage := Mage.primary
 	if mage != null:
 		who = mage.display_name
-		if Mage.active_is_blessing:
-			who += "（祝福 · %.1f 倍）" % Mage.BLESSING_POWER_SCALE
 	var level := get_tree().get_first_node_in_group("level")
 	var progress := ""
-	if level != null:
+	if level != null and level.has_method("is_new_forest") and level.is_new_forest():
+		progress = "森林探索"
+	elif level != null:
 		if level.phase == 1:
 			progress = "BOSS 战"
 		elif level.phase == 2:

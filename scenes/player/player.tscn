@@ -48,8 +48,3 @@ shape = SubResource("SphereShape3D_interact")
 
 [node name="SpellCaster" type="Node3D" parent="."]
 script = ExtResource("2_caster")
-role = 0
-
-[node name="BlessingCaster" type="Node3D" parent="."]
-script = ExtResource("2_caster")
-role = 1

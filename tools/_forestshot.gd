@@ -1,0 +1,47 @@
+extends Node
+## 新森林 + K/J 冒烟测试：K 普攻无元素不推数值，J 元素攻击推数值。
+var _fails := 0
+var _shot := ""
+
+func _ready() -> void:
+	_setup.call_deferred()
+
+func _setup() -> void:
+	Mage.set_loadout(0)
+	Dimensions.select("forest")
+	HeroStats.setup("")
+	GameState.reset_all()
+	var forest: Node3D = load("res://scenes/forest/forest_level.tscn").instantiate() as Node3D
+	add_child(forest)
+	await get_tree().create_timer(0.5).timeout
+
+	var player := get_tree().get_first_node_in_group("player")
+	_check(player != null, "新森林生成玩家")
+	var caster = player.get_node("SpellCaster") if player != null else null
+	_check(caster != null, "玩家有 SpellCaster")
+	var proj := get_tree().get_first_node_in_group("projectile_container")
+	_check(proj != null, "新森林有弹体容器")
+	var temp0: float = Survival.get_stat("temperature").value
+	var count0: int = proj.get_child_count() if proj != null else 0
+	caster._forest_attack(load("res://resources/spells/basic_bolt.tres"), false, true)
+	await get_tree().physics_frame
+	_check(proj.get_child_count() > count0, "K 普攻生成弹体")
+	_check(is_equal_approx(Survival.get_stat("temperature").value, temp0), "K 普攻不推温度")
+
+	var temp1: float = Survival.get_stat("temperature").value
+	var count1: int = proj.get_child_count()
+	caster._forest_attack(Mage.primary_spell(), true, false)
+	await get_tree().physics_frame
+	_check(proj.get_child_count() > count1, "J 元素攻击生成弹体")
+	_check(not is_equal_approx(Survival.get_stat("temperature").value, temp1), "J 元素攻击推温度")
+
+	_shot = ProjectSettings.globalize_path("user://forest_new.png")
+	get_viewport().get_texture().get_image().save_png(_shot)
+	print("SHOT " + _shot)
+	print("PROBE DONE fails=" + str(_fails))
+	get_tree().quit()
+
+func _check(ok: bool, label: String) -> void:
+	print(("TEST PASS  " if ok else "TEST FAIL  ") + label)
+	if not ok:
+		_fails += 1

@@ -28,3 +28,8 @@ signal dialogue_finished()
 
 signal interact_target_changed(target: Node3D)
 signal camera_shake_requested(strength: float, duration: float)
+
+## 森林：获得一个元素微精灵的加护（HUD 弹提示）。
+signal micro_spirit_acquired(name: String)
+## 到达圣殿入口；维度能力/难度后续接入。
+signal temple_reached()

@@ -35,9 +35,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		# 右下角转盘转一格：换一本出战的魔法书
 		SpellBook.rotate_active(1)
 		get_viewport().set_input_as_handled()
-	elif key == KEY_TAB:
-		# 在主法师和祝福之间切出手权：主属性 ↔ 副属性（0.8 倍）。
-		Mage.toggle_active()
-		get_viewport().set_input_as_handled()
 	# ESC 交给 PauseMenu —— 以前这里直接换场景，换完再调 get_viewport()
 	# 就已经是 null 了，会把游戏干掉。

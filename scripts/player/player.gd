@@ -45,10 +45,9 @@ func _ready() -> void:
 	interact_area.area_entered.connect(_on_interact_area_entered)
 	interact_area.area_exited.connect(_on_interact_area_exited)
 	Mage.loadout_changed.connect(_on_loadout_changed)
-	Mage.active_changed.connect(_on_active_changed)
 	# 主角专属数值变了（比如骷髅人长成凡人）就重染一次
 	HeroStats.changed.connect(_sync_hero_tint)
-	_on_loadout_changed(Mage.primary, Mage.blessing)
+	_on_loadout_changed(Mage.primary)
 	_sync_hero_tint()
 	EventBus.player_spawned.emit(self)
 
@@ -216,25 +215,21 @@ func _update_rig_motion() -> void:
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
 
 
-## 换组合、或者 TAB 切了出手权，整套分件贴图都跟着当前出战的那位走。
-## 玩家得一眼看出"我现在是哪个法师"。
-func _on_loadout_changed(_primary: MageData, _blessing: MageData) -> void:
-	_sync_palette()
-
-
-func _on_active_changed(_active: MageData, _is_blessing: bool) -> void:
+## 森林换成 Sylwen；维度主角仍按自己的 rig_sprite/元素取。
+func _on_loadout_changed(_primary: MageData) -> void:
 	_sync_palette()
 
 
 func _sync_palette() -> void:
-	var mage := Mage.active_mage()
+	var mage := Mage.primary
 	if mage == null or mage.spell == null:
 		return
-	# 维度主角自带一套分件（parts/skeleton 之类）；法师那四位没有，
-	# 就按法术属性取（fire / ice / wind / arcane）。两边能混着来。
 	var want := mage.rig_sprite
-	if want == "" or not ResourceLoader.exists(
-			"res://assets/sprites/parts/%s/torso.png" % want):
+	if Dimensions.current_id == "forest" and not HeroStats.active():
+		# 森林唯一主角：Sylwen 的 128×128 全身帧。
+		want = "sylwen_player"
+	elif want == "" or not ResourceLoader.exists(
+			"res://assets/sprites/actors/%s/idle_00.png" % want):
 		want = Elements.palette_name(mage.spell.element)
 	rig.set_palette(want)
 	_sync_hero_tint()

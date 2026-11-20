@@ -104,7 +104,7 @@ func _enter(id: String) -> void:
 	# 主角专属数值跟着维度走（森林没主角，会整段关掉）
 	HeroStats.setup(Dimensions.hero_sprite(id))
 	if Dimensions.needs_hero_pick():
-		# 森林：还是老规矩，先选主法师，再选祝福
+		# 森林：只选一个初始元素微精灵，然后直接进新森林关卡。
 		get_tree().change_scene_to_file("res://scenes/ui/main_menu.tscn")
 		return
 	# 其余维度：不走选人，直接开一局 —— 主角是这一维度定死的，
@@ -113,7 +113,7 @@ func _enter(id: String) -> void:
 	if hero != null:
 		Mage.set_hero(hero)
 	else:
-		Mage.set_loadout(0, -1)
+		Mage.set_loadout(0)
 	GameState.reset_all()
 	SaveSystem.delete_save()
 	get_tree().change_scene_to_file("res://scenes/world/dimension_level.tscn")
@@ -121,7 +121,7 @@ func _enter(id: String) -> void:
 
 func _continue() -> void:
 	SaveSystem.request_load()
-	get_tree().change_scene_to_file("res://scenes/main.tscn")
+	get_tree().change_scene_to_file(Dimensions.level_scene())
 
 
 func _flat(bg: Color, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:

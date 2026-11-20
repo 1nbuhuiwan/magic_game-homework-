@@ -1,9 +1,9 @@
 extends Node3D
-## 自动施法。一个节点负责一个法术槽。
+## 法术施放器。
 ##
-## 玩家身上挂两个：一个主魔法师槽，一个祝福魔法师槽。
-## **但同一时间只有一位在出手**：默认主法师打主属性，
-## TAB 切到祝福之后主法师停手、换成祝福（0.8 倍）打副属性。
+## 森林（Sylwen）：**K 手动普攻**（无元素、不推三数值），
+## **J 单按一次元素攻击 / 长按自动元素攻击**（用初始微精灵的属性）。
+## 沙漠/海洋/污地/火山/冰川的维度主角仍走原来的自动施法/骨刀分支。
 ##
 ## 冷却一到就放法术：优先打前方锥内最近的敌人，锥里没人再退回全场最近。
 
@@ -12,12 +12,9 @@ enum AimMode {
 	MOVE_DIRECTION,  ## 朝当前朝向丢
 }
 
-enum Role {
-	PRIMARY,   ## 主魔法师的法术，满威力
-	BLESSING,  ## 祝福魔法师的法术，威力打折
-}
+## 无元素普通攻击：不推三数值。
+const BASIC_SPELL := preload("res://resources/spells/basic_bolt.tres")
 
-@export var role: Role = Role.PRIMARY
 @export var aim_mode: AimMode = AimMode.NEAREST_ENEMY
 @export var acquire_range: float = 14.0
 @export var muzzle_height: float = 0.9
@@ -41,20 +38,27 @@ const MELEE_ARC_HALF_DEGREES := 100.0
 var _cooldown: float = 0.0
 ## 手动斩杀的挥刀间隔（K 键）。和法术冷却各走各的。
 var _swing_cd: float = 0.0
+## 森林：K 普攻和 J 元素攻击各自冷却。
+var _basic_cd: float = 0.0
+var _elemental_cd: float = 0.0
 var _facing: Vector3 = Vector3.FORWARD
 
 
 func _process(delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	_swing_cd = maxf(0.0, _swing_cd - delta)
+	_basic_cd = maxf(0.0, _basic_cd - delta)
+	_elemental_cd = maxf(0.0, _elemental_cd - delta)
 	_update_facing()
-	# 不是当前出战的那位就完全停手。冷却照走，所以来回切不会白送输出。
-	if not _is_active():
-		return
 	if PlayerEffects.is_stunned():
 		return
 	# 骷髅人长成凡人之后交不出手（见 HeroStats）
 	if not HeroStats.can_attack():
+		return
+
+	# 森林：完全手动。K 普攻；J 单按一次、按住自动按冷却连发。
+	if _is_forest():
+		_forest_process()
 		return
 
 	# K：手动挥骨刀。**不看法术冷却**，只受那个很短的挥刀间隔限制，
@@ -97,7 +101,7 @@ func _process(delta: float) -> void:
 	_cooldown = spell.cooldown * PlayerEffects.cast_cooldown_scale() \
 			/ PlayerEffects.attack_speed_scale(spell.element)
 
-	# 自己的法术推动自己的数值，祝福也照推但同样打 0.8 折。
+	# 自己的法术推动自己的数值。
 	for stat_id in spell.self_push:
 		Survival.push(str(stat_id), float(spell.self_push[stat_id]) * power)
 
@@ -108,8 +112,43 @@ func _process(delta: float) -> void:
 	_cast(spell, power)
 	# 远程是吃老本：每放一次骨刺，骨密度掉一点
 	HeroStats.note_ranged_shot()
-	# 附在法器上的祝福卷轴跟着这一次普通攻击一起放（各有各的冷却）。
+	# 维度主角的旧自动攻击仍会带动杖上祝福卷轴。
 	SpellBook.cast_weapon_scrolls()
+
+
+func _is_forest() -> bool:
+	return Dimensions.current_id == "forest" and not HeroStats.active()
+
+
+func _forest_process() -> void:
+	# K：手动普通攻击，无元素、不推三数值。
+	if Input.is_action_just_pressed("scroll_cast") and _basic_cd <= 0.0:
+		_forest_attack(BASIC_SPELL, false, true)
+	# J：单按一次；按住时冷却一到就继续放。
+	if Input.is_action_pressed("elemental_attack") and _elemental_cd <= 0.0:
+		_forest_attack(Mage.primary_spell(), true, false)
+
+
+func _forest_attack(spell: SpellData, push_stats: bool, is_basic: bool) -> void:
+	if spell == null:
+		return
+	if not GameState.spend_mana(spell.mana_cost):
+		return
+	_aim_target = _aim_enemy()
+	var cd := spell.cooldown * PlayerEffects.cast_cooldown_scale() \
+			/ maxf(0.2, PlayerEffects.attack_speed_scale(spell.element))
+	if is_basic:
+		_basic_cd = cd
+	else:
+		_elemental_cd = cd
+	# J 元素攻击推动三数值；K 普攻绝不推。
+	if push_stats:
+		for stat_id in spell.self_push:
+			Survival.push(str(stat_id), float(spell.self_push[stat_id]))
+	var rig := get_parent().get_node_or_null("Rig")
+	if rig != null and rig.has_method("play_attack"):
+		rig.play_attack()
+	_cast(spell, 1.0)
 
 
 ## 手动那一刀（K）走这里。重做版：一次**扇形扫击**，方向永远是 _facing。
@@ -179,18 +218,11 @@ func _melee_sweep(dir: Vector3) -> int:
 
 
 func current_spell() -> SpellData:
-	return Mage.blessing_spell() if role == Role.BLESSING else Mage.primary_spell()
-
-
-## 现在轮不轮得到我出手。
-func _is_active() -> bool:
-	if role == Role.BLESSING:
-		return Mage.active_is_blessing
-	return not Mage.active_is_blessing
+	return Mage.primary_spell()
 
 
 func power_scale() -> float:
-	return Mage.BLESSING_POWER_SCALE if role == Role.BLESSING else 1.0
+	return 1.0
 
 
 func _update_facing() -> void:

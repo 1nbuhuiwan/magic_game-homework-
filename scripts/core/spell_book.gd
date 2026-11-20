@@ -461,6 +461,9 @@ func rotate_active(step: int = 1) -> bool:
 func cast_active() -> bool:
 	if not HeroStats.can_attack():
 		return false
+	# 森林新版：魔法书暂不绑键。
+	if Dimensions.current_id == "forest" and not HeroStats.active():
+		return false
 	var id := active_id()
 	if id == "" or not books.has(id):
 		return false

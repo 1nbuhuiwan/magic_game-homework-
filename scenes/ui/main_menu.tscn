@@ -32,13 +32,13 @@ theme_override_colors/font_color = Color(1, 0.9, 0.6, 1)
 theme_override_colors/font_outline_color = Color(0.07, 0.05, 0.12, 1)
 theme_override_constants/outline_size = 12
 horizontal_alignment = 1
-text = "选择你的命运"
+text = "选择初始微精灵"
 
 [node name="Hint" type="Label" parent="Layout"]
 theme_override_font_sizes/font_size = 15
 theme_override_colors/font_color = Color(0.76, 0.74, 0.86, 1)
 horizontal_alignment = 1
-text = "先定主魔法师，下一步再选祝福"
+text = "只选一个元素加护；其余三个在关卡殿堂获得"
 
 [node name="Cards" type="HBoxContainer" parent="Layout"]
 size_flags_vertical = 3

@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1_mage")
-display_name = "炎狱法师"
-description = "输出最高，但每放一次都在给自己升温。耐热怕冷，而且常年偏干。"
+display_name = "炎之微精灵"
+description = "火元素的微精灵。初始选中时 J 为火元素攻击；加护提供火系抗性与温度耐受。"
 spell = ExtResource("2_spell")
 sprite_tint = Color(1.15, 0.84, 0.74, 1)
 element_resistance = {

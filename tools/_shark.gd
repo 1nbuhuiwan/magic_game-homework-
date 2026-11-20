@@ -165,7 +165,7 @@ func _run() -> void:
 	Dimensions.select("ocean")
 	_check("海洋：重开本关回维度关卡", Dimensions.level_scene().ends_with("dimension_level.tscn"))
 	Dimensions.select("forest")
-	_check("森林：重开本关回 main.tscn", Dimensions.level_scene().ends_with("main.tscn"))
+	_check("森林：重开本关回新森林关卡", Dimensions.level_scene().ends_with("forest_level.tscn"))
 	Dimensions.select("ocean")
 
 	_setup_ocean_level()
@@ -178,7 +178,7 @@ func _run() -> void:
 func _setup_ocean_level() -> void:
 	Dimensions.select("ocean")
 	# 故意先把主角换成森林法师、数值清空，验证关卡自己会认对主角
-	Mage.set_loadout(0, -1)
+	Mage.set_loadout(0)
 	HeroStats.setup("")
 	GameState.reset_all()
 	var level: Node = load(LEVEL).instantiate()

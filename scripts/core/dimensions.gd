@@ -131,10 +131,10 @@ func needs_hero_pick() -> bool:
 	return str(current().get("flow", "straight")) == "pick"
 
 
-## 这个维度"重开本关"该回哪个场景：森林回 main.tscn，其余维度回通用维度关卡。
-## 死亡结算的"回到小镇/重开本关"按钮读它 —— 不然海洋死了会被丢回森林。
+## 这个维度"重开本关"该回哪个场景：森林回新森林关卡，其余维度回通用维度关卡。
+## 旧 2 分钟竞技场 main.tscn 保留作教学关，不再作为森林入口。
 func level_scene() -> String:
-	return "res://scenes/main.tscn" if current_id == DEFAULT_ID \
+	return "res://scenes/forest/forest_level.tscn" if current_id == DEFAULT_ID \
 			else "res://scenes/world/dimension_level.tscn"
 
 

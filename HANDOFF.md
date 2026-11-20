@@ -531,6 +531,20 @@ cd /Users/Admin/Documents/codex_game
 - 飞书 4 篇已刷新：旧森林段落保留并标“旧版”，顶部/关卡手册/机制/教学加入 2026-11-21 新版设定；游戏说明有 2 条图片资源警告（正文正常）。
 - 代码待实施（按 goal 清单）：删法师祝福链/单元素初始/Sylwen 128 帧接入/K-J/新森林关卡+殿堂/圣殿维度能力/测试与文档。
 
+---
+
+## 2026-11-21 森林重构第一批（代码）
+
+- 删除四位法师、法师祝福链、祝福菜单、TAB 切祝福；`Mage` 改为元素微精灵（初始 + 殿堂 acquired）。
+- `main_menu` 改为 4 个元素微精灵选择；开局 → 新森林；旧 blessing_menu/menu_hitboxes 已删除。
+- Sylwen 128×128 帧 `sylwen_player` 接入 `FrameActor`；森林玩家换 Sylwen，维度主角不变。
+- K 手动普攻 `basic_bolt`（无元素/不推三数值）；J 单按/长按元素攻击（初始元素、推三数值）；E 书森林禁用；祝福卷轴不触发。
+- 新森林 `scenes/forest/forest_level.tscn` + `forest_level.gd`：4 个元素殿堂、圣殿门、敌人；旧 `main.tscn` 保留为 debug/教学。
+- `Dimensions.level_scene` forest → 新森林；debug 14 场景（forest/arena）。
+- 测试 **218 PASS** + `_forestshot` **7 PASS**（新森林/K-J）；截图 `docs/森林新版.png`。
+- 待续：圣殿维度能力/难度、四殿堂加护的战斗效果、其他维度终点、完整森林地图/护法者、HUD/文档/飞书收尾。
+
+
 
 
 

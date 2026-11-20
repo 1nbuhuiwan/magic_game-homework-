@@ -5,8 +5,8 @@
 
 [resource]
 script = ExtResource("1_mage")
-display_name = "暗影法师"
-description = "基准角色。秘法不推动任何数值，所以三条数值只受敌人影响。拿来当对照组。"
+display_name = "秘法微精灵"
+description = "秘法元素的微精灵。初始选中时 J 为秘法攻击；不额外推动三数值，适合稳妥开局。"
 spell = ExtResource("2_spell")
 sprite_tint = Color(1, 1, 1, 1)
 element_resistance = {}
