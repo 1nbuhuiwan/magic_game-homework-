@@ -31,6 +31,17 @@ static func projectile_count(base: int, level: int) -> int:
 	return mini(MAX_PROJECTILES, maxi(1, base) + steps(level) * PROJECTILES_PER_STEP)
 
 
+## 弹速成长：1 级用资源里的基础值，之后每级 +5%，封顶 34。
+## 太快会让弹道太直、命中反馈变短；弹体已经用 shape cast 防穿透，这里仍设上限。
+const PROJECTILE_SPEED_GAIN := 0.05
+const MAX_PROJECTILE_SPEED := 34.0
+
+
+static func projectile_speed(base: float, level: int) -> float:
+	return minf(base * (1.0 + PROJECTILE_SPEED_GAIN * float(maxi(1, level) - 1)),
+			MAX_PROJECTILE_SPEED)
+
+
 ## 这些弹丸一共铺开多少弧度（**总张角**）。
 ##
 ## 升级不是一开始就围成一圈，而是**从一束扇形慢慢张开**：

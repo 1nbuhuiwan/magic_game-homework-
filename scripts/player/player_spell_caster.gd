@@ -273,8 +273,10 @@ func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
 	if projectile.has_method("set_element"):
 		projectile.set_element(spell.element)
 	if projectile.has_method("launch"):
+		# 等级越高弹速越快，Progression 里封顶 34，避免无限加速。
+		var shot_speed := Progression.projectile_speed(spell.projectile_speed, GameState.level)
 		projectile.launch(direction, spell.damage * power * PlayerEffects.damage_scale(),
-				spell.projectile_lifetime, spell.projectile_speed)
+				spell.projectile_lifetime, shot_speed)
 
 ## 自动施法（弹体）的瞄准锥半角（度）：挑目标优先取锥内最近的敌人，
 ## 锥里空了才退回全场最近 —— 所以不会“背对着怪完全不还手”。

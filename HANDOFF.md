@@ -500,6 +500,16 @@ cd /Users/Admin/Documents/codex_game
 - 尚未把 Sylwen 接成玩家皮肤/新职业；需要的话下一步接。
 - 2026-11-19 反馈路线 A 太快：`sylwen_sprite.tscn` 加 `speed_scale = 0.6`（15→9 FPS），路线 B 不变。
 
+---
+
+## 2026-11-20 弹速成长 + 防穿透
+
+- 弹速：`Progression.projectile_speed(base, level)`，1 级用资源基础值，每级 +5%，封顶 **34**；`player_spell_caster.gd` 使用。
+- 防穿透：`magic_projectile.gd` 每帧用球体 `cast_motion` + `intersect_shape` 扫掠；`_spent` 防双结算，`body_entered` 只兜底。
+- 测试 `tools/_bullet` 5 PASS（速度/封顶/120 m/s 单帧 12 m 命中）；全量 **218 PASS**。
+- 机制文档 `docs/精灵与骷髅人机制.md` 已补弹速规则。
+
+
 
 
 
