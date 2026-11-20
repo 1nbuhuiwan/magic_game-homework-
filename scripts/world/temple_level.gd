@@ -38,6 +38,45 @@ func _on_enemy_died(enemy: Node3D, _at: Vector3) -> void:
 		return
 	phase = 2
 	EventBus.camera_shake_requested.emit(0.6, 0.5)
+	TempleProgress.mark_temple_cleared()
 	if not TempleProgress.is_cleared(TempleProgress.source_dimension):
 		TempleProgress.mark_cleared(TempleProgress.source_dimension)
 	SaveSystem.save_game()
+	_show_victory()
+
+
+func _show_victory() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 90
+	add_child(layer)
+	var rect := ColorRect.new()
+	rect.color = Color(0.02, 0.01, 0.05, 0.62)
+	rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	layer.add_child(rect)
+	var box := VBoxContainer.new()
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 18)
+	layer.add_child(box)
+	var title := Label.new()
+	title.text = "圣殿 · 通关"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 52)
+	title.add_theme_color_override("font_color", Color(1.0, 0.9, 0.6))
+	box.add_child(title)
+	var detail := Label.new()
+	detail.text = "已通关 %d 个维度 · 圣殿已通关" % TempleProgress.cleared_count()
+	detail.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	detail.add_theme_font_size_override("font_size", 20)
+	box.add_child(detail)
+	var button := Button.new()
+	button.text = "回维度界面"
+	button.custom_minimum_size = Vector2(180, 44)
+	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	button.pressed.connect(_return_to_dimension_menu)
+	box.add_child(button)
+
+
+func _return_to_dimension_menu() -> void:
+	TempleProgress.leave_temple()
+	SceneRouter.go_to("res://scenes/ui/dimension_menu.tscn", 0.2)

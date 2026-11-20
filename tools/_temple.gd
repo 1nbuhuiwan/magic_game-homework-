@@ -34,6 +34,10 @@ func _setup() -> void:
 	var boss := get_tree().get_first_node_in_group("boss")
 	_check(boss != null and is_equal_approx(float(boss.get("power_scale")), 1.48), "BOSS 强度按通关数")
 	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.12), "圣殿伤害 +12%")
+	if boss != null:
+		boss.take_damage(99999.0, Vector3.ZERO, 0.0, Color.WHITE)
+		await get_tree().physics_frame
+		_check(TempleProgress.temple_cleared, "击杀圣殿 BOSS 记录通关")
 	temple.queue_free()
 	TempleProgress.reset()
 	print("PROBE DONE fails=" + str(_fails))

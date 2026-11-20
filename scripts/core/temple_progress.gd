@@ -20,6 +20,7 @@ const SAVE_PATH := "user://temple_progress.json"
 const BASE_MAX_HEALTH := 100.0
 
 var cleared: Dictionary = {}
+var temple_cleared: bool = false
 var in_temple: bool = false
 var source_dimension: String = ""
 
@@ -38,6 +39,14 @@ func mark_cleared(id: String) -> void:
 	if is_cleared(id):
 		return
 	cleared[id] = true
+	_save()
+	changed.emit()
+
+
+func mark_temple_cleared() -> void:
+	if temple_cleared:
+		return
+	temple_cleared = true
 	_save()
 	changed.emit()
 
@@ -123,6 +132,7 @@ func leave_temple() -> void:
 
 func reset() -> void:
 	cleared.clear()
+	temple_cleared = false
 	in_temple = false
 	source_dimension = ""
 	_save()
@@ -130,11 +140,12 @@ func reset() -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"cleared": cleared.duplicate()}
+	return {"cleared": cleared.duplicate(), "temple_cleared": temple_cleared}
 
 
 func from_dict(data: Dictionary) -> void:
 	cleared.clear()
+	temple_cleared = bool(data.get("temple_cleared", false))
 	var saved: Variant = data.get("cleared", {})
 	if saved is Dictionary:
 		for id in (saved as Dictionary):
