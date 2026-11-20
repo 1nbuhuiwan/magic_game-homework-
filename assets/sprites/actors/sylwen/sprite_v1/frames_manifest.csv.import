@@ -1,0 +1,16 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dxmea1574dvnb"
+
+[deps]
+
+source_file="res://assets/sprites/actors/sylwen/sprite_v1/frames_manifest.csv"
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

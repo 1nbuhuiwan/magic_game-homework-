@@ -509,6 +509,18 @@ cd /Users/Admin/Documents/codex_game
 - 测试 `tools/_bullet` 5 PASS（速度/封顶/120 m/s 单帧 12 m 命中）；全量 **218 PASS**。
 - 机制文档 `docs/精灵与骷髅人机制.md` 已补弹速规则。
 
+---
+
+## 2026-11-20 Sylwen 新版全身帧 v1
+
+- 新包 `sylwen_sprite_v1`：21 帧 **128×128**（idle4 / walk6 / attack5 / death6），脚底 y=127、中轴 x=64，2px 描边、24 色、无半透明。
+- 路线 A 的 21 张根帧 `sylwen_*` 覆盖为新 128 版；`sylwen_sprite.tscn`：`pixel_size=0.015625`、`offset=(0,64)`、`speed_scale=0.6`（9 FPS）、`texture_filter=0`。
+- 旧 rig/Spine 保留，**路线 B 仍是旧 64 rig**（新包没有 rig，只有全身帧）。
+- 新包整包留档 `assets/sprites/actors/sylwen/sprite_v1/`（frames/README/manifest/preview/src/tools）。
+- `docs/sylwen_3d.png` 更新为 v1 截图；`_debug` 21 PASS。
+- 飞书同步待续：关卡设计手册已刷新；游戏说明 / 精灵与骷髅人机制 / 玩法教学因 lark-cli user token 过期未刷新，需要用户重新授权。
+
+
 
 
 
