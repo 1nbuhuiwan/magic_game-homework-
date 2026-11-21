@@ -579,6 +579,8 @@ cd /Users/Admin/Documents/codex_game
 - 全量 **230 PASS** + `_forestshot` **12 PASS**；新截图 `docs/森林新版.png`、`docs/forest_map_ingame.png`。
 - 素材修正：河道宽度减半；绿色区改回 `assets/sprites/ground.png` 草地并种 `scenes/props/tree.tscn` 树；黄色路面用素材库已有的 `assets/sprites/path.png` 土路。
 - 过渡细化：`forest_ground.gdshader` 把文档图当遮罩，在草地/土路之间平滑混合；河道/木桥改为整块几何，不再是瓦片；树密度提高。
+- 颜色修正：地面着色器去掉 `unshaded`，改受光照；草地压深、土路压成深棕（grass ×0.42/0.52/0.36，dirt ×0.58/0.48/0.34），不再发白。
+
 
 - 全量 **230 PASS** + `_forestshot` **12 PASS**；截图同步更新。
 
