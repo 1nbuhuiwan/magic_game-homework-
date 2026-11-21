@@ -611,3 +611,13 @@ cd /Users/Admin/Documents/codex_game
 - 更新 docs/sylwen_pose_sheet_reference.png（768x512 法杖版）、docs/森林新版.png 与美术标准/AI 规范中的旧书版说明。
 - 游戏内 HUD 头像已变为火微精灵；Sylwen 法杖版在森林中正常显示。
 - 全量 230 PASS + _forestshot 14 PASS。
+
+---
+
+## 2026-11-21 Walk 强制 6 帧循环
+
+- walk 行改为强制交替步态：0 接触 A、1 下沉 A、2 过腿 A、3 接触 B、4 下沉 B、5 过腿 B；0/3、1/4、2/5 左右镜像，5 接回 0。
+- 每帧至少一条腿位置变化；至少一只脚离地 8~12px（最终 128）；身体上下 2px；禁止 6 张重复/只迈一条腿。
+- AI Prompt、负面词、验收清单、参考图说明同步；参考图的 walk 行明确标为失败示例，不要照抄。
+- 当前游戏内 walk 仍是旧帧，需按新标准重新生成后替换。
+

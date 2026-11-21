@@ -12,6 +12,7 @@
 ![Sylwen 当前 21 帧参考](sylwen_pose_sheet_reference.png)
 
 **参考图用途**：这是游戏内已经验收并替换的 **法杖版 21 帧**（768×512），用来锁 Sylwen 的造型、法杖、比例、配色、描边和动作表布局。旧书版已废弃，不要再参考。
+**注意：参考图的 walk 行是失败示例（只有一条腿重复迈），不要照抄；walk 必须按 1.3 的 6 帧交替循环重画。**
 **不是让你直接复制这张图**；用它做 img2img / 角色参考，生成新的 1536×1024 版本。
 
 ---
@@ -45,6 +46,27 @@
 - 空格必须完全透明，不能画占位小人、文字、网格线、编号。
 - 每一格的角色比例、服装、配色、线宽、光源完全一致。
 - 帧内不要画位移；脚底/中轴每格一致。
+
+### 1.3 Walk 6 帧强制循环（必须照做）
+
+**不能再出现“6 帧几乎一样、只有一条腿在迈”的 walk。**
+6 帧必须是完整交替步态：接触 → 下沉 → 过腿 → 反向接触 → 反向下沉 → 反向过腿 → 回到第 0 帧。
+
+| 帧 | 相位 | 屏幕左腿 | 屏幕右腿 | 身体/脚底 |
+| --- | --- | --- | --- | --- |
+| walk_00 | 接触 A | 前脚向前（脚 x≈48, y≈124） | 后脚在后（x≈80, y≈127） | 身体基准；双脚分开 |
+| walk_01 | 下沉 A | 前脚踩实（x≈56, y≈127） | 后脚脚跟抬起（x≈76, y≈118） | 身体下沉 2px |
+| walk_02 | 过腿 A | 支撑腿（x≈62, y≈127） | 膝盖抬起、脚离地（x≈74, y≈108） | 身体抬高 2px |
+| walk_03 | 接触 B | 后脚在后（x≈48, y≈127） | 前脚向前（x≈80, y≈124） | **walk_00 的镜像** |
+| walk_04 | 下沉 B | 后脚脚跟抬起（x≈52, y≈118） | 前脚踩实（x≈72, y≈127） | **walk_01 的镜像** |
+| walk_05 | 过腿 B | 膝盖抬起、脚离地（x≈54, y≈108） | 支撑腿（x≈66, y≈127） | **walk_02 的镜像；接回 walk_00** |
+
+- 每帧至少一条腿的位置必须变化；**不允许重复帧/复制帧**。
+- 0↔3、1↔4、2↔5 必须左右镜像；5 接回 0 时不能跳。
+- 上表是**最终 128 坐标**；AI 的 256 格请把这些位移翻倍（脚离地 16~24px，身体上下 4px）。
+- 至少一只脚离地 8~12px（最终 128）；双腿始终可见，裙子不能盖住膝盖/脚。
+- 根节点不横移；帧内只画原地踏步。
+- 法杖跟随身体上下，不要为了走路把法杖裁出画面。
 
 ---
 
@@ -108,6 +130,15 @@ left-top light, crisp pixel-art-inspired edges, no anti-aliasing at final size.
 Layout:
 Row 1 y=0-255: idle 0, idle 1, idle 2, idle 3 in cells 0-3; cells 4-5 completely empty/transparent.
 Row 2 y=256-511: walk 0, walk 1, walk 2, walk 3, walk 4, walk 5 in cells 0-5.
+WALK CYCLE (critical): these 6 walk frames must be a real alternating cycle, NOT six copies:
+walk 0 contact A (front foot forward, back foot back, both feet separated);
+walk 1 down A (front planted, back heel lifted, body down 4px in 256 = 2px final);
+walk 2 passing A (back knee lifted 16-24px in the 256 cell = 8-12px final, body up 4px in 256 = 2px final);
+walk 3 contact B (mirror of walk 0);
+walk 4 down B (mirror of walk 1);
+walk 5 passing B (mirror of walk 2, loops back to walk 0).
+Every frame must visibly change at least one leg; both legs and boots visible; no duplicate poses; no sliding; root stays in place.
+The attached reference's walk row is the FAILED example (one leg repeating) - do not copy its walk row.
 Row 3 y=512-767: attack 0, attack 1, attack 2, attack 3, attack 4 in cells 0-4; cell 5 empty.
 She raises/swings the staff in the attack poses, keeping it inside the cell.
 Row 4 y=768-1023: death 0, death 1, death 2, death 3, death 4, death 5 in cells 0-5.
@@ -120,7 +151,9 @@ Transparent background. No ground, no shadow, no frame, no text, no watermark.
 ```text
 wizard hat, pointed hat, long robe, beard, spellbook, book as weapon,
 wizard staff with a giant crystal orb, mage, wizard, multiple characters,
-different outfit, different palette, changing proportions, 3D render, photorealistic skin,
+duplicate walk poses, identical leg positions, same leg only, both feet together,
+sliding walk, hidden legs, walk without foot lift, changing outfit, different palette,
+changing proportions, 3D render, photorealistic skin,
 strong perspective, background, floor, ground shadow, text, watermark, frame, border,
 grid lines, labels, extra limbs, cropped head, cut feet, blurry, anti-aliased edges
 ```
@@ -223,6 +256,8 @@ assets/sprites/ui/portrait_arcane.png   96×96
 - [ ] 角色是 Sylwen：白长发、尖耳、绿裙、**森林法杖**、荆棘冠
 - [ ] **没有**法师帽/长袍/胡子/法术书当武器；**法杖在每一帧内，不裁切**
 - [ ] 21 帧：idle4/walk6/attack5/death6；3 个空格透明
+- [ ] walk 6 帧是完整交替步态：0/3、1/4、2/5 左右镜像，5 接回 0；没有 6 张重复/只迈一条腿
+- [ ] walk 每帧至少一只脚离地 8~12px，身体有 2px 上下，双腿/靴子可见
 - [ ] 每格脚底/中轴/比例/配色一致
 - [ ] 透明底（或纯品红可抠）；无地面/阴影/文字/边框
 - [ ] 最终 128×128、脚底 y=127、中轴 x=64、15 FPS
@@ -233,6 +268,7 @@ assets/sprites/ui/portrait_arcane.png   96×96
 - ❌ 再画四个尖帽法师 / 四个换色法师
 - ❌ 把 Sylwen 画成法师（尖帽、长袍、胡子、大水晶球法师杖）
 - ❌ 法术书当武器；或照抄参考图里的书
+- ❌ 画 6 张几乎一样的 walk / 只迈一条腿 / 双腿并在一起滑行
 - ❌ 让 AI 直接出 64×64（本版 Sylwen 是 128；AI 出 1536 再缩）
 - ❌ 多角色、四视图、角色设定表（pose sheet 除外）
 - ❌ 白底/灰格底/场景底/地面阴影
