@@ -1,15 +1,18 @@
 extends Node3D
-## 新森林关卡：按《森林.docx》俯视图生成真正的横向长方形地形。
-## 深绿森林底 + 按图生成的曲折白路 + 蓝色河面 + 两座木桥 + 森林树墙。
-## 玩家从左侧出生，沿白路走到右侧圣殿门。旧竞技场 main.tscn 保留作教学。
+## 新森林关卡：按《森林.docx》俯视图生成的横向长方形地形。
+## 地面用着色器把文档图当遮罩，在草地/土路纹理之间平滑过渡；
+## 河道/木桥是整块几何；绿色区种旧森林的树。玩家从左侧走到右侧圣殿。
 
 const MAP_PATH := "res://assets/sprites/forest_map.png"
+const GROUND_SHADER := "res://assets/shaders/forest_ground.gdshader"
+const GRASS_TEX := "res://assets/sprites/ground.png"
+const DIRT_TEX := "res://assets/sprites/path.png"
+const TREE_SCENE := preload("res://scenes/props/tree.tscn")
 const WORLD := Vector2(200.0, 96.0)
 const HALF := Vector2(WORLD.x * 0.5, WORLD.y * 0.5)
-const CELL := 4.0
-const GRID_W := 50
-const GRID_H := 24
-const PATH_STEP := 2.0
+const CELL := 2.0
+const GRID_W := 100
+const GRID_H := 48
 
 const HALL_POSITIONS := [
 	Vector3(-61, 0, 16),
@@ -24,12 +27,15 @@ const GUARDIAN_POSITIONS := [
 const PLAYER_START := Vector3(-78, 0, 14)
 const TEMPLE_POS := Vector3(91, 0, -5)
 const HIDDEN_POS := Vector3(-86, 0, 30)
+const RIVER_CENTER_X := 1.45
+const RIVER_WIDTH := 17.4
+const RIVER_Z0 := -39.34
+const RIVER_Z1 := 48.0
 
 const HALL_SCRIPT := preload("res://scripts/world/micro_spirit_hall.gd")
 const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
 const GUARDIAN_SCRIPT := preload("res://scripts/world/guardian_shrine.gd")
 const HIDDEN_SCRIPT := preload("res://scripts/world/hidden_cache.gd")
-const TREE_SCENE := preload("res://scenes/props/tree.tscn")
 
 enum Kind { FOREST, PATH, WATER, BRIDGE }
 
@@ -51,8 +57,8 @@ func _ready() -> void:
 	if tex != null:
 		_img = tex.get_image()
 	_hide_old_props()
-	_build_forest_base()
-	_build_path_water()
+	_build_ground()
+	_build_water_bridges()
 	_build_forest_trees()
 	_build_ground_collision()
 	_build_boundary()
@@ -76,94 +82,59 @@ func _hide_old_props() -> void:
 		props.visible = false
 
 
-## 深绿森林底；不是把图贴地上。
-func _build_forest_base() -> void:
-	var base := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(WORLD.x, 0.3, WORLD.y)
-	base.mesh = bm
-	base.position = Vector3(0, -0.17, 0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1, 1, 1)
-	mat.albedo_texture = load("res://assets/sprites/ground.png")
-	mat.uv1_scale = Vector3(64, 64, 1)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.roughness = 1.0
-	base.material_override = mat
-	add_child(base)
-
-
-## 按图生成白路、河面、木桥三块地形网格。
-func _build_path_water() -> void:
-	if _img == null:
-		return
-	var path := SurfaceTool.new()
-	var water := SurfaceTool.new()
-	var bridge := SurfaceTool.new()
-	path.begin(Mesh.PRIMITIVE_TRIANGLES)
-	water.begin(Mesh.PRIMITIVE_TRIANGLES)
-	bridge.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nx: int = int(WORLD.x / PATH_STEP)
-	var ny: int = int(WORLD.y / PATH_STEP)
-	for gy in ny:
-		for gx in nx:
-			var x0 := -HALF.x + float(gx) * PATH_STEP
-			var z0 := -HALF.y + float(gy) * PATH_STEP
-			var px := int((float(gx) + 0.5) * float(_img.get_width()) / float(nx))
-			var py := int((float(gy) + 0.5) * float(_img.get_height()) / float(ny))
-			var kind := _kind_at(px, py)
-			var st: SurfaceTool = null
-			if kind == Kind.PATH:
-				st = path
-			elif kind == Kind.WATER:
-				st = water
-			elif kind == Kind.BRIDGE:
-				st = bridge
-			if st == null:
-				continue
-			var y := 0.015 if kind == Kind.BRIDGE else 0.005 if kind == Kind.WATER else 0.01
-			_add_quad(st, x0, z0, PATH_STEP, y)
-	_add_surface(path, "Path", Color(1, 1, 1), 0.0,
-			load("res://assets/sprites/path.png"), 1.0)
-	_add_surface(water, "Water", Color(0.10, 0.33, 0.52), 0.15)
-	_add_surface(bridge, "Bridge", Color(0.42, 0.28, 0.16), 0.0)
-
-
-func _add_quad(st: SurfaceTool, x0: float, z0: float, step: float, y: float) -> void:
-	var p := [Vector3(x0, y, z0), Vector3(x0 + step, y, z0),
-			Vector3(x0 + step, y, z0 + step), Vector3(x0, y, z0 + step)]
-	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+## 一块 200×96 的地面；着色器把图当遮罩，在草地/土路之间平滑混合。
+func _build_ground() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var verts := [
+		Vector3(-HALF.x, 0.01, -HALF.y), Vector2(0, 0),
+		Vector3(HALF.x, 0.01, -HALF.y), Vector2(1, 0),
+		Vector3(HALF.x, 0.01, HALF.y), Vector2(1, 1),
+		Vector3(-HALF.x, 0.01, HALF.y), Vector2(0, 1),
+	]
 	for idx in [0, 1, 2, 0, 2, 3]:
+		var v: Vector3 = verts[idx * 2]
+		var uv: Vector2 = verts[idx * 2 + 1]
 		st.set_normal(Vector3.UP)
-		st.set_uv(uvs[idx])
-		st.add_vertex(p[idx])
-
-
-func _add_surface(st: SurfaceTool, name: String, color: Color, emission: float,
-		texture: Texture2D = null, uv_scale: float = 0.0) -> void:
-	var mesh := st.commit()
-	if mesh == null:
-		return
+		st.set_uv(uv)
+		st.add_vertex(v)
 	var mi := MeshInstance3D.new()
-	mi.name = name
-	mi.mesh = mesh
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	if texture != null:
-		mat.albedo_texture = texture
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		if uv_scale > 0.0:
-			mat.uv1_scale = Vector3(uv_scale, uv_scale, 1)
-	mat.roughness = 1.0
-	if emission > 0.0:
-		mat.emission_enabled = true
-		mat.emission = color
-		mat.emission_energy_multiplier = emission
+	mi.name = "Ground"
+	mi.mesh = st.commit()
+	var mat := ShaderMaterial.new()
+	mat.shader = load(GROUND_SHADER)
+	mat.set_shader_parameter("map_mask", load(MAP_PATH))
+	mat.set_shader_parameter("grass_tex", load(GRASS_TEX))
+	mat.set_shader_parameter("dirt_tex", load(DIRT_TEX))
 	mi.material_override = mat
 	add_child(mi)
 
 
-## 绿色部分按旧森林的做法种树：草地底 + tree.tscn，不再用圆柱树墙。
+## 河道/木桥用整块几何，避免瓦片边缘。
+func _build_water_bridges() -> void:
+	var water := MeshInstance3D.new()
+	var wm := BoxMesh.new()
+	wm.size = Vector3(RIVER_WIDTH, 0.04, RIVER_Z1 - RIVER_Z0)
+	water.mesh = wm
+	water.position = Vector3(RIVER_CENTER_X, 0.02, (RIVER_Z0 + RIVER_Z1) * 0.5)
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.10, 0.33, 0.52)
+	wmat.roughness = 0.5
+	water.material_override = wmat
+	add_child(water)
+	for z in [12.27, 22.37]:
+		var bridge := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(RIVER_WIDTH + 0.4, 0.08, 7.9)
+		bridge.mesh = bm
+		bridge.position = Vector3(RIVER_CENTER_X, 0.06, z)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_color = Color(0.42, 0.28, 0.16)
+		bridge.material_override = bmat
+		add_child(bridge)
+
+
+## 绿色部分按旧森林的做法种树：草地底 + tree.tscn。
 func _build_forest_trees() -> void:
 	if _img == null:
 		return
@@ -175,7 +146,7 @@ func _build_forest_trees() -> void:
 			var py := int((float(gy) + 0.5) * float(_img.get_height()) / float(GRID_H))
 			if _kind_at(px, py) != Kind.FOREST:
 				continue
-			if rng.randf() > 0.72:
+			if rng.randf() > 0.55:
 				continue
 			var tree: Node3D = TREE_SCENE.instantiate() as Node3D
 			tree.position = Vector3(
@@ -202,7 +173,6 @@ func _kind_at(px: int, py: int) -> int:
 	return Kind.PATH
 
 
-## 旧地面碰撞只有 150×150；新地图 200×96，补一块完整地面。
 func _build_ground_collision() -> void:
 	var body := StaticBody3D.new()
 	body.name = "MapGroundCollision"
@@ -232,7 +202,6 @@ func _build_boundary() -> void:
 		add_child(body)
 
 
-## 森林/河面挡墙；白路和桥可走。按 4×4 世界单位合并成横向长条。
 func _build_walkable_walls() -> void:
 	if _img == null:
 		return
@@ -245,7 +214,8 @@ func _build_walkable_walls() -> void:
 			if gx < GRID_W:
 				var px := int((float(gx) + 0.5) * iw / float(GRID_W))
 				var py := int((float(gy) + 0.5) * ih / float(GRID_H))
-				blocked = _kind_at(px, py) != Kind.PATH and _kind_at(px, py) != Kind.BRIDGE
+				var kind := _kind_at(px, py)
+				blocked = kind != Kind.PATH and kind != Kind.BRIDGE
 			if blocked and run_start < 0:
 				run_start = gx
 			elif not blocked and run_start >= 0:
