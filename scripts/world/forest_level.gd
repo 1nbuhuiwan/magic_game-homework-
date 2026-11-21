@@ -163,6 +163,10 @@ func _build_forest_trees() -> void:
 			if rng.randf() > 0.55:
 				continue
 			var tree: Node3D = TREE_SCENE.instantiate() as Node3D
+			# 森林树只做视觉；碰撞全部交给河道，避免卡在树干。
+			if tree is StaticBody3D:
+				(tree as StaticBody3D).collision_layer = 0
+				(tree as StaticBody3D).collision_mask = 0
 			tree.position = Vector3(
 					-HALF.x + (float(gx) + 0.5) * CELL + rng.randf_range(-1.4, 1.4),
 					0.0,
