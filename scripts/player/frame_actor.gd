@@ -31,6 +31,8 @@ var _sprite: AnimatedSprite3D
 var _frames: SpriteFrames
 var _id := ""
 var _flip := false
+## 素材本身朝左时为 true（Sylwen 新版素材朝左；其他角色朝右）。
+var _art_faces_left := false
 var _motion := 0.0
 var _attack := 0.0
 var _dying := false
@@ -73,6 +75,8 @@ func set_palette(id: String) -> void:
 		dir = "%s/%s" % [ACTOR_DIR, FALLBACK]
 		id = FALLBACK
 	_id = id
+	_art_faces_left = (id == "sylwen_player")
+	_sprite.flip_h = _flip != _art_faces_left
 
 	_frames.clear_all()
 	for action in ["idle", "walk", "attack", "death"]:
@@ -102,7 +106,8 @@ func set_palette(id: String) -> void:
 func set_motion(amount: float, face_left: bool) -> void:
 	_motion = clampf(amount, 0.0, 1.4)
 	_flip = face_left
-	_sprite.flip_h = face_left
+	# 素材朝左时，逻辑朝左 = 不翻转；逻辑朝右 = 翻转。
+	_sprite.flip_h = face_left != _art_faces_left
 	if _dying or _attack > 0.0:
 		return
 	if _motion > 0.05:
