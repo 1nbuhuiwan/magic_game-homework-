@@ -31,7 +31,7 @@ var _sprite: AnimatedSprite3D
 var _frames: SpriteFrames
 var _id := ""
 var _flip := false
-## 素材本身朝左时为 true（Sylwen 新版素材朝左；其他角色朝右）。
+## 素材本身朝左时为 true（当前 Sylwen 试装素材朝右，保持 false；仅素材朝左的角色才设 true）。
 var _art_faces_left := false
 var _motion := 0.0
 var _attack := 0.0
@@ -75,7 +75,8 @@ func set_palette(id: String) -> void:
 		dir = "%s/%s" % [ACTOR_DIR, FALLBACK]
 		id = FALLBACK
 	_id = id
-	_art_faces_left = (id == "sylwen_player")
+	# 试装版 Sylwen 素材朝右，和默认一致；若以后换成朝左素材，再改为 true。
+	_art_faces_left = false
 	_sprite.flip_h = _flip != _art_faces_left
 
 	_frames.clear_all()

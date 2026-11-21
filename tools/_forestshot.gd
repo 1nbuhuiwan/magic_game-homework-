@@ -27,9 +27,9 @@ func _setup() -> void:
 	if player != null:
 		var rig = player.get_node("Rig")
 		rig.set_motion(1.0, true)
-		_check(rig._sprite.flip_h == false, "向左移动时不翻成朝右")
+		_check(rig._sprite.flip_h == true, "向左移动时翻转朝左")
 		rig.set_motion(1.0, false)
-		_check(rig._sprite.flip_h == true, "向右移动时翻转朝右")
+		_check(rig._sprite.flip_h == false, "向右移动时不翻成朝左")
 	var caster = player.get_node("SpellCaster") if player != null else null
 	_check(caster != null, "玩家有 SpellCaster")
 	var proj := get_tree().get_first_node_in_group("projectile_container")
