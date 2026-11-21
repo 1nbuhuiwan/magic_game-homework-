@@ -29,6 +29,7 @@ const HALL_SCRIPT := preload("res://scripts/world/micro_spirit_hall.gd")
 const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
 const GUARDIAN_SCRIPT := preload("res://scripts/world/guardian_shrine.gd")
 const HIDDEN_SCRIPT := preload("res://scripts/world/hidden_cache.gd")
+const TREE_SCENE := preload("res://scenes/props/tree.tscn")
 
 enum Kind { FOREST, PATH, WATER, BRIDGE }
 
@@ -52,7 +53,7 @@ func _ready() -> void:
 	_hide_old_props()
 	_build_forest_base()
 	_build_path_water()
-	_build_forest_walls()
+	_build_forest_trees()
 	_build_ground_collision()
 	_build_boundary()
 	_build_walkable_walls()
@@ -83,7 +84,10 @@ func _build_forest_base() -> void:
 	base.mesh = bm
 	base.position = Vector3(0, -0.17, 0)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.08, 0.24, 0.11)
+	mat.albedo_color = Color(1, 1, 1)
+	mat.albedo_texture = load("res://assets/sprites/ground.png")
+	mat.uv1_scale = Vector3(64, 64, 1)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.roughness = 1.0
 	base.material_override = mat
 	add_child(base)
@@ -119,7 +123,8 @@ func _build_path_water() -> void:
 				continue
 			var y := 0.015 if kind == Kind.BRIDGE else 0.005 if kind == Kind.WATER else 0.01
 			_add_quad(st, x0, z0, PATH_STEP, y)
-	_add_surface(path, "Path", Color(0.86, 0.82, 0.69), 0.0)
+	_add_surface(path, "Path", Color(1, 1, 1), 0.0,
+			load("res://assets/sprites/path.png"), 1.0)
 	_add_surface(water, "Water", Color(0.10, 0.33, 0.52), 0.15)
 	_add_surface(bridge, "Bridge", Color(0.42, 0.28, 0.16), 0.0)
 
@@ -134,7 +139,8 @@ func _add_quad(st: SurfaceTool, x0: float, z0: float, step: float, y: float) -> 
 		st.add_vertex(p[idx])
 
 
-func _add_surface(st: SurfaceTool, name: String, color: Color, emission: float) -> void:
+func _add_surface(st: SurfaceTool, name: String, color: Color, emission: float,
+		texture: Texture2D = null, uv_scale: float = 0.0) -> void:
 	var mesh := st.commit()
 	if mesh == null:
 		return
@@ -143,6 +149,11 @@ func _add_surface(st: SurfaceTool, name: String, color: Color, emission: float) 
 	mi.mesh = mesh
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
+	if texture != null:
+		mat.albedo_texture = texture
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		if uv_scale > 0.0:
+			mat.uv1_scale = Vector3(uv_scale, uv_scale, 1)
 	mat.roughness = 1.0
 	if emission > 0.0:
 		mat.emission_enabled = true
@@ -152,50 +163,34 @@ func _add_surface(st: SurfaceTool, name: String, color: Color, emission: float) 
 	add_child(mi)
 
 
-## 森林边缘的低矮树墙：绿色格子只要挨着路/水/桥，就长一丛。
-func _build_forest_walls() -> void:
+## 绿色部分按旧森林的做法种树：草地底 + tree.tscn，不再用圆柱树墙。
+func _build_forest_trees() -> void:
 	if _img == null:
 		return
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.06, 0.30, 0.12)
-	for gy in GRID_H:
-		for gx in GRID_W:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261121
+	for gy in range(0, GRID_H, 2):
+		for gx in range(0, GRID_W, 2):
 			var px := int((float(gx) + 0.5) * float(_img.get_width()) / float(GRID_W))
 			var py := int((float(gy) + 0.5) * float(_img.get_height()) / float(GRID_H))
 			if _kind_at(px, py) != Kind.FOREST:
 				continue
-			if not _touches_open(gx, gy):
+			if rng.randf() > 0.72:
 				continue
-			var wall := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = CELL * 0.42
-			cm.bottom_radius = CELL * 0.55
-			cm.height = 1.5
-			cm.radial_segments = 6
-			wall.mesh = cm
-			wall.position = Vector3(-HALF.x + (float(gx) + 0.5) * CELL,
-					0.75, -HALF.y + (float(gy) + 0.5) * CELL)
-			wall.material_override = mat
-			add_child(wall)
-
-
-func _touches_open(gx: int, gy: int) -> bool:
-	for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-		var nx: int = gx + d.x
-		var ny: int = gy + d.y
-		if nx < 0 or ny < 0 or nx >= GRID_W or ny >= GRID_H:
-			continue
-		var px := int((float(nx) + 0.5) * float(_img.get_width()) / float(GRID_W))
-		var py := int((float(ny) + 0.5) * float(_img.get_height()) / float(GRID_H))
-		if _kind_at(px, py) != Kind.FOREST:
-			return true
-	return false
+			var tree: Node3D = TREE_SCENE.instantiate() as Node3D
+			tree.position = Vector3(
+					-HALF.x + (float(gx) + 0.5) * CELL + rng.randf_range(-1.4, 1.4),
+					0.0,
+					-HALF.y + (float(gy) + 0.5) * CELL + rng.randf_range(-1.4, 1.4))
+			var s := rng.randf_range(0.8, 1.15)
+			tree.scale = Vector3(s, s, s)
+			add_child(tree)
 
 
 func _kind_at(px: int, py: int) -> int:
 	if py < 62:
 		return Kind.FOREST
-	if px >= 580 and px <= 820:
+	if px >= 640 and px <= 760:
 		if (py >= 390 and py <= 445) or (py >= 460 and py <= 515):
 			return Kind.BRIDGE
 		return Kind.WATER
