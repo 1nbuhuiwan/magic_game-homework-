@@ -11,8 +11,8 @@
 
 ![Sylwen 当前 21 帧参考](sylwen_pose_sheet_reference.png)
 
-**参考图用途**：这是游戏内已经验收并替换的 **法杖版 21 帧**（768×512），用来锁 Sylwen 的造型、法杖、比例、配色、描边和动作表布局。旧书版已废弃，不要再参考。
-**注意：参考图的 walk 行是失败示例（只有一条腿重复迈），不要照抄；walk 必须按 1.3 的 6 帧交替循环重画。**
+**参考图用途**：这是游戏内已经验收并替换的 **第三张去阴影版 21 帧**（768×512），用来锁 Sylwen 的造型、法杖、比例、配色、描边和动作表布局。旧书版已废弃。
+**参考图 walk 是当前最佳版本，但仍须按 1.3 的 6 帧交替循环验收；参考图与 1.3 冲突时以 1.3 为准。**
 **不是让你直接复制这张图**；用它做 img2img / 角色参考，生成新的 1536×1024 版本。
 
 ---
@@ -138,7 +138,7 @@ walk 3 contact B (mirror of walk 0);
 walk 4 down B (mirror of walk 1);
 walk 5 passing B (mirror of walk 2, loops back to walk 0).
 Every frame must visibly change at least one leg; both legs and boots visible; no duplicate poses; no sliding; root stays in place.
-The attached reference's walk row is the FAILED example (one leg repeating) - do not copy its walk row.
+The attached reference is the latest version; still follow the WALK CYCLE table below exactly.
 Row 3 y=512-767: attack 0, attack 1, attack 2, attack 3, attack 4 in cells 0-4; cell 5 empty.
 She raises/swings the staff in the attack poses, keeping it inside the cell.
 Row 4 y=768-1023: death 0, death 1, death 2, death 3, death 4, death 5 in cells 0-5.

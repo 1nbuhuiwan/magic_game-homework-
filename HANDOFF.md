@@ -620,4 +620,6 @@ cd /Users/Admin/Documents/codex_game
 - 每帧至少一条腿位置变化；至少一只脚离地 8~12px（最终 128）；身体上下 2px；禁止 6 张重复/只迈一条腿。
 - AI Prompt、负面词、验收清单、参考图说明同步；参考图的 walk 行明确标为失败示例，不要照抄。
 - 当前游戏内 walk 仍是旧帧，需按新标准重新生成后替换。
+- 第三张去阴影版已落地：21 帧替换 assets/sprites/actors/sylwen_player/；walk 6 帧来自该版；JPEG 白边残留少量白点，128 缩图可接受。
+
 
