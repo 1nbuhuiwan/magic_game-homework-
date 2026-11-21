@@ -12,7 +12,7 @@ func _setup() -> void:
 	await get_tree().create_timer(0.5).timeout
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = 155.0
+	cam.size = 210.0
 	cam.position = Vector3(0, 90, 0)
 	cam.rotation_degrees = Vector3(-90, 0, 0)
 	add_child(cam)

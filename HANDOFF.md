@@ -575,6 +575,9 @@ cd /Users/Admin/Documents/codex_game
 - 新增护法者祭坛/隐藏宝箱交互提示；地图原图 `docs/forest_doc_map.png`，实现俯视图 `docs/forest_map_ingame.png`。
 - 测试 **230 PASS** + `_forestshot` **12 PASS**；飞书 4 篇已刷新（游戏说明仍有 2 条图片资源警告，正文正常）。
 - 待续：护法者战斗、专属圣殿 BOSS、四殿堂更深效果、完整白路径/树墙碰撞。
+- **地形化修正**：森林改为 200×96 横向真实地形；深绿森林底 + 按图生成的白路/蓝色河面/木桥/边缘树墙；碰撞按图生成，玩家只能走白路与桥，不再贴图。出生在左、圣殿在右；整体从“圈”改为“横向长方形 + 曲折路”。
+- 全量 **230 PASS** + `_forestshot` **12 PASS**；新截图 `docs/森林新版.png`、`docs/forest_map_ingame.png`。
+
 
 
 
