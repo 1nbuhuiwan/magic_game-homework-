@@ -1,318 +1,228 @@
-# AI 生图美术规范 v1
+# AI 生图美术规范 v2 · Sylwen 精灵版（2026-11-21）
 
-> 给「文生图 / 图生图」用的**美学与形状**规范。
-> **不规定画布尺寸、像素网格、关节锚点**——那些由我们后期压缩/切图解决。
-> **硬性要求：透明背景 PNG，或去底后的异形成品图。**
+> **这份文件可以直接交给 AI 生图工具。**
+> 本版取代 v1 的“四法师”提示词；森林唯一主角是 **Sylwen（希尔薇）**。
+> 四元素改为 **火 / 冰 / 风 / 秘法微精灵**，只做 UI/开局/殿堂图标，不再做四个可玩法师。
+>
+> **先记两个尺寸：**
+> - AI 生成：**1536×1024**，6 列 × 4 行，每格 **256×256**。
+> - 最终入库：**768×512**，6 列 × 4 行，每格 **128×128**；Sylwen 共 **21 帧**。
+> - 四元素微精灵：最终 **96×96**；AI 可出 **1024×1024 的 2×2 图标表**（每格 512）。
 
-**一句话版**：单个主体 + 正面/俯视 + 粗深色轮廓 + 平涂有限色 + 透明底；**不写尺寸，不要求像素画**。
+![Sylwen 当前 21 帧参考](sylwen_pose_sheet_reference.png)
+
+**参考图用途**：这是游戏内已经验收的 21 帧（768×512），用来锁 Sylwen 的造型、比例、配色、描边和动作表布局。
+**不是让你直接复制这张图**；用它做 img2img / 角色参考，生成新的 1536×1024 版本。
 
 ---
 
-## 0. 和旧规范的关系
+## 1. 直接生成：Sylwen 1536×1024 动作表
 
-| | 旧版（分件，已归档） | 本版 |
+### 1.1 精确规格
+
+| 项目 | AI 生成 | 最终入库 |
 | --- | --- | --- |
-| 给谁 | 程序化像素画 / 手工分件 | AI 生图 |
-| 规定 | 64×64、行号、枢轴、1px 描边 | **只规定美学、形状、剪影、配色** |
-| 尺寸 | 精确到像素 | **不要求**，出图后我们自己压 |
-| 风格 | 必须是像素画 | **不要求像素画**；插画 / 卡通 / 矢量感都行 |
+| 整张画布 | **1536×1024** | **768×512** |
+| 网格 | **6 列 × 4 行** | 6 列 × 4 行 |
+| 单格 | **256×256** | **128×128** |
+| 角色中轴 | 每格 x=128 | 每格 x=64 |
+| 脚底基线 | 每格 y=254 | 每格 y=127 |
+| 可视身高 | 232 px | 116 px |
+| 头顶留白 | 约 22 px | 约 11 px |
+| 背景 | 透明；不稳定时纯品红 #FF00FF | 透明 RGBA |
+| 帧率 | — | **15 FPS** |
+| 帧数 | 21 个姿势 + 3 空格 | 21 帧 + 3 空格 |
 
-旧版里「必须 64×64、脚底第 64 行、中轴第 32 列」这类硬指标，**不要写进 AI 提示词**——AI 做不到，只会把画面搞坏。尺寸在后期统一处理。
+### 1.2 6×4 格子映射（必须严格按这个放）
 
-2026-11-16 起角色改为 **全身帧动画 15 FPS**（见第 7 节）；旧分件规格归档在 `docs/美术标准_分件旧版.md`。
+| 行（y） | 列 0 | 列 1 | 列 2 | 列 3 | 列 4 | 列 5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 第 1 行 y=0–255 | idle 0 | idle 1 | idle 2 | idle 3 | 空 | 空 |
+| 第 2 行 y=256–511 | walk 0 | walk 1 | walk 2 | walk 3 | walk 4 | walk 5 |
+| 第 3 行 y=512–767 | attack 0 | attack 1 | attack 2 | attack 3 | attack 4 | 空 |
+| 第 4 行 y=768–1023 | death 0 | death 1 | death 2 | death 3 | death 4 | death 5 |
 
----
-
-## 1. 硬性输出要求（不满足就重出）
-
-1. **单个主体**，完整入画，不裁切；四周留 8%~15% 空白。
-2. **透明背景（alpha）**：不要白底、灰格、场景、地面、投影、边框、文字、水印、签名。
-3. 主体与背景**分离干净**；异形轮廓（透明底上的剪影）最好。
-4. 角色 / 怪物：头顶不切、脚底（或最低点）完整。
-5. **不要画地面接触阴影**（引擎会按体型画）；也不要把光晕画到背景里。
-6. 主体自身要有完整明暗，不靠背景衬托。
-
-> **透明底不稳定时**：让模型画在**纯品红 `#FF00FF` 或纯绿 `#00FF00`** 的纯色底上（不要渐变、不要投影），后期一键抠掉。
-> **不要用白底**——白边最难抠。
-
----
-
-## 2. 统一美学（所有图共用）
-
-- **2.5D 俯视世界里的立绘**：角色 / 怪物 / 道具是**正对镜头**的广告牌，不是 3/4 场景插画。
-- **剪影优先**：缩到 64 像素还认得出是谁 / 是什么。先看形状，再看细节。
-- **硬边、平涂、有限色阶**：每种材质 3~4 档明暗；允许轻微笔触 / 噪点，但不要照片写实、不要 3D 渲染、不要景深、不要复杂渐变。
-- **粗深色外轮廓**（`#1E1826` 系）：出图分辨率下 2~4px 即可，后期会缩成 1px。
-- **左上方来光**：亮部在左上、暗部在右下；不要从背后打光。
-- **配色克制**：一张图 3~4 个主色 + 描边；最多一个高饱和强调色（眼睛 / 宝石 / 酸囊 / 火焰核心）。
-- **正面站姿**：角色双脚分开、双臂自然下垂或微张；**不要攻击 / 奔跑 / 跳跃姿势**（游戏里要动）。
-- **不要**：多主体、镜像复制、分屏、UI 框、文字、标签、签名、背景装饰。
-
-**风格词建议**：
-```text
-stylized 2.5D game asset, flat colors, chunky readable silhouette,
-thick dark outline, limited palette, clean alpha cutout
-```
-**不要**把 `pixel art` 当唯一风格词（模型容易过度像素化、直接缩成 64px）。可以加 `pixel-art-inspired` 作为弱修饰。
+- 空格必须完全透明，不能画占位小人、文字、网格线、编号。
+- 每一格的角色比例、服装、配色、线宽、光源完全一致。
+- 帧内不要画位移；脚底/中轴每格一致。
 
 ---
 
-## 3. 形状语言
+## 2. Sylwen 设计锁（提示词必须写死）
 
-### 3.1 角色（法师 / 维度主角）
+**森林精灵，不是法师。**
 
-- 正面站立，头身比约 **1 : 4 ~ 1 : 5**（头略大，剪影更可读）。
-- 身份特征必须**正面可辨**：尖顶帽、长耳朵、背鳍、垂发、骨角、泥壳、火焰头发……
-- 长袍 / 披风：A 字下摆，**不要完全盖住腿**（要能看出腿的轮廓）。
-- 五官简化：眼白 + 瞳孔，或两个发光眼点；不要写实鼻子 / 嘴唇 / 牙齿。
-- 手可以简化成 2~3 根手指 / 手套 / 鳍。
-- 武器如果画，单独一根、竖直或斜握，不要横跨整个画面。
-- **整身像优先**；如果要做动画，按第 7 节的**全身帧 / pose sheet** 出（idle / walk / attack / death）——**不要拆 5 件 rig**；15 FPS 是播放帧率，不是每动作 15 张。
+- 白色/象牙色长发，尖耳，浅肤色，绿色眼睛。
+- 墨绿色连衣裙/束腰短袍，A 字下摆，能看见腿。
+- 棕色皮带；右侧腰前抱一本 **红棕色小法术书**。
+- 细枝/荆棘头冠（深棕）；灰褐色短靴。
+- 3/4 正面全身；头身比约 1:4.5；五官简化。
+- **禁止**：尖顶法师帽、长袍、胡子、法杖、法师塔、魔法阵背景、写实皮肤、3D 渲染。
+- 身份必须正面可辨：**白长发 + 尖耳 + 绿裙 + 棕色书 + 荆棘冠**。
 
-### 3.2 敌人
+### 配色
 
-- **剪影先行的威胁感**：尖刺、大嘴、驼背、长臂、鼓包、酸囊——形状说明它怎么威胁你。
-- **颜色 = 属性**：火橙、冰蓝、风青、水蓝、暗紫、秘法紫；身体主色 + 一个高饱和强调部位。
-- 朝向：**朝右**画（代码用 `flip_h` 翻向左）；如果画正面，必须左右可辨。
-- 脚底 / 最低点完整；史莱姆这类软体可以没有脚，但要有一个明确的"落地最低点"。
-- 体型层级：小怪 < 精英 < BOSS；BOSS 要明显大一圈、轮廓更复杂。
-
-### 3.3 场景道具
-
-- **45° 俯视**：树冠 / 石头顶 / 井口 / 屋顶的顶面要看得见。
-- 底部平、能"落地"；不要透视消失点。
-- 单个道具、透明背景；**不要把地面、草丛、阴影一起画进图里**。
-- 树 / 灌木 / 石头这类近似旋转体，正面和侧面差别要小（广告牌会转向相机）。
-- 房子**不要用精灵**（引擎用几何体）；如果只是要一张概念图，可以画，但标注"仅参考"。
-- 贴在别的东西上的细节（墙上的窗、桌上的蜡烛）**必须画进同一张母体图**——否则广告牌转向时会滑位。
-
-### 3.4 法术 / 弹体 / 图标
-
-- 中心对称、发光核心、**不要外框 / 底板**；透明背景。
-- 图标：正对镜头、厚笔画、单色可辨；不要文字、不要细线、不要写实材质。
-- 弹体：圆形 / 菱形 / 水滴形，核心亮、边缘暗；缩到 16px 仍能分辨属性色。
-
----
-
-## 4. 调色板（建议值，不强制逐像素）
-
-- **描边 / 墨色**：`#1E1826`
-- **皮肤**：`#F2CEA6` / 暗 `#C69870`
-- **属性主色**：
-
-| 属性 | 主色 | 亮部 | 暗部 |
+| 部位 | 主色 | 亮部 | 暗部 |
 | --- | --- | --- | --- |
-| 火 | `#C8543C` | `#FCBE6C` | `#7A2E24` |
-| 冰 | `#6EA0D8` | `#D0EEFF` | `#3E5072` |
-| 风 | `#60BAA8` | `#C6F8EA` | `#3A5C58` |
-| 水 | `#6098E2` | `#A6CAEC` | `#3A5484` |
-| 暗 | `#5E54B6` | `#AA9AF2` | `#3E325C` |
-| 秘法 | `#9686EC` | `#C6C0D4` | `#4A4272` |
+| 描边 | #1E1826 | — | — |
+| 皮肤 | #F2CEA6 | #FFE1C0 | #C69870 |
+| 头发 | #F5F1E8 | #FFFFFF | #C9C1B8 |
+| 绿裙 | #2F6B3A | #3F8A4A | #1E4528 |
+| 皮带/头冠 | #6A4A2A | #A56A3A | #3E2A18 |
+| 法术书 | #8A3A2A | #C05A3A | #4E1E16 |
+| 靴子 | #3A3A3A | #5A5A5A | #202020 |
+| 眼睛 | #7FBF6A | #B8E89A | #3F6A32 |
 
-角色 / 怪物：每张 **3~4 个主色 + 描边**，不要彩虹渐变。
-
----
-
-## 5. 通用提示词模板
-
-```text
-A single [SUBJECT], centered, full body, facing the camera, 10% margin.
-Stylized 2.5D game asset for a top-down action game: chunky readable silhouette,
-flat colors, 3-4 tone cel shading, thick dark outline (#1E1826), left-top light,
-limited palette, crisp clean edges, no gradients, no photorealism, no 3D render.
-Transparent background, isolated cutout, no ground, no shadow, no border,
-no text, no watermark, one subject only.
-```
-
-**负面提示词**：
-```text
-background, floor, ground, shadow, gradient background, vignette, frame, border,
-text, watermark, signature, multiple subjects, mirrored copy, photorealistic,
-3D render, depth of field, blurry, noisy texture, cropped, cut off, extra limbs
-```
-
-> 透明底不稳定时，把最后一句换成：
-> `solid pure magenta background (#FF00FF), no shadow, no gradient`，后期抠掉。
+- 最终 16~24 色；1px 深色描边；左上光。
+- 生成时可以更细，但后期会收敛到 24 色以内。
 
 ---
 
-## 6. 分资产提示词示例
+## 3. 可直接复制的 Prompt（英文）
 
-### 6.1 法师（火 / 冰 / 风 / 秘法）
+> 把下面整段复制给 AI。若工具支持参考图，同时上传上方 `sylwen_pose_sheet_reference.png`。
 
 ```text
-A single front-facing chibi wizard, full body, standing, arms slightly out.
-Tall pointed wizard hat with the tip bent to one side, long A-line robe,
-small round boots, simple face with two eyes, no weapon.
-[ELEMENT] palette: robe [ROBE], trim [TRIM], beard [BEARD].
-Chunky silhouette, flat colors, thick dark outline, left-top light,
-transparent background, no ground, no shadow, no text.
+Create ONE 1536x1024 px RGBA sprite sheet, exactly 6 columns x 4 rows, 256x256 px per cell,
+no gutters, no grid lines, no borders, no text, no labels.
+
+Character: Sylwen, a forest elf girl. Long ivory-white hair, pointed ears, pale skin,
+green eyes, dark green belted tunic dress with A-line hem, brown leather belt,
+a small red-brown spellbook held at her waist, a thin brown thorn-branch circlet,
+grey-brown short boots. No wizard hat, no long robe, no beard, no staff.
+Full body, front 3/4 view, centered in every cell at x=128, feet baseline y=254,
+visible body height 232 px, top of head around y=22.
+
+Same character, same outfit, same palette, same proportions, same lighting in every cell.
+Chunky readable silhouette, flat colors, 3-4 tone cel shading, thick dark outline (#1E1826),
+left-top light, crisp pixel-art-inspired edges, no anti-aliasing at final size.
+
+Layout:
+Row 1 y=0-255: idle 0, idle 1, idle 2, idle 3 in cells 0-3; cells 4-5 completely empty/transparent.
+Row 2 y=256-511: walk 0, walk 1, walk 2, walk 3, walk 4, walk 5 in cells 0-5.
+Row 3 y=512-767: attack 0, attack 1, attack 2, attack 3, attack 4 in cells 0-4; cell 5 empty.
+Row 4 y=768-1023: death 0, death 1, death 2, death 3, death 4, death 5 in cells 0-5.
+
+Transparent background. No ground, no shadow, no frame, no text, no watermark.
 ```
 
-| 属性 | 长袍 | 装饰 / 滚边 | 胡子 |
-| --- | --- | --- | --- |
-| 火 | `#C8543C` | `#FCBE6C` | `#D88240` |
-| 冰 | `#6EA0D8` | `#D0EEFF` | `#E6F0FA` |
-| 风 | `#60BAA8` | `#C6F8EA` | `#AA9E62` |
-| 秘法 | `#5E54B6` | `#AA9AF2` | `#C6C0D4` |
+### 负面 Prompt
 
-### 6.2 维度主角
+```text
+wizard hat, pointed hat, long robe, beard, staff, mage, wizard, multiple characters,
+different outfit, different palette, changing proportions, 3D render, photorealistic skin,
+strong perspective, background, floor, ground shadow, text, watermark, frame, border,
+grid lines, labels, extra limbs, cropped head, cut feet, blurry, anti-aliased edges
+```
 
-| 主角 | 形状关键词 | 配色关键词 |
-| --- | --- | --- |
-| 精灵（森林） | 尖耳、尖顶帽、长袍、正面站姿 | 火 / 冰 / 风 / 秘法四选一 |
-| 骷髅人（沙漠） | 风化骨架、破布风帽、肋骨可见、骨刀 | 骨白 + 沙黄，风属性青灰点缀 |
-| 鲨鱼娘（海洋） | 背鳍当帽子、白肚、鳃裂、金眼、蹼足 | 蓝灰皮 + 白肚 + 深蓝鳍 |
-| 泥人（污地） | 不规则泥壳、鼓包、滴落泥浆、短粗四肢 | 棕绿泥色 + 湿亮高光 |
+### 透明底不稳定时
 
-> 鸟人（天空）与地下城·鼠人已删除，**不要再生成**。
+把最后一句换成：
 
-### 6.3 敌人
+```text
+solid pure magenta background (#FF00FF), no shadow, no gradient, no ground
+```
 
-| 敌人 | 形状关键词 | 配色 |
-| --- | --- | --- |
-| 史莱姆 | 水滴形、软体、顶部高光、无脚 | 半透明青绿 |
-| 魔兽 | 四足、驼背、低头、蓄力前倾 | 棕毛 + 暗棕 |
-| 哥布林 | 瘦小、大耳、长鼻、破布、扔石头 | 绿皮 + 土黄 |
-| 喷酸怪 | 圆鼓肚子、酸囊、短腿、喷口 | 黄绿酸色 + 亮酸囊 |
-| 森林巨熊（BOSS） | 巨大四足、肩高、厚毛、冰属性 | 棕毛 + 冰蓝高光 |
-| 神秘人（剧情） | 罩身长袍、兜帽全黑、两点发光眼、下摆散成雾 | 深紫 + 冷蓝眼 |
+后期抠品红，不要用白底。
 
-### 6.4 场景道具
+### 如果工具最大只能 1024×1024
 
-| 道具 | 形状关键词 |
+不要擅自把 6×4 压成 170px 格。改为：
+- 按动作分 4 张：idle / walk / attack / death，每张 1024×1024 的 3×2 pose sheet；
+- 仍然同一角色、同一套配色/比例；
+- 最终按本文 6×4 / 128 规则重排。
+但如果工具支持 1536×1024，**优先直接出本文的 6×4**。
+
+---
+
+## 4. 四元素微精灵图标（96×96）
+
+四个旧“法师”不再画。要画的是 **非人形元素小精灵**：漂浮、结晶核心、没有脸/帽子/长袍/胡子/法杖。
+
+### 4.1 AI 生成规格
+
+| 项目 | 值 |
 | --- | --- |
-| 树 | 锥形 / 团状树冠，短树干，顶面可见 |
-| 石头 | 圆钝，顶面平，底部宽 |
-| 灌木 | 低矮团状，轮廓毛糙 |
-| 仙人掌 | 柱状 + 侧臂，顶部圆 |
-| 珊瑚 | 分叉，顶部圆钝 |
-| 泥堆 | 低矮鼓包，表面湿 |
-| 熔岩岩 | 黑岩 + 橙色裂缝 |
-| 冰锥 | 尖锥，蓝白，半透明感 |
-| 水井 / 木桶 / 栅栏 / 路牌 | 顶面可见，底部平 |
+| AI 图 | **1024×1024 RGBA**，2×2，每格 512×512 |
+| 最终 | **96×96 RGBA**，每张单独导出 |
+| 主体 | 一个漂浮元素精灵；透明底；无地面/阴影/文字/边框 |
+| 风格 | 同 Sylwen：平涂、粗深色描边、左上光、3~4 档明暗 |
 
-### 6.5 图标 / 弹体
+### 4.2 四格设计
 
-- **魔法书**：皮革书封 + 单个字形 + 底部 1~3 个小方块；正对镜头，无文字。
-- **技能图标**：粗字形 / 符号，单色 + 墨描边。
-- **弹体**：中心亮、边缘暗，透明底。
-
----
-
-## 7. 全身帧动画（15 FPS）
-
-2026-11-16 起，角色不再做 5 件分件 / 骨骼；改为整张全身帧序列，15 FPS 播放。
-旧分件流程已归档在 docs/美术标准_分件旧版.md，仅供参考。
-
-### 7.1 目标
-
-- 一个角色一张全身图，不拆头/手/腿。
-- 每个动作 4~6 张全身帧；15 FPS 播放（单帧 66.7ms）。
-- 15 FPS 是播放帧率，不是每个动作 15 张。
-- 帧内不画位移；脚底/中轴每帧一致。
-
-### 7.2 帧数
-
-| 动作 | 帧数 | 15 FPS 时长 | 循环 |
+| 格 | 元素 | 造型 | 主色 |
 | --- | --- | --- | --- |
-| idle | 4 | 267ms | loop |
-| walk | 6 | 400ms | loop |
-| run | 6 | 400ms | loop（可选） |
-| attack | 5 | 333ms | once |
-| hit | 2 | 133ms | once（可选） |
-| death | 6 | 400ms | once，停最后一帧 |
-| spawn | 4 | 267ms | once（可选） |
+| 左上 | 火 | 小火苗/余烬精灵，红色结晶核心，短火尾 | #C8543C / #FCBE6C / #7A2E24 |
+| 右上 | 冰 | 冰晶/雪花精灵，青白结晶核心，冷雾 | #6EA0D8 / #D0EEFF / #3E5072 |
+| 左下 | 风 | 青绿旋风/羽毛精灵，风环核心 | #60BAA8 / #C6F8EA / #3A5C58 |
+| 右下 | 秘法 | 紫色符文球/星尘精灵，金色符文核心 | #9686EC / #C6C0D4 / #4A4272 |
 
-最低四套：idle / walk / attack / death。
+### 4.3 可直接复制的 Prompt
 
-### 7.3 生成流程
+```text
+Create ONE 1024x1024 px RGBA icon sheet, exactly 2 columns x 2 rows, 512x512 px per cell,
+no gutters, no grid lines, no text, transparent background.
 
-> **2026-11-18 已落地**：提示词模板 + 抠底/切图/对齐/压缩脚本 +
-> 验收脚本，见 [全身帧生产流程.md](全身帧生产流程.md)。
-> 实测有效的做法：**纯品红底**（不要白底、不要棋盘格）+ 基准图做 img2img 参照
-> + 3×2 pose sheet。
+Four floating elemental micro-spirits, NOT humanoid, NO faces, NO wizard hats, NO robes, NO beards:
+top-left: fire ember wisp with a red-orange crystal core and short flame tail;
+top-right: ice crystal wisp with a cyan-white crystal core and cold mist;
+bottom-left: wind swirl wisp with a teal-green ring core and feather-like swirl;
+bottom-right: arcane rune orb with a violet crystal core and golden rune ring.
+Each spirit centered in its cell, single subject, chunky readable silhouette,
+flat colors, thick dark outline (#1E1826), left-top light, 3-4 tone cel shading,
+crisp edges, no ground, no shadow, no frame, no text.
+```
 
-1. 先出一张全身基准图（正面/3/4 正面），锁死比例、配色、描边、光。
-2. 用同一参考图/seed 出 pose sheet：一张图里 4~6 个姿势。
-3. 不要逐帧单独抽卡；AI 保持不了一致性。
-4. 1024 出图 → 抠品红底 → 按"站立姿势"归一化 → 缩到 64 → 固定调色板 → 补 1px 描边 → 对齐脚底/中轴。
-5. Aseprite 开 15 FPS 时间轴 + onion skin：对齐脚底/中轴、修首尾循环、补 10~20 个像素。
+### 4.4 负面 Prompt
 
-### 7.4 提示词模板
+```text
+human, humanoid, face, wizard hat, robe, beard, staff, mage, character, background,
+ground, shadow, text, watermark, frame, border, grid lines, multiple subjects per cell,
+photorealistic, 3D render, blurry
+```
 
-pose sheet（推荐）：
+**最终导出：**
 
-    One character, [CHARACTER], front 3/4 view, a 3x2 pose sheet on a transparent background:
-    idle, walk contact, walk passing, attack windup, attack release, death.
-    Same outfit, same palette, same lighting, same proportions in every pose.
-    Chunky silhouette, flat colors, thick dark outline, left-top light, no ground, no shadow, no text.
+```text
+assets/sprites/ui/portrait_fire.png     96×96
+assets/sprites/ui/portrait_ice.png      96×96
+assets/sprites/ui/portrait_wind.png     96×96
+assets/sprites/ui/portrait_arcane.png   96×96
+```
 
-单帧（图生图/参考）：
-
-    [CHARACTER], [ACTION] pose, front 3/4 view, full body, same outfit and palette as the reference,
-    chunky silhouette, flat colors, thick dark outline, left-top light, transparent background,
-    no ground, no shadow, no text.
-
-负面词：
-
-    different character, changing outfit, changing palette, 3D render, realistic skin, strong perspective,
-    background, ground shadow, text, watermark, frame
-
-### 7.5 后期对齐 / 循环
-
-- 64×64；脚底第 64 行、中轴 x=32；每帧一致。
-- 15 FPS；loop 动作首尾接得上；attack 末帧回 idle。
-- 调色板 DB32 / Endesga 32；1px #1E1826 描边；NEAREST。
-- 帧文件命名：assets/sprites/actors/<id>/<action>_<nn>.png。
-
-### 7.6 验收
-
-- [ ] 角色是全身帧，不是 5 件分件
-- [ ] 每个动作 4~6 张，15 FPS 播放
-- [ ] 脚底/中轴每帧一致
-- [ ] 循环首尾接得上
-- [ ] 同一角色跨帧比例/配色/线宽一致
-- [ ] 透明底，无地面/阴影/文字
+> 旧的 `portrait_*.png` 是尖帽法师头像，必须全部替换，不能继续用。
 
 ---
 
-## 8. 后期压缩（我们做，不是 AI 的要求）
+## 5. 后期处理（我们做，不是 AI 的要求）
 
-| 步骤 | 做法 |
-| --- | --- |
-| 1 | 收图：优先透明 PNG；品红底先抠底 |
-| 2 | 裁剪到主体包围盒，留 2~4px 透明边 |
-| 3 | 缩到目标尺寸：角色 / 小怪 64×64，BOSS 128×88，图标 64×64，道具按世界尺寸 |
-| 4 | 缩小用 **NEAREST**（保硬边）；必要时先 2× 再缩 |
-| 5 | 收敛调色板到 16~24 色；补 1px `#1E1826` 描边 |
-| 6 | 去半透明毛边：alpha 二值化，边缘补实色 |
-| 7 | 存 PNG（RGBA），放进 `assets/sprites/...` |
-
-> 目标尺寸只在**后期**用；给 AI 的提示词里**不要写数字尺寸**。
+1. 收 1536×1024 透明 PNG；品红底先抠底。
+2. 按 6×4 切成 24 个 256×256 格；空格保留透明。
+3. 只保留 21 个有效帧，按 idle/walk/attack/death 重命名。
+4. 归一化：中轴 128→64，脚底 254→127，可视身高 232→116。
+5. 缩到 128×128（NEAREST），收敛到 24 色以内，补 1px `#1E1826` 描边。
+6. 去半透明毛边：alpha 二值化，边缘补实色。
+7. 存单帧：`assets/sprites/actors/sylwen_player/<action>_<nn>.png`。
+8. 归档完整 768×512：`sylwen_pose_sheet_768x512.png`。
 
 ---
 
-## 9. 验收清单
+## 6. 验收清单
 
-- [ ] PNG 有 alpha 通道，背景全透明（或已去底）
-- [ ] 单张资产只有一个主体；pose sheet 只重复同一个角色
-- [ ] 缩到 64px 仍认得出剪影
-- [ ] 3~4 个主色 + 深色描边，没有彩虹渐变
-- [ ] 左上来光，暗部统一
-- [ ] 没有地面、阴影、文字、水印、边框
-- [ ] 单张资产是正面站姿；动画帧按第 7 节动作表出 pose
-- [ ] 属性和配色对得上
-- [ ] 如果是动画：同一角色同一朝向 / 比例 / 调色板
-- [ ] 如果是动画：脚底 / 中轴一致，循环首尾接得上
+- [ ] 整张 1536×1024，严格 6×4，每格 256；没有网格线/文字
+- [ ] 角色是 Sylwen：白长发、尖耳、绿裙、棕色书、荆棘冠
+- [ ] **没有**法师帽/长袍/胡子/法杖
+- [ ] 21 帧：idle4/walk6/attack5/death6；3 个空格透明
+- [ ] 每格脚底/中轴/比例/配色一致
+- [ ] 透明底（或纯品红可抠）；无地面/阴影/文字/边框
+- [ ] 最终 128×128、脚底 y=127、中轴 x=64、15 FPS
+- [ ] 四微精灵 96×96、非人形、四元素可辨、无旧法师头像
 
----
+## 7. 不要做的事
 
-## 10. 不要做的事
-
-- ❌ 在提示词里写 `64×64`、`pixel grid`、`16-bit exact`、锚点行号
-- ❌ 要求 AI 直接命中精确锚点 / 64×64（它做不到）；全身帧按第 7 节出，脚底/循环后期做
-- ❌ 要求 AI 一次出 15 张精确帧；先出 pose sheet，再逐帧修
-- ❌ 白底、灰格底、场景底、投影
-- ❌ 多主体、拼图、四视图、角色设定表（pose sheet 除外：同一角色的动作姿势表可以）
-- ❌ 写实皮肤 / 布料纹理、3D 渲染、景深、强透视
+- ❌ 再画四个尖帽法师 / 四个换色法师
+- ❌ 把 Sylwen 画成法师（尖帽、长袍、胡子、法杖）
+- ❌ 让 AI 直接出 64×64（本版 Sylwen 是 128；AI 出 1536 再缩）
+- ❌ 多角色、四视图、角色设定表（pose sheet 除外）
+- ❌ 白底/灰格底/场景底/地面阴影
+- ❌ 写实皮肤、3D 渲染、景深、强透视
