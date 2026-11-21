@@ -9,6 +9,8 @@ extends Node
 
 signal loadout_changed(primary: MageData)
 signal acquired_changed(primary: MageData, acquired: Array)
+## TAB 切换当前出战加护时发出。
+signal active_changed(active: MageData)
 
 const MAGE_DIR := "res://resources/mages"
 
@@ -17,6 +19,9 @@ var all: Array[MageData] = []
 ## 当前初始元素（森林）或维度主角。
 var primary: MageData = null
 var primary_index: int = -1
+## 当前出战加护（TAB 切换）；初始等于开局选的元素。
+var active: MageData = null
+var active_index: int = -1
 ## 已获得的元素下标（含初始元素）。
 var acquired: Array[int] = []
 
@@ -34,10 +39,13 @@ func set_loadout(p_primary: int) -> void:
 		return
 	primary_index = posmod(p_primary, all.size())
 	primary = all[primary_index]
+	active = primary
+	active_index = primary_index
 	acquired = [primary_index]
 	_apply_tolerance()
 	loadout_changed.emit(primary)
 	acquired_changed.emit(primary, acquired_data())
+	active_changed.emit(active)
 
 
 ## 维度主角专用：不走森林微精灵列表。
@@ -46,10 +54,13 @@ func set_hero(data: MageData) -> void:
 		return
 	primary = data
 	primary_index = -1
+	active = data
+	active_index = -1
 	acquired.clear()
 	_apply_tolerance()
 	loadout_changed.emit(primary)
 	acquired_changed.emit(primary, [])
+	active_changed.emit(active)
 
 
 ## 殿堂获得一个元素微精灵的加护。重复获取返回 false。
@@ -59,6 +70,9 @@ func acquire(index: int) -> bool:
 	if index in acquired:
 		return false
 	acquired.append(index)
+	if active == null:
+		active = primary
+		active_index = primary_index
 	_apply_tolerance()
 	acquired_changed.emit(primary, acquired_data())
 	return true
@@ -78,11 +92,24 @@ func acquired_data() -> Array:
 
 
 func active_mage() -> MageData:
-	return primary
+	return active if active != null else primary
+
+
+## TAB：在已获得的加护（含初始）之间循环切换。
+func cycle_active() -> void:
+	if acquired.size() <= 1:
+		return
+	var current := acquired.find(active_index)
+	if current < 0:
+		current = 0
+	active_index = acquired[(current + 1) % acquired.size()]
+	active = all[active_index]
+	active_changed.emit(active)
 
 
 func active_spell() -> SpellData:
-	return primary.spell if primary != null else null
+	var mage := active_mage()
+	return mage.spell if mage != null else null
 
 
 func active_element() -> int:
@@ -127,6 +154,7 @@ func loadout_summary() -> String:
 func to_dict() -> Dictionary:
 	return {
 		"primary_index": primary_index,
+		"active_index": active_index,
 		"acquired": acquired.duplicate(),
 	}
 
@@ -143,9 +171,14 @@ func from_dict(data: Dictionary) -> void:
 			var i := int(value)
 			if i >= 0 and i < all.size() and not i in acquired:
 				acquired.append(i)
+	active_index = int(data.get("active_index", primary_index))
+	if not active_index in acquired:
+		active_index = primary_index
+	active = all[active_index]
 	_apply_tolerance()
 	loadout_changed.emit(primary)
 	acquired_changed.emit(primary, acquired_data())
+	active_changed.emit(active)
 
 
 func _all_active_data() -> Array:

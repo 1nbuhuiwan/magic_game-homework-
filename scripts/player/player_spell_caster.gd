@@ -129,7 +129,7 @@ func _forest_process() -> void:
 		_forest_attack(BASIC_SPELL, false, true)
 	# J：单按一次；按住时冷却一到就继续放。
 	if Input.is_action_pressed("elemental_attack") and _elemental_cd <= 0.0:
-		_forest_attack(Mage.primary_spell(), true, false)
+		_forest_attack(Mage.active_spell(), true, false)
 
 
 func _forest_attack(spell: SpellData, push_stats: bool, is_basic: bool) -> void:
@@ -171,7 +171,7 @@ func _melee_swing() -> void:
 		rig.play_attack()
 	_melee_sweep(dir)
 	# 表现：一道贴在主角身下的扇形短弧（锚死；约束见 scripts/fx/melee_sweep.gd）
-	var element := Mage.primary_element()
+	var element := Mage.active_element()
 	var tint := Elements.tint(element) if element != Elements.Kind.NONE else Color(0.96, 0.94, 0.86)
 	MeleeSweepFx.spawn(get_parent() as Node3D, dir, MELEE_RANGE,
 			Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0), 1.0))
@@ -193,7 +193,7 @@ func _has_melee_target() -> bool:
 func _melee_sweep(dir: Vector3) -> int:
 	var spell := current_spell()
 	var base := spell.damage if spell != null else 10.0
-	var element := Mage.primary_element()
+	var element := Mage.active_element()
 	var cos_limit := cos(deg_to_rad(MELEE_ARC_HALF_DEGREES))
 	var hits := 0
 	for node in get_tree().get_nodes_in_group("enemy"):
@@ -223,7 +223,7 @@ func _melee_sweep(dir: Vector3) -> int:
 
 
 func current_spell() -> SpellData:
-	return Mage.primary_spell()
+	return Mage.active_spell()
 
 
 func power_scale() -> float:

@@ -7,6 +7,10 @@ func _ready() -> void:
 	_setup.call_deferred()
 
 func _setup() -> void:
+	_check(_first_key("switch_guardian") == KEY_TAB, "TAB 切换加护")
+	Mage.acquire(1)
+	Mage.cycle_active()
+	_check(Mage.active_index == 1, "TAB 循环到第二个加护")
 	_check(_first_key("skill_priest") == KEY_N, "恢复法术在 N")
 	_check(_first_key("skill_warrior") == KEY_M, "力量法术在 M")
 	_check(_first_key("skill_hero") == KEY_I, "原 V 技能在 I")

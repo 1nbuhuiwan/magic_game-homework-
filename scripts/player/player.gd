@@ -45,6 +45,7 @@ func _ready() -> void:
 	interact_area.area_entered.connect(_on_interact_area_entered)
 	interact_area.area_exited.connect(_on_interact_area_exited)
 	Mage.loadout_changed.connect(_on_loadout_changed)
+	Mage.active_changed.connect(_on_active_changed)
 	# 主角专属数值变了（比如骷髅人长成凡人）就重染一次
 	HeroStats.changed.connect(_sync_hero_tint)
 	_on_loadout_changed(Mage.primary)
@@ -87,6 +88,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			_dump_suspect_fx()
 			get_viewport().set_input_as_handled()
 			return
+	# TAB 切换已获得加护（初始 + 殿堂）。
+	if event.is_action_pressed("switch_guardian"):
+		Mage.cycle_active()
+		get_viewport().set_input_as_handled()
+		return
 	# 对话进行中由对话框优先消费输入，这里不再触发交互。
 	if DialogueSystem.is_active():
 		return
@@ -160,7 +166,7 @@ func _execute(target: Node3D) -> void:
 	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
 	global_position = target.global_position + away * 1.2
 
-	var element := Mage.primary_element()
+	var element := Mage.active_element()
 	var kind: Variant = target.get("element")
 	var defender: int = kind if kind != null else -1
 	var label := Elements.effectiveness_label(element, defender)
@@ -220,8 +226,12 @@ func _on_loadout_changed(_primary: MageData) -> void:
 	_sync_palette()
 
 
+func _on_active_changed(_active: MageData) -> void:
+	_sync_palette()
+
+
 func _sync_palette() -> void:
-	var mage := Mage.primary
+	var mage := Mage.active_mage()
 	if mage == null or mage.spell == null:
 		return
 	var want := mage.rig_sprite

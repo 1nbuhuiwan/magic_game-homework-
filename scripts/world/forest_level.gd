@@ -13,6 +13,7 @@ const HALF := Vector2(WORLD.x * 0.5, WORLD.y * 0.5)
 const CELL := 2.0
 const GRID_W := 100
 const GRID_H := 48
+const ENEMY_CAP := 28
 
 const HALL_POSITIONS := [
 	Vector3(-61, 0, 16),
@@ -45,6 +46,7 @@ var phase: int = 0
 var time_left: float = 0.0
 var difficulty: float = 0.0
 var _img: Image = null
+var _spawn_cd: float = 3.0
 
 
 func is_new_forest() -> bool:
@@ -70,6 +72,18 @@ func _ready() -> void:
 	_build_hidden_cache()
 	_build_temple_gate()
 	_spawn_enemies()
+
+
+func _process(delta: float) -> void:
+	_spawn_cd -= delta
+	if _spawn_cd > 0.0:
+		return
+	if enemies.get_child_count() >= ENEMY_CAP:
+		_spawn_cd = 2.0
+		return
+	for i in 2:
+		_spawn_one()
+	_spawn_cd = 3.0
 
 
 func _hide_old_props() -> void:
@@ -215,7 +229,7 @@ func _build_walkable_walls() -> void:
 				var px := int((float(gx) + 0.5) * iw / float(GRID_W))
 				var py := int((float(gy) + 0.5) * ih / float(GRID_H))
 				var kind := _kind_at(px, py)
-				blocked = kind != Kind.PATH and kind != Kind.BRIDGE
+				blocked = kind == Kind.WATER
 			if blocked and run_start < 0:
 				run_start = gx
 			elif not blocked and run_start >= 0:
@@ -308,8 +322,21 @@ func _spawn_enemies() -> void:
 		Vector3(-50, 0, -20), Vector3(30, 0, 10),
 		Vector3(60, 0, 25), Vector3(-30, 0, 30),
 		Vector3(0, 0, 12), Vector3(70, 0, -20),
+		Vector3(-70, 0, -30), Vector3(20, 0, -30),
+		Vector3(-20, 0, 40), Vector3(80, 0, 0),
 	]
 	for i in spots.size():
 		var enemy: Node3D = scenes[i % scenes.size()].instantiate() as Node3D
 		enemy.position = spots[i]
 		enemies.add_child(enemy)
+
+
+func _spawn_one() -> void:
+	var scenes := [
+		load("res://scenes/enemies/slime.tscn"),
+		load("res://scenes/enemies/goblin.tscn"),
+		load("res://scenes/enemies/beast.tscn"),
+	]
+	var enemy: Node3D = scenes[randi() % scenes.size()].instantiate() as Node3D
+	enemy.position = Vector3(randf_range(-90.0, 90.0), 0.0, randf_range(-40.0, 40.0))
+	enemies.add_child(enemy)

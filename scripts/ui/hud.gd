@@ -63,6 +63,7 @@ func _ready() -> void:
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
 	Mage.loadout_changed.connect(_on_loadout_changed)
 	Mage.acquired_changed.connect(_on_acquired_changed)
+	Mage.active_changed.connect(_on_active_changed)
 	EventBus.micro_spirit_acquired.connect(_on_micro_spirit_acquired)
 	EventBus.temple_reached.connect(_on_temple_reached)
 	EventBus.guardian_reached.connect(_on_guardian_reached)
@@ -477,7 +478,7 @@ func _update_skills() -> void:
 		var key: String = SKILL_KEYS[i]
 		if forest and i == 3:
 			# 森林新版：第四格是 J 元素攻击；E 魔法书暂不绑键。
-			var palette := Elements.palette_name(Mage.primary_element())
+			var palette := Elements.palette_name(Mage.active_element())
 			_skill_icons[3].texture = load("res://assets/sprites/proj_%s.png" % palette)
 			_skill_tags[3].text = "J"
 			_skill_icons[3].modulate = Color(1, 1, 1, 1)
@@ -604,7 +605,7 @@ func _update_screen_tint() -> void:
 
 ## 微精灵那一行 + 状态那一行
 func _refresh_mage_line() -> void:
-	var primary := Mage.primary
+	var primary := Mage.active_mage()
 	if primary == null:
 		_mage_line.text = ""
 		return
@@ -692,6 +693,10 @@ func _on_loadout_changed(_primary: MageData) -> void:
 
 
 func _on_acquired_changed(_primary: MageData, _acquired: Array) -> void:
+	_refresh_mage_line()
+
+
+func _on_active_changed(_active: MageData) -> void:
 	_refresh_mage_line()
 
 
