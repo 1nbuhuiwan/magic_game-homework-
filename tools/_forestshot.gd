@@ -7,6 +7,9 @@ func _ready() -> void:
 	_setup.call_deferred()
 
 func _setup() -> void:
+	_check(_first_key("skill_priest") == KEY_N, "恢复法术在 N")
+	_check(_first_key("skill_warrior") == KEY_M, "力量法术在 M")
+	_check(_first_key("skill_hero") == KEY_I, "原 V 技能在 I")
 	Mage.set_loadout(0)
 	Dimensions.select("forest")
 	HeroStats.setup("")
@@ -35,11 +38,30 @@ func _setup() -> void:
 	_check(proj.get_child_count() > count1, "J 元素攻击生成弹体")
 	_check(not is_equal_approx(Survival.get_stat("temperature").value, temp1), "J 元素攻击推温度")
 
+	var casts0: int = caster.basic_casts
+	Input.action_press("scroll_cast")
+	await get_tree().create_timer(1.4).timeout
+	Input.action_release("scroll_cast")
+	await get_tree().physics_frame
+	_check(caster.basic_casts - casts0 >= 2, "K 长按自动普攻至少 2 次")
+
+	var ecasts0: int = caster.elemental_casts
+	Input.action_press("elemental_attack")
+	await get_tree().create_timer(1.4).timeout
+	Input.action_release("elemental_attack")
+	await get_tree().physics_frame
+	_check(caster.elemental_casts - ecasts0 >= 2, "J 长按自动元素攻击至少 2 次")
+
 	_shot = ProjectSettings.globalize_path("user://forest_new.png")
 	get_viewport().get_texture().get_image().save_png(_shot)
 	print("SHOT " + _shot)
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
+
+func _first_key(action: String) -> int:
+	var events := InputMap.action_get_events(action)
+	return int(events[0].physical_keycode) if not events.is_empty() else 0
+
 
 func _check(ok: bool, label: String) -> void:
 	print(("TEST PASS  " if ok else "TEST FAIL  ") + label)

@@ -11,7 +11,7 @@ extends CanvasLayer
 const UI_DIR := "res://assets/sprites/ui"
 const BOOK_DIR := "res://assets/sprites/ui/books"
 const SCROLL_DIR := "res://assets/sprites/ui/scrolls"
-const SKILL_KEYS := ["X", "C", "V", "E"]
+const SKILL_KEYS := ["N", "M", "I", "E"]
 const SKILL_SIZE := Vector2(48, 48)
 const BOOK_SLOT_H := 44.0
 const MINIMAP_SIZE := 168.0
@@ -65,6 +65,8 @@ func _ready() -> void:
 	Mage.acquired_changed.connect(_on_acquired_changed)
 	EventBus.micro_spirit_acquired.connect(_on_micro_spirit_acquired)
 	EventBus.temple_reached.connect(_on_temple_reached)
+	EventBus.guardian_reached.connect(_on_guardian_reached)
+	EventBus.hidden_cache_found.connect(_on_hidden_cache_found)
 	SaveSystem.game_saved.connect(_on_game_saved)
 	SaveSystem.game_loaded.connect(_on_game_loaded)
 	SaveSystem.load_failed.connect(_on_load_failed)
@@ -699,6 +701,14 @@ func _on_micro_spirit_acquired(name: String) -> void:
 
 func _on_temple_reached() -> void:
 	_show_toast("进入圣殿：已通关 %d 个维度" % TempleProgress.cleared_count())
+
+
+func _on_guardian_reached(name: String) -> void:
+	_show_toast("%s 的祭坛：护法者战斗后续接入" % name)
+
+
+func _on_hidden_cache_found(name: String) -> void:
+	_show_toast("发现 %s" % name)
 
 
 func _on_interact_target_changed(target: Node3D) -> void:

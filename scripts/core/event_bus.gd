@@ -33,3 +33,7 @@ signal camera_shake_requested(strength: float, duration: float)
 signal micro_spirit_acquired(name: String)
 ## 到达圣殿入口；维度能力/难度后续接入。
 signal temple_reached()
+
+## 森林护法者祭坛 / 隐藏宝箱。
+signal guardian_reached(name: String)
+signal hidden_cache_found(name: String)

@@ -1,7 +1,7 @@
 extends Node3D
 ## 法术施放器。
 ##
-## 森林（Sylwen）：**K 手动普攻**（无元素、不推三数值），
+## 森林（Sylwen）：**K 长按自动普攻**（无元素、不推三数值），
 ## **J 单按一次元素攻击 / 长按自动元素攻击**（用初始微精灵的属性）。
 ## 沙漠/海洋/污地/火山/冰川的维度主角仍走原来的自动施法/骨刀分支。
 ##
@@ -42,6 +42,9 @@ var _swing_cd: float = 0.0
 var _basic_cd: float = 0.0
 var _elemental_cd: float = 0.0
 var _facing: Vector3 = Vector3.FORWARD
+## 森林 K/J 已成功施放次数（测试/调试用）。
+var basic_casts: int = 0
+var elemental_casts: int = 0
 
 
 func _process(delta: float) -> void:
@@ -121,8 +124,8 @@ func _is_forest() -> bool:
 
 
 func _forest_process() -> void:
-	# K：手动普通攻击，无元素、不推三数值。
-	if Input.is_action_just_pressed("scroll_cast") and _basic_cd <= 0.0:
+	# K：长按自动普通攻击，无元素、不推三数值。
+	if Input.is_action_pressed("scroll_cast") and _basic_cd <= 0.0:
 		_forest_attack(BASIC_SPELL, false, true)
 	# J：单按一次；按住时冷却一到就继续放。
 	if Input.is_action_pressed("elemental_attack") and _elemental_cd <= 0.0:
@@ -139,8 +142,10 @@ func _forest_attack(spell: SpellData, push_stats: bool, is_basic: bool) -> void:
 			/ maxf(0.2, PlayerEffects.attack_speed_scale(spell.element))
 	if is_basic:
 		_basic_cd = cd
+		basic_casts += 1
 	else:
 		_elemental_cd = cd
+		elemental_casts += 1
 	# J 元素攻击推动三数值；K 普攻绝不推。
 	if push_stats:
 		for stat_id in spell.self_push:
