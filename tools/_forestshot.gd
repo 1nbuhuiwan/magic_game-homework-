@@ -65,6 +65,13 @@ func _setup() -> void:
 	_shot = ProjectSettings.globalize_path("user://forest_new.png")
 	get_viewport().get_texture().get_image().save_png(_shot)
 	print("SHOT " + _shot)
+	# 死亡流程复现：血量归零后应该暂停、弹出死亡面板，并且能解除暂停。
+	GameState.health = 1.0
+	GameState.damage_player(9999.0)
+	await get_tree().process_frame
+	print("DEATH paused=" + str(get_tree().paused) + " dead=" + str(GameState.dead))
+	var death_screen = forest.get_node_or_null("DeathScreen")
+	print("DEATH screen=" + str(death_screen != null) + " visible=" + str(death_screen._root.visible if death_screen != null else false))
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 

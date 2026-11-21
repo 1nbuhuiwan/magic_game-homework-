@@ -90,16 +90,21 @@ func _refresh_stats() -> void:
 		child.queue_free()
 	var level := get_tree().get_first_node_in_group("level")
 	var elapsed := 0.0
-	var phase_text := "存活阶段"
+	var phase_text := "探索"
 	if level != null:
-		if level.phase == 1:      # Phase.BOSS
-			elapsed = level.SURVIVE_TIME
-			phase_text = "BOSS 战"
-		elif level.phase == 2:    # Phase.CLEARED
-			elapsed = level.SURVIVE_TIME
-			phase_text = "通关后"
-		else:
-			elapsed = level.SURVIVE_TIME - level.time_left
+		# 森林/小镇不是生存关，没有 SURVIVE_TIME/phase；用 get() 探测，避免死亡结算抛错。
+		var survive_time: Variant = level.get("SURVIVE_TIME")
+		var time_left: Variant = level.get("time_left")
+		var phase: Variant = level.get("phase")
+		if survive_time != null and time_left != null:
+			if phase == 1:      # Phase.BOSS
+				elapsed = float(survive_time)
+				phase_text = "BOSS 战"
+			elif phase == 2:    # Phase.CLEARED
+				elapsed = float(survive_time)
+				phase_text = "通关后"
+			else:
+				elapsed = float(survive_time) - float(time_left)
 	_add_row("打到这里", phase_text)
 	_add_row("存活时间", "%d:%02d" % [int(elapsed) / 60, int(elapsed) % 60])
 	# 等级会回滚到存档点，所以直接写清楚掉到几级
