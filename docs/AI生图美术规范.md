@@ -11,7 +11,7 @@
 
 ![Sylwen 当前 21 帧参考](sylwen_pose_sheet_reference.png)
 
-**参考图用途**：这是游戏内已经验收的 21 帧（768×512），用来锁 Sylwen 的造型、比例、配色、描边和动作表布局。**注意：参考图是旧书版，手里拿的是法术书；新标准武器已改为森林法杖，只参考脸/头发/裙子/比例/配色，武器必须换成法杖，不要照抄书。**
+**参考图用途**：这是游戏内已经验收并替换的 **法杖版 21 帧**（768×512），用来锁 Sylwen 的造型、法杖、比例、配色、描边和动作表布局。旧书版已废弃，不要再参考。
 **不是让你直接复制这张图**；用它做 img2img / 角色参考，生成新的 1536×1024 版本。
 
 ---
@@ -94,8 +94,8 @@ green eyes, dark green belted tunic dress with A-line hem, brown leather belt,
 a slender natural wooden staff in her right hand: dark brown shaft, a small green
 leaf-shaped crystal at the top, thin vine wrap; the staff is visible in every frame
 and spans from near the top of the cell (y≈20) to the ground (y≈252).
-No spellbook in her hands. (The attached reference image shows the old book version:
-use it only for face/hair/dress/palette/proportions and replace the book with the staff.)
+No spellbook in her hands. Use the attached reference for the same face, hair, dress,
+staff, palette and proportions.
 A thin brown thorn-branch circlet, grey-brown short boots.
 No wizard hat, no long robe, no beard, no giant crystal orb on the staff.
 Full body, front 3/4 view, centered in every cell at x=128, feet baseline y=254,

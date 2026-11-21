@@ -601,3 +601,13 @@ cd /Users/Admin/Documents/codex_game
 
 
 
+
+---
+
+## 2026-11-21 AI 法杖版落地（拼装）
+
+- 用用户提供的第 2 张 AI 图切出 21 帧（idle 4 / walk 6 / attack 5 / death 6），替换 assets/sprites/actors/sylwen_player/。
+- 用第 3 张右侧 2x2 切出四元素微精灵，替换 assets/sprites/ui/portrait_fire/ice/wind/arcane.png（96x96）。
+- 更新 docs/sylwen_pose_sheet_reference.png（768x512 法杖版）、docs/森林新版.png 与美术标准/AI 规范中的旧书版说明。
+- 游戏内 HUD 头像已变为火微精灵；Sylwen 法杖版在森林中正常显示。
+- 全量 230 PASS + _forestshot 14 PASS。
