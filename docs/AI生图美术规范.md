@@ -11,7 +11,7 @@
 
 ![Sylwen 当前 21 帧参考](sylwen_pose_sheet_reference.png)
 
-**参考图用途**：这是游戏内已经验收的 21 帧（768×512），用来锁 Sylwen 的造型、比例、配色、描边和动作表布局。
+**参考图用途**：这是游戏内已经验收的 21 帧（768×512），用来锁 Sylwen 的造型、比例、配色、描边和动作表布局。**注意：参考图是旧书版，手里拿的是法术书；新标准武器已改为森林法杖，只参考脸/头发/裙子/比例/配色，武器必须换成法杖，不要照抄书。**
 **不是让你直接复制这张图**；用它做 img2img / 角色参考，生成新的 1536×1024 版本。
 
 ---
@@ -54,11 +54,13 @@
 
 - 白色/象牙色长发，尖耳，浅肤色，绿色眼睛。
 - 墨绿色连衣裙/束腰短袍，A 字下摆，能看见腿。
-- 棕色皮带；右侧腰前抱一本 **红棕色小法术书**。
+- 棕色皮带；**右手握一根森林法杖**：深棕木杖，杖顶绿色叶形晶体/小藤蔓，杖底近地；不是法师的大水晶球杖。
+- 腰间可挂小皮袋；**不再把法术书当武器**。
 - 细枝/荆棘头冠（深棕）；灰褐色短靴。
 - 3/4 正面全身；头身比约 1:4.5；五官简化。
-- **禁止**：尖顶法师帽、长袍、胡子、法杖、法师塔、魔法阵背景、写实皮肤、3D 渲染。
-- 身份必须正面可辨：**白长发 + 尖耳 + 绿裙 + 棕色书 + 荆棘冠**。
+- **禁止**：尖顶法师帽、长袍、胡子、法师塔、魔法阵背景、法术书当武器、写实皮肤、3D 渲染；法杖允许，但不要画成法师大水晶球杖。
+- 身份必须正面可辨：**白长发 + 尖耳 + 绿裙 + 森林法杖 + 荆棘冠**。
+- **法杖规格**：AI 256 格中，杖顶约 y=20、杖底约 y=252、杖身约 x=172、握点约 y=144、杖身 6~8px；最终 128 格中，杖顶约 y=10、杖底约 y=126、杖身约 x=86、握点约 y=72、杖身 3~4px。每一帧都要在画面内，攻击帧举杖/挥杖，不裁切。
 
 ### 配色
 
@@ -69,7 +71,8 @@
 | 头发 | #F5F1E8 | #FFFFFF | #C9C1B8 |
 | 绿裙 | #2F6B3A | #3F8A4A | #1E4528 |
 | 皮带/头冠 | #6A4A2A | #A56A3A | #3E2A18 |
-| 法术书 | #8A3A2A | #C05A3A | #4E1E16 |
+| 法杖木 | #5B3A22 | #8A5A32 | #32200F |
+| 杖顶晶体/叶 | #5FBF6A | #B8E89A | #2F6B3A |
 | 靴子 | #3A3A3A | #5A5A5A | #202020 |
 | 眼睛 | #7FBF6A | #B8E89A | #3F6A32 |
 
@@ -88,8 +91,13 @@ no gutters, no grid lines, no borders, no text, no labels.
 
 Character: Sylwen, a forest elf girl. Long ivory-white hair, pointed ears, pale skin,
 green eyes, dark green belted tunic dress with A-line hem, brown leather belt,
-a small red-brown spellbook held at her waist, a thin brown thorn-branch circlet,
-grey-brown short boots. No wizard hat, no long robe, no beard, no staff.
+a slender natural wooden staff in her right hand: dark brown shaft, a small green
+leaf-shaped crystal at the top, thin vine wrap; the staff is visible in every frame
+and spans from near the top of the cell (y≈20) to the ground (y≈252).
+No spellbook in her hands. (The attached reference image shows the old book version:
+use it only for face/hair/dress/palette/proportions and replace the book with the staff.)
+A thin brown thorn-branch circlet, grey-brown short boots.
+No wizard hat, no long robe, no beard, no giant crystal orb on the staff.
 Full body, front 3/4 view, centered in every cell at x=128, feet baseline y=254,
 visible body height 232 px, top of head around y=22.
 
@@ -101,6 +109,7 @@ Layout:
 Row 1 y=0-255: idle 0, idle 1, idle 2, idle 3 in cells 0-3; cells 4-5 completely empty/transparent.
 Row 2 y=256-511: walk 0, walk 1, walk 2, walk 3, walk 4, walk 5 in cells 0-5.
 Row 3 y=512-767: attack 0, attack 1, attack 2, attack 3, attack 4 in cells 0-4; cell 5 empty.
+She raises/swings the staff in the attack poses, keeping it inside the cell.
 Row 4 y=768-1023: death 0, death 1, death 2, death 3, death 4, death 5 in cells 0-5.
 
 Transparent background. No ground, no shadow, no frame, no text, no watermark.
@@ -109,7 +118,8 @@ Transparent background. No ground, no shadow, no frame, no text, no watermark.
 ### 负面 Prompt
 
 ```text
-wizard hat, pointed hat, long robe, beard, staff, mage, wizard, multiple characters,
+wizard hat, pointed hat, long robe, beard, spellbook, book as weapon,
+wizard staff with a giant crystal orb, mage, wizard, multiple characters,
 different outfit, different palette, changing proportions, 3D render, photorealistic skin,
 strong perspective, background, floor, ground shadow, text, watermark, frame, border,
 grid lines, labels, extra limbs, cropped head, cut feet, blurry, anti-aliased edges
@@ -210,8 +220,8 @@ assets/sprites/ui/portrait_arcane.png   96×96
 ## 6. 验收清单
 
 - [ ] 整张 1536×1024，严格 6×4，每格 256；没有网格线/文字
-- [ ] 角色是 Sylwen：白长发、尖耳、绿裙、棕色书、荆棘冠
-- [ ] **没有**法师帽/长袍/胡子/法杖
+- [ ] 角色是 Sylwen：白长发、尖耳、绿裙、**森林法杖**、荆棘冠
+- [ ] **没有**法师帽/长袍/胡子/法术书当武器；**法杖在每一帧内，不裁切**
 - [ ] 21 帧：idle4/walk6/attack5/death6；3 个空格透明
 - [ ] 每格脚底/中轴/比例/配色一致
 - [ ] 透明底（或纯品红可抠）；无地面/阴影/文字/边框
@@ -221,7 +231,8 @@ assets/sprites/ui/portrait_arcane.png   96×96
 ## 7. 不要做的事
 
 - ❌ 再画四个尖帽法师 / 四个换色法师
-- ❌ 把 Sylwen 画成法师（尖帽、长袍、胡子、法杖）
+- ❌ 把 Sylwen 画成法师（尖帽、长袍、胡子、大水晶球法师杖）
+- ❌ 法术书当武器；或照抄参考图里的书
 - ❌ 让 AI 直接出 64×64（本版 Sylwen 是 128；AI 出 1536 再缩）
 - ❌ 多角色、四视图、角色设定表（pose sheet 除外）
 - ❌ 白底/灰格底/场景底/地面阴影
