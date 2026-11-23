@@ -9,7 +9,7 @@ extends Control
 ##   圣殿 → 最终 BOSS 的地方，现在还锁着
 
 const COLS := 3
-const ENTRY_SIZE := Vector2(300, 98)
+const ENTRY_SIZE := Vector2(300, 120)
 
 
 func _ready() -> void:
@@ -86,7 +86,7 @@ func _entry(d: Dictionary) -> Button:
 	b.custom_minimum_size = ENTRY_SIZE
 	b.text = "%s\n%s" % [str(d["name"]), hero if not locked else "%s（未开放）" % hero]
 	b.tooltip_text = str(d["desc"])
-	b.add_theme_font_size_override("font_size", 20)
+	b.add_theme_font_size_override("font_size", 16)
 	var hue: Variant = d.get("hue", Color(0.6, 0.6, 0.7))
 	var tint: Color = hue if hue is Color else Color(0.6, 0.6, 0.7)
 	var base := tint.darkened(0.68)

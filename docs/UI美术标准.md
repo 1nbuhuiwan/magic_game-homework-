@@ -352,3 +352,9 @@ assets/ui/backgrounds/
 - 商店/背包目前用通用 scroll_normal/blessed 与 book_open/closed 图标；逐法术独立图标仍保留在旧 assets/sprites/ui，可后续迁。
 - 逐屏截图：docs/ui_screens/；HUD 截图：docs/森林新版.png。
 - 本轮 UI 代码只换视觉层，战斗/数值/HUD 逻辑未改；全量 230 PASS、怪物契约 298 PASS。
+
+### 8.1 2026-11-23 反馈修正
+
+- 加护选择卡改为“外层卡框 + 内层深色内容面板”，描述文字不再被羊皮纸边缘裁切，对比度提高。
+- 维度卡改为 300×120、字号 16，两行维度/主角名完整显示。
+- HUD 移除 UI Kit 的 vignette 暗角；游戏画面四周不再压暗。

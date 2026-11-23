@@ -649,3 +649,9 @@ cd /Users/Admin/Documents/codex_game
 - assets/ui/ 85 件套接入；UITheme/UIBar 统一 9-slice 与动态条。
 - 主菜单/维度/暂停/死亡/对话/魔法铺/背包/HUD 全部换新 UI。
 - 逐屏截图 docs/ui_screens/；全量 230 PASS，怪物契约 298 PASS。
+
+## 2026-11-23 UI 反馈修正
+
+- 加护卡：外层卡框 + 内层深色内容面板；修文字裁切/低对比。
+- 维度卡 300×120、字号 16；修两行溢出。
+- HUD 删除 vignette 暗角。
