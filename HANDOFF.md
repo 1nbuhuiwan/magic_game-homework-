@@ -632,3 +632,8 @@ cd /Users/Admin/Documents/codex_game
 - 巨熊 special_slam 已接；special_roar 缺图，基类回退 core attack；史莱姆仍用旧静态 enemy.png。
 - EnemyBase 增加 monster_id、SpriteFrames 构建、idle/move/attack/hurt/death/spawn 状态播放，保留数值/碰撞/掉落/闪白。
 - 全量 230 PASS；展示图 docs/monsters_ingame.png。
+
+## 2026-11-23 怪物帧补全
+
+- 从 monster_frames_transparent.zip 覆盖全套 172 帧；史莱姆 28 帧、巨熊 special_roar 6 帧补齐。
+- 全量 230 PASS；展示图 docs/monsters_ingame.png。
