@@ -637,3 +637,9 @@ cd /Users/Admin/Documents/codex_game
 
 - 从 monster_frames_transparent.zip 覆盖全套 172 帧；史莱姆 28 帧、巨熊 special_roar 6 帧补齐。
 - 全量 230 PASS；展示图 docs/monsters_ingame.png。
+
+## 2026-11-23 UI 美术标准
+
+- 新增 docs/UI美术标准.md：8 类界面、UI Kit、配色/字体/9-slice/状态/命名/验收。
+- 新增 docs/ui_wireframes/ 10 张 1600×900 线框（HUD 精确坐标）。
+- 本轮只出标准/线框，不改 UI 代码。
