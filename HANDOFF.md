@@ -623,3 +623,12 @@ cd /Users/Admin/Documents/codex_game
 - 第三张去阴影版已落地：21 帧替换 assets/sprites/actors/sylwen_player/；walk 6 帧来自该版；JPEG 白边残留少量白点，128 缩图可接受。
 
 
+
+---
+
+## 2026-11-23 怪物逐帧实装
+
+- 哥布林/喷酸怪/魔兽/森林巨熊/？？？ 换成 AnimatedSprite3D，帧资源 assets/sprites/monsters/。
+- 巨熊 special_slam 已接；special_roar 缺图，基类回退 core attack；史莱姆仍用旧静态 enemy.png。
+- EnemyBase 增加 monster_id、SpriteFrames 构建、idle/move/attack/hurt/death/spawn 状态播放，保留数值/碰撞/掉落/闪白。
+- 全量 230 PASS；展示图 docs/monsters_ingame.png。

@@ -90,6 +90,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
+	_update_visual(delta)
 
 
 func is_winding_up() -> bool:
@@ -159,3 +160,13 @@ func _roar_blast() -> void:
 	var body := p as CharacterBody3D
 	if body != null:
 		body.velocity += push * roar_knockback
+
+
+## 大招优先：SLAM 两段用 slam 条，ROAR 用 roar 条（没有 roar 时基类回退 attack）。
+func special_anim() -> String:
+	match _state:
+		State.SLAM_RISE, State.SLAM_FALL:
+			return "special_slam"
+		State.ROAR:
+			return "special_roar"
+	return ""

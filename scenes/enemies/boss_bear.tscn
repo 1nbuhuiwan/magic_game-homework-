@@ -21,6 +21,7 @@ albedo_texture = ExtResource("3_shadow")
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_boss")
+monster_id = "boss_bear"
 move_speed = 2.4
 max_health = 1200.0
 contact_damage = 20.0
@@ -36,13 +37,12 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 
-[node name="Sprite" type="Sprite3D" parent="."]
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
 texture_filter = 0
 cast_shadow = 0
-texture = ExtResource("2_bear")
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.035
+pixel_size = 0.0328
 offset = Vector2(0, 41)
 
 [node name="Collision" type="CollisionShape3D" parent="."]

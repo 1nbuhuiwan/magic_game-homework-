@@ -39,7 +39,12 @@ extends CharacterBody3D
 ## 强度涨了，经验也得跟着涨一点，不然玩家升级跟不上难度。
 const XP_SCALE_RATIO := 0.6
 
-@onready var sprite: Sprite3D = $Sprite
+@export_group("动画")
+## 对应 assets/sprites/monsters/ 下的目录名；留空则用静态 enemy.png 兜底。
+@export var monster_id: String = ""
+@export var frame_fps: float = 12.0
+
+@onready var sprite: AnimatedSprite3D = $Sprite
 
 var health: float = 0.0
 var player: Node3D = null
@@ -53,6 +58,17 @@ var _flash_tween: Tween = null
 var slow_scale: float = 1.0
 var _slow_left: float = 0.0
 
+var _dead: bool = false
+var _hurt_time: float = 0.0
+var _spawn_lock: float = 0.0
+var _special_left: float = 0.0
+
+const MONSTER_ACTIONS := {
+	"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4,
+	"special_slam": 6, "special_roar": 6, "hover": 6, "special": 6,
+}
+const LOOP_ACTIONS := ["idle", "move", "hover"]
+
 
 func _ready() -> void:
 	# 先按关卡强度放大，再定血量 —— 顺序反了怪会残血。
@@ -62,6 +78,10 @@ func _ready() -> void:
 		xp_reward *= 1.0 + (power_scale - 1.0) * XP_SCALE_RATIO
 	health = max_health
 	sprite.modulate = Elements.tint(element)
+	_build_frames()
+	sprite.animation_finished.connect(_on_anim_finished)
+	_play_anim("spawn")
+	_spawn_lock = 0.34 if _has_anim("spawn") else 0.0
 	player = get_tree().get_first_node_in_group("player") as Node3D
 
 
@@ -74,6 +94,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = away.z * 7.0
 		_apply_gravity(delta)
 		move_and_slide()
+		_update_visual(delta)
 		return
 	_apply_gravity(delta)
 	if not is_instance_valid(player):
@@ -83,6 +104,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
+	_update_visual(delta)
 
 
 ## 子类重写这个。基类默认是直线走过去。
@@ -171,6 +193,9 @@ func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 	DamageNumber.spawn(get_tree().current_scene,
 			global_position + Vector3.UP * 1.5, amount, color)
 	_flash()
+	if _hurt_time <= 0.0 and not _dead:
+		_hurt_time = 0.16
+		_play_anim("hurt")
 
 	var push := Vector3(from_direction.x, 0.0, from_direction.z)
 	if push.length_squared() > 0.0001:
@@ -232,6 +257,112 @@ func retreat() -> void:
 
 
 func _die() -> void:
+	if _dead:
+		return
+	_dead = true
 	EventBus.enemy_died.emit(self, global_position)
 	GameState.add_xp(xp_reward)
+	_play_anim("death")
+	await get_tree().create_timer(0.6).timeout
 	queue_free()
+
+func _build_frames() -> void:
+	var frames := SpriteFrames.new()
+	var dir := "res://assets/sprites/monsters/%s" % monster_id
+	var has_dir := monster_id != "" and DirAccess.open(dir) != null
+	for action in MONSTER_ACTIONS:
+		var count: int = MONSTER_ACTIONS[action]
+		var added := 0
+		if has_dir:
+			for i in range(count):
+				var path := "%s/%s_%02d.png" % [dir, action, i]
+				if ResourceLoader.exists(path):
+					var tex := load(path) as Texture2D
+					if tex != null:
+						if not frames.has_animation(action):
+							frames.add_animation(action)
+						frames.add_frame(action, tex)
+						added += 1
+		if added > 0:
+			frames.set_animation_speed(action, frame_fps)
+			frames.set_animation_loop(action, action in LOOP_ACTIONS)
+	if not frames.has_animation("idle"):
+		var fallback := load("res://assets/sprites/enemy.png") as Texture2D
+		if fallback != null:
+			frames.add_animation("idle")
+			frames.add_frame("idle", fallback)
+			frames.set_animation_speed("idle", 1.0)
+			frames.set_animation_loop("idle", true)
+	sprite.sprite_frames = frames
+
+
+func _has_anim(name: String) -> bool:
+	return sprite.sprite_frames != null and sprite.sprite_frames.has_animation(name) 			and sprite.sprite_frames.get_frame_count(name) > 0
+
+
+func _play_anim(name: String) -> void:
+	if not _has_anim(name):
+		if name != "idle":
+			_play_anim("idle")
+		return
+	if sprite.animation == name and sprite.is_playing():
+		return
+	sprite.play(name)
+
+
+func _move_or_idle() -> String:
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	return move_anim() if flat.length() > 0.2 else "idle"
+
+
+func _update_visual(delta: float) -> void:
+	if _dead:
+		return
+	if _spawn_lock > 0.0:
+		_spawn_lock -= delta
+		if _spawn_lock <= 0.0:
+			_play_anim("idle")
+		return
+	if _special_left > 0.0:
+		_special_left -= delta
+		if _special_left <= 0.0:
+			_play_anim(_move_or_idle())
+		return
+	if _hurt_time > 0.0:
+		_hurt_time -= delta
+		if _hurt_time <= 0.0:
+			_play_anim(_move_or_idle())
+		return
+	var special := special_anim()
+	if special != "":
+		if _has_anim(special):
+			_play_anim(special)
+		else:
+			_play_anim("attack")
+		return
+	if is_winding_up():
+		_play_anim("attack")
+		return
+	_play_anim(_move_or_idle())
+
+
+func _on_anim_finished() -> void:
+	if _dead:
+		return
+	if _spawn_lock > 0.0 or _special_left > 0.0 or _hurt_time > 0.0:
+		return
+	_update_visual(0.0)
+
+
+func special_anim() -> String:
+	return ""
+
+
+func move_anim() -> String:
+	return "move"
+
+
+func play_special(anim: String, duration: float = 0.55) -> void:
+	_special_left = duration
+	_play_anim(anim)
+

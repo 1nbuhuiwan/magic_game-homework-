@@ -22,6 +22,7 @@ albedo_texture = ExtResource("3_shadow_tex")
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_goblin")
+monster_id = "goblin"
 rock_scene = ExtResource("4_rock")
 move_speed = 3.4
 max_health = 34.0
@@ -37,13 +38,12 @@ transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
 mesh = SubResource("QuadMesh_shadow")
 material_override = SubResource("Mat_shadow")
 
-[node name="Sprite" type="Sprite3D" parent="."]
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
 texture_filter = 0
 cast_shadow = 0
-texture = ExtResource("2_goblin_tex")
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.026
+pixel_size = 0.0258
 offset = Vector2(0, 30)
 
 [node name="Collision" type="CollisionShape3D" parent="."]

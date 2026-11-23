@@ -38,6 +38,7 @@ func _physics_process(delta: float) -> void:
 	var dir := direction_to_player()
 	if absf(dir.x) > 0.01:
 		sprite.flip_h = dir.x < 0.0
+	_update_visual(delta)
 
 
 ## 抬手那一瞬间：整个人亮起来，一圈黑紫色的冲击波推出去。
@@ -46,5 +47,10 @@ func play_knockout() -> void:
 	EventBus.camera_shake_requested.emit(1.4, 0.9)
 	SkillRing.spawn(global_position, 6.5, Color(0.62, 0.45, 0.95))
 	SkillRing.spawn(global_position, 3.2, Color(0.86, 0.78, 1.0))
+	play_special("special", 0.55)
 	var tween := create_tween()
 	tween.tween_property(sprite, "modulate", Color(1, 1, 1, 1), 0.55)
+
+
+func move_anim() -> String:
+	return "hover"
