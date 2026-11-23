@@ -62,6 +62,8 @@ var _dead: bool = false
 var _hurt_time: float = 0.0
 var _spawn_lock: float = 0.0
 var _special_left: float = 0.0
+## 单次动作播完后，在同一个蓄势/特技状态里不要重播。
+var _one_shot_done: String = ""
 
 const MONSTER_ACTIONS := {
 	"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4,
@@ -81,7 +83,7 @@ func _ready() -> void:
 	_build_frames()
 	sprite.animation_finished.connect(_on_anim_finished)
 	_play_anim("spawn")
-	_spawn_lock = 0.34 if _has_anim("spawn") else 0.0
+	_spawn_lock = 4.0 / frame_fps if _has_anim("spawn") else 0.0
 	player = get_tree().get_first_node_in_group("player") as Node3D
 
 
@@ -94,7 +96,6 @@ func _physics_process(delta: float) -> void:
 		velocity.z = away.z * 7.0
 		_apply_gravity(delta)
 		move_and_slide()
-		_update_visual(delta)
 		return
 	_apply_gravity(delta)
 	if not is_instance_valid(player):
@@ -104,7 +105,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
-	_update_visual(delta)
 
 
 ## 子类重写这个。基类默认是直线走过去。
@@ -205,6 +205,10 @@ func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		_die()
 
 
+func _process(delta: float) -> void:
+	_update_visual(delta)
+
+
 func _apply_gravity(delta: float) -> void:
 	if is_on_floor():
 		velocity.y = 0.0
@@ -263,7 +267,7 @@ func _die() -> void:
 	EventBus.enemy_died.emit(self, global_position)
 	GameState.add_xp(xp_reward)
 	_play_anim("death")
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(6.0 / frame_fps + 0.1).timeout
 	queue_free()
 
 func _build_frames() -> void:
@@ -335,19 +339,27 @@ func _update_visual(delta: float) -> void:
 		return
 	var special := special_anim()
 	if special != "":
+		if _one_shot_done == special:
+			return
 		if _has_anim(special):
 			_play_anim(special)
 		else:
 			_play_anim("attack")
 		return
 	if is_winding_up():
-		_play_anim("attack")
+		if _one_shot_done != "attack":
+			_play_anim("attack")
 		return
+	_one_shot_done = ""
 	_play_anim(_move_or_idle())
 
 
 func _on_anim_finished() -> void:
 	if _dead:
+		return
+	# 单次动作播完就停在末帧；等蓄势/特技状态结束再切回 idle/move。
+	if sprite.animation == "attack" or sprite.animation.begins_with("special"):
+		_one_shot_done = sprite.animation
 		return
 	if _spawn_lock > 0.0 or _special_left > 0.0 or _hurt_time > 0.0:
 		return

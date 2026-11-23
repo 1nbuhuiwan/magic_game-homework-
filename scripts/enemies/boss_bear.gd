@@ -90,7 +90,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
-	_update_visual(delta)
 
 
 func is_winding_up() -> bool:

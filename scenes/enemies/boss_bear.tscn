@@ -42,7 +42,7 @@ texture_filter = 0
 cast_shadow = 0
 billboard = 1
 alpha_cut = 1
-pixel_size = 0.0328
+pixel_size = 0.0328125
 offset = Vector2(0, 64)
 
 [node name="Collision" type="CollisionShape3D" parent="."]

@@ -37,8 +37,7 @@ func _physics_process(delta: float) -> void:
 	velocity = Vector3.ZERO
 	var dir := direction_to_player()
 	if absf(dir.x) > 0.01:
-		sprite.flip_h = dir.x < 0.0
-	_update_visual(delta)
+		sprite.flip_h = CameraUtil.faces_left(dir)
 
 
 ## 抬手那一瞬间：整个人亮起来，一圈黑紫色的冲击波推出去。
