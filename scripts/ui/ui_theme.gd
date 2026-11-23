@@ -42,6 +42,7 @@ static func button(kind: String, state: String) -> StyleBoxTexture:
 static func apply_button(button: Button, kind: String = "secondary") -> void:
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 		button.add_theme_stylebox_override(state, button(kind, state))
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
 	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.82))
 	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.58))

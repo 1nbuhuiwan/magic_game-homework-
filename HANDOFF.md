@@ -655,3 +655,9 @@ cd /Users/Admin/Documents/codex_game
 - 加护卡：外层卡框 + 内层深色内容面板；修文字裁切/低对比。
 - 维度卡 300×120、字号 16；修两行溢出。
 - HUD 删除 vignette 暗角。
+
+## 2026-11-23 UI 细节修正
+
+- 按钮 alignment 统一居中（UITheme.apply_button）。
+- 维度卡 300×112、间距收紧，继续游戏不再挤到屏幕底。
+- 小地图 TextureRect 内缩 14px、尺寸 140，完整落在金框内。

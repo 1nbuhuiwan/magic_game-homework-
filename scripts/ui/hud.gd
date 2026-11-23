@@ -303,8 +303,8 @@ func _build_minimap() -> void:
 	vp.add_child(_minimap_cam)
 
 	_minimap_rect = TextureRect.new()
-	_minimap_rect.position = Vector2(4, 4)
-	_minimap_rect.size = Vector2(MINIMAP_SIZE - 8, MINIMAP_SIZE - 8)
+	_minimap_rect.position = Vector2(14, 14)
+	_minimap_rect.size = Vector2(MINIMAP_SIZE - 28, MINIMAP_SIZE - 28)
 	_minimap_rect.texture = vp.get_texture()
 	_minimap_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_minimap_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

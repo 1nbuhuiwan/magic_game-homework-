@@ -9,7 +9,7 @@ extends Control
 ##   圣殿 → 最终 BOSS 的地方，现在还锁着
 
 const COLS := 3
-const ENTRY_SIZE := Vector2(300, 120)
+const ENTRY_SIZE := Vector2(300, 112)
 
 
 func _ready() -> void:
@@ -32,7 +32,7 @@ func _ready() -> void:
 
 	var col := VBoxContainer.new()
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 14)
+	col.add_theme_constant_override("separation", 10)
 	center.add_child(col)
 
 	var title := Label.new()
@@ -58,7 +58,7 @@ func _ready() -> void:
 	var grid := GridContainer.new()
 	grid.columns = COLS
 	grid.add_theme_constant_override("h_separation", 16)
-	grid.add_theme_constant_override("v_separation", 16)
+	grid.add_theme_constant_override("v_separation", 12)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(grid)
 	for d in Dimensions.ALL:
@@ -73,8 +73,9 @@ func _ready() -> void:
 		cont.text = "继续游戏（回到上一局的存档点）"
 		cont.custom_minimum_size = Vector2(0, 46)
 		cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		cont.add_theme_font_size_override("font_size", 19)
+		cont.add_theme_font_size_override("font_size", 18)
 		UITheme.apply_button(cont, "secondary")
+		cont.alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cont.pressed.connect(_continue)
 		col.add_child(cont)
 
@@ -91,6 +92,7 @@ func _entry(d: Dictionary) -> Button:
 	var tint: Color = hue if hue is Color else Color(0.6, 0.6, 0.7)
 	var base := tint.darkened(0.68)
 	UITheme.apply_button(b, "secondary")
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
 	if locked:
