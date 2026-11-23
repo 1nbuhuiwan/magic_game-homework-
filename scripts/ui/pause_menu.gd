@@ -223,10 +223,7 @@ func _add_button(column: VBoxContainer, text: String, key_hint: String,
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(0.0, 44.0)
 	button.add_theme_font_size_override("font_size", 19)
-	button.add_theme_stylebox_override("normal", _button_style(color))
-	button.add_theme_stylebox_override("hover", _button_style(color.lightened(0.18)))
-	button.add_theme_stylebox_override("pressed", _button_style(color.lightened(0.32)))
-	button.add_theme_stylebox_override("focus", _button_style(color.lightened(0.14)))
+	UITheme.apply_button(button, "secondary")
 	var left := Label.new()
 	left.text = text
 	left.add_theme_font_size_override("font_size", 19)
@@ -254,13 +251,8 @@ func _add_button(column: VBoxContainer, text: String, key_hint: String,
 	return button
 
 
-func _frame_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.09, 0.15, 0.97)
-	style.border_color = Color(0.52, 0.48, 0.72, 0.9)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	return style
+func _frame_style() -> StyleBox:
+	return UITheme.panel("small")
 
 
 func _button_style(color: Color) -> StyleBoxFlat:

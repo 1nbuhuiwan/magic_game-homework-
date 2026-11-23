@@ -13,9 +13,16 @@ const ENTRY_SIZE := Vector2(300, 98)
 
 
 func _ready() -> void:
+	var bgtex := TextureRect.new()
+	bgtex.texture = UITheme.tex("backgrounds/night_bg.png")
+	bgtex.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bgtex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bgtex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bgtex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bgtex)
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.06, 0.06, 0.09)
+	bg.color = Color(0.03, 0.02, 0.06, 0.58)
 	add_child(bg)
 
 	var center := CenterContainer.new()
@@ -67,9 +74,7 @@ func _ready() -> void:
 		cont.custom_minimum_size = Vector2(0, 46)
 		cont.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cont.add_theme_font_size_override("font_size", 19)
-		cont.add_theme_stylebox_override("normal", _flat(Color(0.20, 0.16, 0.30)))
-		cont.add_theme_stylebox_override("hover", _flat(Color(0.30, 0.24, 0.42)))
-		cont.add_theme_stylebox_override("pressed", _flat(Color(0.38, 0.30, 0.52)))
+		UITheme.apply_button(cont, "secondary")
 		cont.pressed.connect(_continue)
 		col.add_child(cont)
 
@@ -85,9 +90,7 @@ func _entry(d: Dictionary) -> Button:
 	var hue: Variant = d.get("hue", Color(0.6, 0.6, 0.7))
 	var tint: Color = hue if hue is Color else Color(0.6, 0.6, 0.7)
 	var base := tint.darkened(0.68)
-	b.add_theme_stylebox_override("normal", _flat(base, tint.darkened(0.15)))
-	b.add_theme_stylebox_override("hover", _flat(base.lightened(0.18), tint))
-	b.add_theme_stylebox_override("pressed", _flat(base.lightened(0.30), tint))
+	UITheme.apply_button(b, "secondary")
 	b.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
 	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
 	if locked:

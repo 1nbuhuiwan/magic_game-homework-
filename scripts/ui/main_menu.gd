@@ -15,9 +15,7 @@ func _ready() -> void:
 	back.custom_minimum_size = Vector2(0, 40)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.add_theme_font_size_override("font_size", 17)
-	back.add_theme_stylebox_override("normal", _btn(Color(0.18, 0.18, 0.24)))
-	back.add_theme_stylebox_override("hover", _btn(Color(0.26, 0.26, 0.34)))
-	back.add_theme_stylebox_override("pressed", _btn(Color(0.32, 0.32, 0.42)))
+	UITheme.apply_button(back, "secondary")
 	back.pressed.connect(_back)
 	$Layout.add_child(back)
 
@@ -31,22 +29,18 @@ func _make_card(mage: MageData, index: int) -> Control:
 	var color := Elements.ui_color(element)
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(250, 360)
-	var style := StyleBoxFlat.new()
-	style.bg_color = color.darkened(0.58)
-	style.border_width_left = 3
-	style.border_width_top = 3
-	style.border_width_right = 3
-	style.border_width_bottom = 3
-	style.border_color = color.lightened(0.35)
-	style.corner_radius_top_left = 8
-	style.corner_radius_top_right = 8
-	style.corner_radius_bottom_left = 8
-	style.corner_radius_bottom_right = 8
-	panel.add_theme_stylebox_override("panel", style)
+	UITheme.apply_panel(panel, "card")
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	box.set("theme_override_constants/separation", 10)
 	panel.add_child(box)
+	var icon := TextureRect.new()
+	icon.texture = UITheme.tex("icons/element/element_%s.png" % Elements.palette_name(element))
+	icon.custom_minimum_size = Vector2(72, 72)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	box.add_child(icon)
 	var title := Label.new()
 	title.text = mage.display_name
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -72,9 +66,7 @@ func _make_card(mage: MageData, index: int) -> Control:
 	button.text = "选择这个加护"
 	button.custom_minimum_size = Vector2(0, 42)
 	button.add_theme_font_size_override("font_size", 18)
-	button.add_theme_stylebox_override("normal", _btn(color.darkened(0.3)))
-	button.add_theme_stylebox_override("hover", _btn(color.darkened(0.12)))
-	button.add_theme_stylebox_override("pressed", _btn(color))
+	UITheme.apply_button(button, "primary")
 	button.pressed.connect(_choose.bind(index))
 	box.add_child(button)
 	return panel

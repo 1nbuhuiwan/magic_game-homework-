@@ -643,3 +643,9 @@ cd /Users/Admin/Documents/codex_game
 - 新增 docs/UI美术标准.md：8 类界面、UI Kit、配色/字体/9-slice/状态/命名/验收。
 - 新增 docs/ui_wireframes/ 10 张 1600×900 线框（HUD 精确坐标）。
 - 本轮只出标准/线框，不改 UI 代码。
+
+## 2026-11-23 UI Kit 实装
+
+- assets/ui/ 85 件套接入；UITheme/UIBar 统一 9-slice 与动态条。
+- 主菜单/维度/暂停/死亡/对话/魔法铺/背包/HUD 全部换新 UI。
+- 逐屏截图 docs/ui_screens/；全量 230 PASS，怪物契约 298 PASS。

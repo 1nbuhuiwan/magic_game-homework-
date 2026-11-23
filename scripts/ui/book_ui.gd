@@ -9,10 +9,10 @@ extends CanvasLayer
 ##
 ## 界面全部代码搭建，不写场景文件 —— 布局改得频繁，写 .tscn 反而难维护。
 
-const CASE := "res://assets/sprites/ui/case_frame.png"
-const BOOK_ICON := "res://assets/sprites/ui/books"
-const SCROLL_ICON := "res://assets/sprites/ui/scrolls"
-const STAFF_ICON := "res://assets/sprites/ui/staff.png"
+const CASE := "res://assets/ui/kit/case.png"
+const BOOK_ICON := "res://assets/ui/icons/book"
+const SCROLL_ICON := "res://assets/ui/icons/scroll"
+const STAFF_ICON := "res://assets/ui/icons/staff/staff.png"
 
 const CASE_POS := Vector2(200, 90)
 const LEFT := Vector2(320, 224)
@@ -287,8 +287,7 @@ func _build_enchant() -> Control:
 	var panel := Panel.new()
 	panel.position = ENCHANT_POS
 	panel.size = ENCHANT_SIZE
-	panel.add_theme_stylebox_override("panel",
-			_flat(Color(0.11, 0.09, 0.14, 0.98), Color(0.72, 0.62, 0.42)))
+	panel.add_theme_stylebox_override("panel", UITheme.panel("enchant"))
 	wrap.add_child(panel)
 	_enchant_panel = panel
 
@@ -395,7 +394,7 @@ func _inner(text: String, at: Vector2, font_size: int, color: Color) -> Label:
 
 
 func _book_tex(id: String) -> Texture2D:
-	return load("%s/%s.png" % [BOOK_ICON, id]) if id != "" else null
+	return UITheme.tex("icons/book/book_open.png") if id != "" else null
 
 
 ## 装备栏那一排书和卷轴混着放，图标得按类型挑目录。
@@ -406,20 +405,17 @@ func _icon_tex(id: String) -> Texture2D:
 
 
 func _scroll_tex(id: String) -> Texture2D:
-	return load("%s/%s.png" % [SCROLL_ICON, id]) if id != "" else null
+	if id == "":
+		return null
+	return UITheme.tex("icons/scroll/scroll_blessed.png") if SpellBook.is_blessed(id) else UITheme.tex("icons/scroll/scroll_normal.png")
 
 
 func _cell(at: Vector2, tex: Texture2D, label: String, marked: bool) -> Button:
 	var b := Button.new()
 	b.position = at
 	b.size = Vector2(CELL, CELL)
-	b.add_theme_stylebox_override("normal", _flat(Color(0.13, 0.10, 0.15, 0.85),
-			Color(0.72, 0.62, 0.42) if marked else Color(0.40, 0.34, 0.42)))
-	b.add_theme_stylebox_override("hover", _flat(Color(0.20, 0.16, 0.24, 0.95),
-			Color(0.90, 0.78, 0.52)))
-	b.add_theme_stylebox_override("pressed", _flat(Color(0.26, 0.20, 0.30, 1.0)))
-	b.add_theme_stylebox_override("focus", _flat(Color(0.20, 0.16, 0.24, 0.95),
-			Color(0.90, 0.78, 0.52)))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, UITheme.slot())
 	var icon := TextureRect.new()
 	icon.texture = tex
 	# **顺序要紧**：先关掉「按贴图算最小尺寸」，再设 size，
@@ -503,10 +499,7 @@ func _small_button(text: String, at: Vector2, size_px: Vector2) -> Button:
 	b.position = at
 	b.size = size_px
 	b.add_theme_font_size_override("font_size", 15)
-	b.add_theme_stylebox_override("normal", _flat(Color(0.30, 0.24, 0.16)))
-	b.add_theme_stylebox_override("hover", _flat(Color(0.44, 0.35, 0.20),
-			Color(0.90, 0.78, 0.52)))
-	b.add_theme_stylebox_override("pressed", _flat(Color(0.54, 0.42, 0.24)))
+	UITheme.apply_button(b, "small")
 	return b
 
 

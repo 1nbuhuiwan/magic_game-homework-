@@ -11,6 +11,7 @@ extends CanvasLayer
 
 
 func _ready() -> void:
+	$Root/Panel.add_theme_stylebox_override("panel", UITheme.panel("dialogue"))
 	root.visible = false
 	DialogueSystem.line_shown.connect(_on_line_shown)
 	EventBus.dialogue_started.connect(_on_started)

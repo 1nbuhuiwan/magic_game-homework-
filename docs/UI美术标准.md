@@ -342,3 +342,13 @@ assets/ui/backgrounds/
 - [ ] 字号/颜色按 1.1/1.2；正文对比度足够。
 - [ ] 不出现照片纹理、渐变、模糊、圆角胶囊。
 - [ ] 所有 UI 资源命名/目录按第 5 节。
+
+---
+
+## 8. 实装状态（2026-11-23）
+
+- assets/ui/ 下 85 件 UI Kit 已接入：面板、按钮五态、卡框、背景、HUD 框、技能格、头像框、小地图框、书轮盘、暗角、HP/MP/Boss 条、元素/技能/书/卷轴/法杖/头像。
+- 动态条改用 UIBar（TextureProgressBar）裁切整条 bar 图；弧表盘和 XP 环仍由代码绘制。
+- 商店/背包目前用通用 scroll_normal/blessed 与 book_open/closed 图标；逐法术独立图标仍保留在旧 assets/sprites/ui，可后续迁。
+- 逐屏截图：docs/ui_screens/；HUD 截图：docs/森林新版.png。
+- 本轮 UI 代码只换视觉层，战斗/数值/HUD 逻辑未改；全量 230 PASS、怪物契约 298 PASS。

@@ -225,20 +225,12 @@ func _make_button(text: String, color: Color) -> Button:
 	button.text = text
 	button.custom_minimum_size = Vector2(0.0, 46.0)
 	button.add_theme_font_size_override("font_size", 19)
-	button.add_theme_stylebox_override("normal", _button_style(color))
-	button.add_theme_stylebox_override("hover", _button_style(color.lightened(0.18)))
-	button.add_theme_stylebox_override("pressed", _button_style(color.lightened(0.32)))
-	button.add_theme_stylebox_override("focus", _button_style(color.lightened(0.12)))
+	UITheme.apply_button(button, "secondary")
 	return button
 
 
-func _frame_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.10, 0.08, 0.14, 0.97)
-	style.border_color = Color(0.62, 0.42, 0.55, 0.9)
-	style.set_border_width_all(3)
-	style.set_corner_radius_all(10)
-	return style
+func _frame_style() -> StyleBox:
+	return UITheme.panel("small")
 
 
 func _button_style(color: Color) -> StyleBoxFlat:

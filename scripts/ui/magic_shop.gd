@@ -70,8 +70,7 @@ func _build() -> void:
 	var panel := Panel.new()
 	panel.position = PANEL_POS
 	panel.size = PANEL_SIZE
-	panel.add_theme_stylebox_override("panel",
-			_flat(Color(0.13, 0.10, 0.16, 0.98), Color(0.78, 0.62, 0.36)))
+	panel.add_theme_stylebox_override("panel", UITheme.panel("shop"))
 	_root.add_child(panel)
 
 	var title := Label.new()
@@ -152,7 +151,7 @@ func _name(id: String) -> String:
 
 
 func _scroll_tex(id: String) -> Texture2D:
-	return load("%s/%s.png" % [SCROLL_ICON, id]) if id != "" else null
+	return UITheme.tex("icons/scroll/scroll_normal.png") if id != "" else null
 
 
 func _badge(at: Vector2, text: String) -> Label:
@@ -171,13 +170,8 @@ func _cell(at: Vector2, tex: Texture2D, label: String, marked: bool) -> Button:
 	var b := Button.new()
 	b.position = at
 	b.size = Vector2(CELL, CELL)
-	b.add_theme_stylebox_override("normal", _flat(Color(0.13, 0.10, 0.15, 0.85),
-			Color(0.78, 0.66, 0.40) if marked else Color(0.40, 0.34, 0.42)))
-	b.add_theme_stylebox_override("hover", _flat(Color(0.20, 0.16, 0.24, 0.95),
-			Color(0.92, 0.80, 0.54)))
-	b.add_theme_stylebox_override("pressed", _flat(Color(0.26, 0.20, 0.30, 1.0)))
-	b.add_theme_stylebox_override("focus", _flat(Color(0.20, 0.16, 0.24, 0.95),
-			Color(0.92, 0.80, 0.54)))
+	for state in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(state, UITheme.slot())
 	var icon := TextureRect.new()
 	icon.texture = tex
 	# **顺序要紧**：先关掉「按贴图算最小尺寸」，再设 size，
@@ -222,10 +216,7 @@ func _small_button(text: String, at: Vector2, size_px: Vector2) -> Button:
 	b.position = at
 	b.size = size_px
 	b.add_theme_font_size_override("font_size", 15)
-	b.add_theme_stylebox_override("normal", _flat(Color(0.30, 0.24, 0.16)))
-	b.add_theme_stylebox_override("hover", _flat(Color(0.44, 0.35, 0.20),
-			Color(0.90, 0.78, 0.52)))
-	b.add_theme_stylebox_override("pressed", _flat(Color(0.54, 0.42, 0.24)))
+	UITheme.apply_button(b, "small")
 	return b
 
 

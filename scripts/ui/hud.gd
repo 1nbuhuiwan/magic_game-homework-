@@ -29,9 +29,9 @@ var _mage_line: Label
 var _status_line: Label
 var _level_banner: Label
 var _boss_panel: Control
-var _boss_bar: ProgressBar
-var _hp: ProgressBar
-var _mp: ProgressBar
+var _boss_bar: UIBar
+var _hp: UIBar
+var _mp: UIBar
 var _portrait: TextureRect
 var _xp_ring: Control
 var _skill_icons: Array[TextureRect] = []
@@ -80,6 +80,15 @@ func _ready() -> void:
 	_root.anchor_bottom = 1.0
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
+
+	var vignette := TextureRect.new()
+	vignette.texture = UITheme.tex("hud/vignette.png")
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	vignette.modulate = Color(1, 1, 1, 0.22)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(vignette)
 
 	_build_tint()
 	_build_bottom_left()
@@ -168,7 +177,16 @@ func _rebuild_hero_gauges() -> void:
 		_hero_gauges.append(gauge)
 		i += 1
 
-	# 头像 + 经验环
+	# 头像框 + 经验环
+	var avatar_frame := TextureRect.new()
+	avatar_frame.texture = UITheme.tex("hud/avatar_frame.png")
+	avatar_frame.position = Vector2(14, PORTRAIT_Y - 6)
+	avatar_frame.size = Vector2(96, 96)
+	avatar_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	avatar_frame.stretch_mode = TextureRect.STRETCH_SCALE
+	avatar_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	avatar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(avatar_frame)
 	_xp_ring = Control.new()
 	_xp_ring.position = Vector2(14, PORTRAIT_Y - 6)
 	_xp_ring.size = Vector2(96, 96)
@@ -184,10 +202,8 @@ func _rebuild_hero_gauges() -> void:
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_root.add_child(_portrait)
 
-	_hp = _bar(Vector2(116, PORTRAIT_Y + 14), Vector2(238, 16),
-			Color(0.86, 0.20, 0.24))
-	_mp = _bar(Vector2(116, PORTRAIT_Y + 36), Vector2(238, 16),
-			Color(0.26, 0.52, 0.92))
+	_hp = _bar(Vector2(116, PORTRAIT_Y + 14), Vector2(238, 16), "hp")
+	_mp = _bar(Vector2(116, PORTRAIT_Y + 36), Vector2(238, 16), "mp")
 
 
 ## 底部中间：四个技能格
@@ -200,8 +216,7 @@ func _build_skills() -> void:
 		var pad := Panel.new()
 		pad.position = Vector2(x + i * (SKILL_SIZE.x + 8), 900.0 - SKILL_SIZE.y - 26)
 		pad.size = SKILL_SIZE
-		pad.add_theme_stylebox_override("panel", _box_style(Color(0.14, 0.12, 0.19, 0.92),
-				Color(0.52, 0.48, 0.62, 0.9)))
+		pad.add_theme_stylebox_override("panel", UITheme.slot())
 		_root.add_child(pad)
 		var icon := TextureRect.new()
 		icon.position = Vector2(4, 3)
@@ -210,7 +225,7 @@ func _build_skills() -> void:
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if i < 3:
-			icon.texture = load("%s/skill_%s.png" % [UI_DIR, fixed[i]])
+			icon.texture = UITheme.tex("icons/skill/skill_%s.png" % ["n", "m", "i"][i])
 		pad.add_child(icon)
 		_skill_icons.append(icon)
 		var tag := Label.new()
@@ -240,6 +255,15 @@ func _build_books() -> void:
 	_book_holder.offset_bottom = -14.0
 	_book_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_book_holder)
+	var wheel := TextureRect.new()
+	wheel.texture = UITheme.tex("hud/wheel_base.png")
+	wheel.custom_minimum_size = Vector2(254, 306)
+	wheel.size = Vector2(254, 306)
+	wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wheel.stretch_mode = TextureRect.STRETCH_SCALE
+	wheel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_book_holder.add_child(wheel)
 
 	for i in SpellBook.MAX_EQUIP:
 		var icon := TextureRect.new()
@@ -270,8 +294,7 @@ func _build_minimap() -> void:
 	frame.offset_right = -22.0
 	frame.offset_top = 22.0
 	frame.offset_bottom = MINIMAP_SIZE + 22.0
-	frame.add_theme_stylebox_override("panel",
-			_box_style(Color(0.09, 0.08, 0.13, 0.85), Color(0.55, 0.50, 0.66, 0.9)))
+	frame.add_theme_stylebox_override("panel", UITheme.minimap())
 	_root.add_child(frame)
 
 	var vp := SubViewport.new()
@@ -329,7 +352,7 @@ func _build_banners() -> void:
 	# reparent 默认保持世界变换：名字本来建在 (0,0)，会被倒推成 (-540,-64)，
 	# 于是飘到屏幕左上角，和居中的血条错开。这里按面板内坐标重新归位。
 	nm.position = Vector2.ZERO
-	_boss_bar = _bar(Vector2.ZERO, Vector2(520, 18), Color(0.80, 0.14, 0.18))
+	_boss_bar = _bar(Vector2.ZERO, Vector2(520, 18), "boss")
 	_boss_bar.reparent(_boss_panel)
 	_boss_bar.position = Vector2(0, 34)
 	_set_boss_bar(false)
@@ -363,21 +386,12 @@ func _label(pos: Vector2, box: Vector2, font_size: int, color: Color,
 	return l
 
 
-func _bar(pos: Vector2, box: Vector2, fill: Color) -> ProgressBar:
-	var bar := ProgressBar.new()
+func _bar(pos: Vector2, box: Vector2, kind: String) -> UIBar:
+	var bar := UIBar.new()
+	bar.setup(kind, box)
 	bar.position = pos
-	bar.size = box
-	bar.min_value = 0.0
 	bar.max_value = 100.0
 	bar.value = 100.0
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var f := StyleBoxFlat.new()
-	f.bg_color = fill
-	f.set_corner_radius_all(4)
-	bar.add_theme_stylebox_override("fill", f)
-	bar.add_theme_stylebox_override("background", _box_style(
-			Color(0.10, 0.08, 0.14, 0.92), Color(0.5, 0.46, 0.6, 0.85)))
 	_root.add_child(bar)
 	return bar
 
@@ -448,10 +462,8 @@ func _refresh_books(animate: bool = false) -> void:
 ## 而且只有魔法书有"摊开"那张（books/open/）。
 func _icon_path(id: String, active: bool) -> String:
 	if SpellBook.is_scroll(id):
-		return "%s/%s.png" % [SCROLL_DIR, id]
-	if active and ResourceLoader.exists("%s/open/%s.png" % [BOOK_DIR, id]):
-		return "%s/open/%s.png" % [BOOK_DIR, id]
-	return "%s/%s.png" % [BOOK_DIR, id]
+		return "res://assets/ui/icons/scroll/scroll_%s.png" % ("blessed" if SpellBook.is_blessed(id) else "normal")
+	return "res://assets/ui/icons/book/book_%s.png" % ("open" if active else "closed")
 
 
 # ── 每帧刷新 ───────────────────────────────────────────────────────────
@@ -621,7 +633,7 @@ func _refresh_mage_line() -> void:
 	var palette := "arcane"
 	if primary.spell != null:
 		palette = Elements.palette_name(primary.spell.element)
-	_portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette])
+	_portrait.texture = UITheme.tex("portraits/portrait_%s.png" % palette)
 
 
 func _update_status_line() -> void:
