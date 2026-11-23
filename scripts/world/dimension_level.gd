@@ -26,6 +26,10 @@ var difficulty: float = 0.0
 var arena_radius: float = BASE_RADIUS
 var spawn_radius: float = 10.5
 
+
+func minimap_bounds() -> Rect2:
+	return Rect2(Vector2(-arena_radius, -arena_radius), Vector2(arena_radius * 2.0, arena_radius * 2.0))
+
 var _spawn_timer: float = 2.0
 var _scenes: Array[PackedScene] = []
 var _elements: Array[int] = []

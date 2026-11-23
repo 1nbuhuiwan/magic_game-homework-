@@ -114,8 +114,9 @@ func _refresh_stats() -> void:
 	else:
 		_add_row("等级", "Lv.%d" % GameState.level)
 	_add_row("击杀", "%d 只" % GameState.kills)
-	_restart_button.text = ("回到小镇（存档点 Lv.%d）" % checkpoint) if checkpoint >= 0 \
-			else "重新开始本关（还没有存档点）"
+	UITheme.set_button_text(_restart_button,
+			("回到小镇（存档点 Lv.%d）" % checkpoint) if checkpoint >= 0
+			else "重新开始本关（还没有存档点）")
 
 
 func _add_row(label: String, value: String) -> void:

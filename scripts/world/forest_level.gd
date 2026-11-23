@@ -9,6 +9,11 @@ const GRASS_TEX := "res://assets/sprites/ground.png"
 const DIRT_TEX := "res://assets/sprites/path.png"
 const TREE_SCENE := preload("res://scenes/props/tree.tscn")
 const WORLD := Vector2(200.0, 96.0)
+
+
+## 小地图相机允许活动的矩形（世界坐标）。
+func minimap_bounds() -> Rect2:
+	return Rect2(Vector2.ZERO, WORLD)
 const HALF := Vector2(WORLD.x * 0.5, WORLD.y * 0.5)
 const CELL := 2.0
 const GRID_W := 100

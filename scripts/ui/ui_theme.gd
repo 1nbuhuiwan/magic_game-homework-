@@ -37,7 +37,19 @@ static func apply_panel(control: Control, kind: String = "small") -> void:
 static func button(kind: String, state: String) -> StyleBoxTexture:
 	var margin := 16 if kind == "small" or kind == "icon" else 24
 	var content := 6 if kind == "icon" else 10
-	return style("buttons/%s_%s.png" % [kind, state], margin, content)
+	var s := style("buttons/%s_%s.png" % [kind, state], margin, content)
+	# 拟物按钮的下半部分是厚底边；文字要放在上平面中心，而不是整块按钮的几何中心。
+	match kind:
+		"primary":
+			s.content_margin_top = 4
+			s.content_margin_bottom = 20
+		"secondary":
+			s.content_margin_top = 4
+			s.content_margin_bottom = 16
+		"small":
+			s.content_margin_top = 2
+			s.content_margin_bottom = 12
+	return s
 
 static func apply_button(button: Button, kind: String = "secondary") -> void:
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
@@ -49,12 +61,49 @@ static func apply_button(button: Button, kind: String = "secondary") -> void:
 	button.add_theme_color_override("font_disabled_color", Color(0.52, 0.46, 0.52))
 	button.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
 	button.add_theme_constant_override("outline_size", 4)
+	# Button 自身文字受拟物底边影响，改用 Label 精确放在上平面。
+	var text := button.text
+	if text != "":
+		button.text = ""
+		var label := Label.new()
+		label.name = "UILabel"
+		label.text = text
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		label.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var top := 4.0
+		var bottom := 16.0
+		match kind:
+			"primary":
+				bottom = 20.0
+			"small":
+				top = 2.0
+				bottom = 12.0
+		label.offset_left = 8.0
+		label.offset_right = -8.0
+		label.offset_top = top
+		label.offset_bottom = -bottom
+		label.add_theme_font_size_override("font_size", button.get_theme_font_size("font_size"))
+		label.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+		label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+		label.add_theme_constant_override("outline_size", 4)
+		button.add_child(label)
+
+
+static func set_button_text(button: Button, text: String) -> void:
+	button.set_meta("ui_text", text)
+	var label := button.get_node_or_null("UILabel") as Label
+	if label != null:
+		label.text = text
+	else:
+		button.text = text
 
 static func slot() -> StyleBoxTexture:
 	return style("hud/skill_slot.png", 8, 2)
 
 static func minimap() -> StyleBoxTexture:
-	return style("hud/minimap_frame.png", 12, 2)
+	return style("hud/minimap_frame_clear.png", 12, 2)
 
 static func bar_tex(kind: String) -> Texture2D:
 	return tex("bars/bar_%s.png" % kind)

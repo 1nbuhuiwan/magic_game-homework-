@@ -661,3 +661,9 @@ cd /Users/Admin/Documents/codex_game
 - 按钮 alignment 统一居中（UITheme.apply_button）。
 - 维度卡 300×112、间距收紧，继续游戏不再挤到屏幕底。
 - 小地图 TextureRect 内缩 14px、尺寸 140，完整落在金框内。
+
+## 2026-11-23 按钮与小地图二次修正
+
+- UITheme.apply_button 用 UILabel 落上平面居中；set_button_text 兼容动态文字。
+- 小地图相机按 level.minimap_bounds() 夹取；玩家点相对偏移。
+- minimap_frame_clear.png 中心透明，地图铺满 168。

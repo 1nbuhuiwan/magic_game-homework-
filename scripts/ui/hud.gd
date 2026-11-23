@@ -40,6 +40,7 @@ var _book_icons: Array[TextureRect] = []
 var _book_names: Array[Label] = []
 var _book_holder: Control
 var _minimap_rect: TextureRect
+var _minimap_dot: ColorRect
 var _minimap_cam: Camera3D
 var _screen_tint: ColorRect
 ## 左下角那排表盘：法师跑温度/湿度/精神，维度主角跑自己的三条。
@@ -303,21 +304,30 @@ func _build_minimap() -> void:
 	vp.add_child(_minimap_cam)
 
 	_minimap_rect = TextureRect.new()
-	_minimap_rect.position = Vector2(14, 14)
-	_minimap_rect.size = Vector2(MINIMAP_SIZE - 28, MINIMAP_SIZE - 28)
+	_minimap_rect.position = Vector2.ZERO
+	_minimap_rect.size = Vector2(MINIMAP_SIZE, MINIMAP_SIZE)
 	_minimap_rect.texture = vp.get_texture()
 	_minimap_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_minimap_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_minimap_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_minimap_rect)
+	var frame_art := TextureRect.new()
+	frame_art.texture = UITheme.tex("hud/minimap_frame_clear.png")
+	frame_art.position = Vector2.ZERO
+	frame_art.size = Vector2(MINIMAP_SIZE, MINIMAP_SIZE)
+	frame_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	frame_art.stretch_mode = TextureRect.STRETCH_SCALE
+	frame_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(frame_art)
 
-	# 玩家在正中心，画个小点
-	var dot := ColorRect.new()
-	dot.position = Vector2(MINIMAP_SIZE * 0.5 - 3, MINIMAP_SIZE * 0.5 - 3)
-	dot.size = Vector2(6, 6)
-	dot.color = Color(1.0, 0.92, 0.5)
-	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(dot)
+	# 玩家点会按相机夹取后的位置偏移，不再永远钉在中心
+	_minimap_dot = ColorRect.new()
+	_minimap_dot.position = Vector2(MINIMAP_SIZE * 0.5 - 3, MINIMAP_SIZE * 0.5 - 3)
+	_minimap_dot.size = Vector2(6, 6)
+	_minimap_dot.color = Color(1.0, 0.92, 0.5)
+	_minimap_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_minimap_dot)
 
 
 ## 顶部横幅、BOSS 血条、提示、飘字
@@ -569,13 +579,34 @@ func _update_boss_bar() -> void:
 	_boss_bar.add_theme_stylebox_override("fill", f)
 
 
-## 小地图跟着主角走。相机在正上方俯视。
+## 小地图相机跟主角，但夹在地图边界内；玩家点按相对位置偏移。
 func _update_minimap() -> void:
 	if _minimap_cam == null or not is_instance_valid(_minimap_cam):
 		return
 	var p := get_tree().get_first_node_in_group("player") as Node3D
-	if p != null:
-		_minimap_cam.global_position = p.global_position + Vector3(0, 40, 0)
+	if p == null:
+		return
+	var bounds := Rect2(Vector2.ZERO, Vector2(200, 96))
+	if _level != null and _level.has_method("minimap_bounds"):
+		bounds = _level.minimap_bounds()
+	var half := _minimap_cam.size * 0.5
+	var cam_x := p.global_position.x
+	var cam_z := p.global_position.z
+	if bounds.size.x > _minimap_cam.size:
+		cam_x = clampf(cam_x, bounds.position.x + half, bounds.end.x - half)
+	else:
+		cam_x = bounds.get_center().x
+	if bounds.size.y > _minimap_cam.size:
+		cam_z = clampf(cam_z, bounds.position.y + half, bounds.end.y - half)
+	else:
+		cam_z = bounds.get_center().y
+	_minimap_cam.global_position = Vector3(cam_x, 40, cam_z)
+	if _minimap_dot != null:
+		var inner := MINIMAP_SIZE
+		var scale := inner / _minimap_cam.size
+		_minimap_dot.position = Vector2(
+				MINIMAP_SIZE * 0.5 + (p.global_position.x - cam_x) * scale - 3.0,
+				MINIMAP_SIZE * 0.5 + (p.global_position.z - cam_z) * scale - 3.0)
 
 
 ## 出界时整屏染色。三条数值里最严重的那个决定颜色。
