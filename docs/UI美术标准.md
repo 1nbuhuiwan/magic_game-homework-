@@ -408,7 +408,7 @@ assets/ui/backgrounds/
 | 指针 | 金色 #FFE073；尾 42% 半径，尖端到半径−3.5px；端点 3px 圆 |
 | 数字 | 圆心，15px，#F5F0FF，无描边 |
 | 标签 | 底部 66~84，12px，#DBD6B8，描边 #14101E 5px |
-| 图标（可选） | 24×24 源图，显示 14×14，放在弧内上方 (36,17) 附近；不挤数字 |
+| 图标（可选） | 24×24 源图，显示 14×14，放在标签左侧 (6,68)；不挤数字/弧线 |
 
 层级顺序（从后到前）：
 
@@ -528,10 +528,20 @@ assets/ui/backgrounds/
 - [ ] 旧 kit 的 gauge_base/bar_xp 没有被误用为动态底。
 - [ ] 1600×900 下 HUD 左下角不越界；与 §3.3 的其它元素不冲突。
 
-### 9.8 当前实现
+### 9.8 当前实现（2026-11-25 v11 已实装）
 
-- 代码：scripts/ui/stat_gauge.gd（温度/湿度/精神）、scripts/ui/hero_gauge.gd（维度主角）、scripts/ui/hud.gd（位置/XP）。
-- 当前表盘是**代码绘制**：track、安全区、越界弧、金色指针、中心数字、底部标签；不使用 gauge_base_72.png。
-- 当前经验环是**代码绘制**：96×96、中心 (48,48)、半径 44、5px、#70E070，从 -90° 开始；不使用 bar_xp.png。
-- 当前 HUD 截图：docs/森林新版.png；三条表盘在左下，XP 环在头像外圈。
-- 本轮只补标准，不改 UI 代码；后续要接底图/指针/经验环素材时，按 §9.5 的文件与层级替换，保持坐标和数值逻辑不变。
+- v11 的 8 个资源已接入 assets/ui/hud/：gauge_base_72、gauge_needle_gold_6x26、三个 24×24 图标、xp_ring_track/fill/levelup。
+- 表盘：scripts/ui/stat_gauge.gd 与 hero_gauge.gd 在 _draw 里先画 gauge_base_72，再画图标/轨道/安全区/越界弧，指针改用 gauge_needle_gold_6x26；图标在标签左侧 (6,68)，不再被安全区弧线挡住。
+- 经验环：hud.gd 用 TextureProgressBar，texture_under=xp_ring_track_96，texture_progress=xp_ring_fill_96，FILL_CLOCKWISE，radial_initial_angle=270（正上方起顺时针）；升级时叠 xp_ring_levelup_96，0.6s 金色淡出。
+- 旧 kit 的 gauge_base.png/bar_xp.png 仍不作为动态底；v11 文件才是实装资源。
+- 坐标/数值逻辑未改：三表盘仍在 (20/96/172,674)，XP 仍在 (14,760)。
+- 实装截图：docs/ui_screens/09_hud_v11_xp50.png（50%）、10_hud_v11_levelup.png（升级金环）。
+
+### 9.9 实装截图
+
+| 状态 | 截图 |
+| --- | --- |
+| 三条表盘 + 50% 经验环 | docs/ui_screens/09_hud_v11_xp50.png |
+| 升级金环 | docs/ui_screens/10_hud_v11_levelup.png |
+
+截图对应 2026-11-25 v11 资源；表盘安全区/指针/图标与 XP 顺时针填充均已验证。

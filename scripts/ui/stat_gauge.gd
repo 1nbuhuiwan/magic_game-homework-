@@ -12,10 +12,13 @@ extends Control
 const START_DEG := 135.0
 const SWEEP_DEG := 270.0
 const THICKNESS := 7.0
+const BASE_TEX := preload("res://assets/ui/hud/gauge_base_72.png")
+const NEEDLE_TEX := preload("res://assets/ui/hud/gauge_needle_gold_6x26.png")
 
 @onready var caption: Label = $Caption
 
 var _stat: SurvivalStat = null
+var _icon_tex: Texture2D = null
 
 
 func _ready() -> void:
@@ -24,6 +27,9 @@ func _ready() -> void:
 		push_warning("StatGauge 找不到数值：%s" % stat_id)
 		return
 	caption.text = title
+	var icon_path := "res://assets/ui/hud/gauge_icon_%s_24.png" % stat_id
+	if ResourceLoader.exists(icon_path):
+		_icon_tex = load(icon_path) as Texture2D
 	queue_redraw()
 
 
@@ -43,6 +49,11 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 
+	# v11 底图 + 图标（都在弧线后面）
+	draw_texture_rect(BASE_TEX, Rect2(Vector2.ZERO, size), false)
+	if _icon_tex != null:
+		draw_texture_rect(_icon_tex, Rect2(6.0, 68.0, 14.0, 14.0), false)
+
 	# 底色弧：整条轨道
 	draw_arc(center, radius, _angle_for(0.0), _angle_for(100.0), points,
 			Color(0.16, 0.13, 0.20, 0.9), THICKNESS, true)
@@ -61,13 +72,11 @@ func _draw() -> void:
 				_angle_for(minf(_stat.lower_bound(), _stat.value + 12.0)),
 				12, _stat.color_low, THICKNESS, true)
 
-	# 指针
+	# v11 金色指针（贴图底端在圆心，旋转到当前角度）
 	var a := _angle_for(_stat.value)
-	var dir := Vector2(cos(a), sin(a))
-	var tip := center + dir * (radius - THICKNESS * 0.5)
-	var tail := center + dir * (radius * 0.42)
-	draw_line(tail, tip, Color(1.0, 0.88, 0.45), 2.5, true)
-	draw_circle(tip, 3.0, Color(1.0, 0.92, 0.55))
+	draw_set_transform(center, a + PI * 0.5, Vector2.ONE)
+	draw_texture(NEEDLE_TEX, Vector2(-3.0, -26.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 中间的数字
 	var font := ThemeDB.fallback_font

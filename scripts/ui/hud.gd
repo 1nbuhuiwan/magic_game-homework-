@@ -36,6 +36,9 @@ var _hp: UIBar
 var _mp: UIBar
 var _portrait: TextureRect
 var _xp_ring: Control
+var _xp_fill: TextureProgressBar
+var _xp_levelup: TextureRect
+var _xp_flash_left: float = 0.0
 var _skill_icons: Array[TextureRect] = []
 var _skill_tags: Array[Label] = []
 var _book_icons: Array[TextureRect] = []
@@ -107,6 +110,11 @@ func _process(delta: float) -> void:
 	_update_minimap()
 	_sync_gauge_mode()
 	_update_dizzy()
+	if _xp_flash_left > 0.0:
+		_xp_flash_left = maxf(0.0, _xp_flash_left - delta)
+		if _xp_levelup != null:
+			_xp_levelup.visible = _xp_flash_left > 0.0
+			_xp_levelup.modulate.a = clampf(_xp_flash_left / 0.6, 0.0, 1.0)
 
 
 ## 左下角那排表盘显示谁：法师那三条（温度/湿度/精神），还是维度主角的专属数值。
@@ -185,8 +193,27 @@ func _rebuild_hero_gauges() -> void:
 	_xp_ring.position = Vector2(14, PORTRAIT_Y - 6)
 	_xp_ring.size = Vector2(96, 96)
 	_xp_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_ring.draw.connect(_draw_xp_ring)
 	_root.add_child(_xp_ring)
+	_xp_fill = TextureProgressBar.new()
+	_xp_fill.texture_under = UITheme.tex("hud/xp_ring_track_96.png")
+	_xp_fill.texture_progress = UITheme.tex("hud/xp_ring_fill_96.png")
+	_xp_fill.fill_mode = TextureProgressBar.FILL_CLOCKWISE
+	_xp_fill.radial_initial_angle = 270.0
+	_xp_fill.nine_patch_stretch = false
+	_xp_fill.size = Vector2(96, 96)
+	_xp_fill.max_value = 100.0
+	_xp_fill.value = 0.0
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_ring.add_child(_xp_fill)
+	_xp_levelup = TextureRect.new()
+	_xp_levelup.texture = UITheme.tex("hud/xp_ring_levelup_96.png")
+	_xp_levelup.size = Vector2(96, 96)
+	_xp_levelup.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_xp_levelup.stretch_mode = TextureRect.STRETCH_SCALE
+	_xp_levelup.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_xp_levelup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_xp_levelup.visible = false
+	_xp_ring.add_child(_xp_levelup)
 
 	_portrait = TextureRect.new()
 	_portrait.position = Vector2(26, PORTRAIT_Y + 6)
@@ -408,15 +435,12 @@ func _box_style(bg: Color, border: Color) -> StyleBoxFlat:
 	return s
 
 
-## 头像外面那圈绿环＝经验值。
+## 头像外面那圈绿环＝经验值；v11 用轨道/填充/升级三张图。
 func _draw_xp_ring() -> void:
-	var center := Vector2(48, 48)
-	var radius := 44.0
-	_xp_ring.draw_arc(center, radius, 0.0, TAU, 72, Color(0.13, 0.11, 0.17, 0.9), 5.0, true)
+	if _xp_fill == null:
+		return
 	var ratio := clampf(GameState.xp / maxf(GameState.xp_to_next, 0.001), 0.0, 1.0)
-	if ratio > 0.001:
-		_xp_ring.draw_arc(center, radius, -PI * 0.5, -PI * 0.5 + TAU * ratio, 72,
-				Color(0.44, 0.88, 0.44), 5.0, true)
+	_xp_fill.value = ratio * 100.0
 
 
 # ── 魔法书转盘 ─────────────────────────────────────────────────────────
@@ -705,11 +729,15 @@ func _on_mana_changed(current: float, maximum: float) -> void:
 
 
 func _on_xp_changed(current: float, maximum: float) -> void:
-	_xp_ring.queue_redraw()
+	_draw_xp_ring()
 	_refresh_mage_line()
 
 
 func _on_leveled_up(level: int) -> void:
+	_xp_flash_left = 0.6
+	if _xp_levelup != null:
+		_xp_levelup.visible = true
+		_xp_levelup.modulate.a = 1.0
 	_refresh_mage_line()
 	var before := _pellet_count(level - 1)
 	var now := _pellet_count(level)

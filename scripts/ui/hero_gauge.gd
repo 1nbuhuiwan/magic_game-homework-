@@ -11,6 +11,8 @@ extends Control
 const START_DEG := 135.0
 const SWEEP_DEG := 270.0
 const THICKNESS := 7.0
+const BASE_TEX := preload("res://assets/ui/hud/gauge_base_72.png")
+const NEEDLE_TEX := preload("res://assets/ui/hud/gauge_needle_gold_6x26.png")
 
 @onready var caption: Label = $Caption
 
@@ -39,6 +41,8 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 
+	draw_texture_rect(BASE_TEX, Rect2(Vector2.ZERO, size), false)
+
 	# 轨道 + 已经攒到的那一段
 	draw_arc(center, radius, _angle_for(0.0), _angle_for(100.0), points,
 			Color(0.16, 0.13, 0.20, 0.9), THICKNESS, true)
@@ -53,13 +57,11 @@ func _draw() -> void:
 				center + tdir * (radius + THICKNESS * 1.1),
 				Color(1.0, 0.62, 0.40, 0.95), 2.0, true)
 
-	# 指针
+	# v11 金色指针
 	var a := _angle_for(value)
-	var dir := Vector2(cos(a), sin(a))
-	var tip := center + dir * (radius - THICKNESS * 0.5)
-	var tail := center + dir * (radius * 0.42)
-	draw_line(tail, tip, Color(1.0, 0.88, 0.45), 2.5, true)
-	draw_circle(tip, 3.0, Color(1.0, 0.92, 0.55))
+	draw_set_transform(center, a + PI * 0.5, Vector2.ONE)
+	draw_texture(NEEDLE_TEX, Vector2(-3.0, -26.0))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 中间的数字
 	var font := ThemeDB.fallback_font
