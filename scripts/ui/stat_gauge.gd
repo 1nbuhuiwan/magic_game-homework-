@@ -49,8 +49,12 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 
-	# v11 底图 + 图标（都在弧线后面）
-	draw_texture_rect(BASE_TEX, Rect2(Vector2.ZERO, size), false)
+	# 表盘面：圆环主体不是镂空，缺口在下方；v11 原图缺口在上，旋转 180°。
+	draw_circle(center, 22.0, Color(0.11, 0.08, 0.14))
+	draw_arc(center, 21.4, 0.0, TAU, 48, Color(0.22, 0.17, 0.27), 1.0, true)
+	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5), PI, Vector2.ONE)
+	draw_texture(BASE_TEX, -Vector2(size.x * 0.5, size.y * 0.5))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _icon_tex != null:
 		draw_texture_rect(_icon_tex, Rect2(6.0, 68.0, 14.0, 14.0), false)
 

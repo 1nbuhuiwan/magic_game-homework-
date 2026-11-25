@@ -408,6 +408,8 @@ assets/ui/backgrounds/
 | 指针 | 金色 #FFE073；尾 42% 半径，尖端到半径−3.5px；端点 3px 圆 |
 | 数字 | 圆心，15px，#F5F0FF，无描边 |
 | 标签 | 底部 66~84，12px，#DBD6B8，描边 #14101E 5px |
+| 底图缺口 | 下方；v11 原图缺口在上，代码旋转 180° |
+| 表盘面 | 圆心实心 #1C1424，半径 22，1px 内圈 #382C48；不是镂空 |
 | 图标（可选） | 24×24 源图，显示 14×14，放在标签左侧 (6,68)；不挤数字/弧线 |
 
 层级顺序（从后到前）：
@@ -477,7 +479,7 @@ assets/ui/backgrounds/
 
 | 文件 | 尺寸 | 用途 | 备注 |
 | --- | --- | --- | --- |
-| gauge_base_72.png | 72×84 | 可选装饰底/轨道 | 透明；不带指针/数字；固定尺寸，不做九宫格 |
+| gauge_base_72.png | 72×84 | 底图/轨道 | 不带指针/数字；固定尺寸，不做九宫格；v11 原图缺口在上，代码旋转 180°；中心由代码补表盘面 |
 | gauge_needle_gold_6x26.png | 6×26 | 可选指针 | pivot 底端 (3,24)；金色；无阴影 |
 | gauge_icon_temperature_24.png | 24×24 | 温度图标 | 显示 14；透明；可不用 |
 | gauge_icon_humidity_24.png | 24×24 | 湿度图标 | 同上 |
@@ -531,7 +533,7 @@ assets/ui/backgrounds/
 ### 9.8 当前实现（2026-11-25 v11 已实装）
 
 - v11 的 8 个资源已接入 assets/ui/hud/：gauge_base_72、gauge_needle_gold_6x26、三个 24×24 图标、xp_ring_track/fill/levelup。
-- 表盘：scripts/ui/stat_gauge.gd 与 hero_gauge.gd 在 _draw 里先画 gauge_base_72，再画图标/轨道/安全区/越界弧，指针改用 gauge_needle_gold_6x26；图标在标签左侧 (6,68)，不再被安全区弧线挡住。
+- 表盘：scripts/ui/stat_gauge.gd 与 hero_gauge.gd 在 _draw 里先画深色表盘面（半径 22），再把 gauge_base_72 旋转 180° 画上（缺口在下方），然后画图标/轨道/安全区/越界弧；指针改用 gauge_needle_gold_6x26；图标在标签左侧 (6,68)，不再被安全区弧线挡住。
 - 经验环：hud.gd 用 TextureProgressBar，texture_under=xp_ring_track_96，texture_progress=xp_ring_fill_96，FILL_CLOCKWISE，radial_initial_angle=270（正上方起顺时针）；升级时叠 xp_ring_levelup_96，0.6s 金色淡出。
 - 旧 kit 的 gauge_base.png/bar_xp.png 仍不作为动态底；v11 文件才是实装资源。
 - 坐标/数值逻辑未改：三表盘仍在 (20/96/172,674)，XP 仍在 (14,760)。

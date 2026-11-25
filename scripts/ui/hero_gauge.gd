@@ -41,7 +41,12 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 
-	draw_texture_rect(BASE_TEX, Rect2(Vector2.ZERO, size), false)
+	# 表盘面 + 旋转 180° 的底图（缺口在下方）
+	draw_circle(center, 22.0, Color(0.11, 0.08, 0.14))
+	draw_arc(center, 21.4, 0.0, TAU, 48, Color(0.22, 0.17, 0.27), 1.0, true)
+	draw_set_transform(Vector2(size.x * 0.5, size.y * 0.5), PI, Vector2.ONE)
+	draw_texture(BASE_TEX, -Vector2(size.x * 0.5, size.y * 0.5))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 	# 轨道 + 已经攒到的那一段
 	draw_arc(center, radius, _angle_for(0.0), _angle_for(100.0), points,
