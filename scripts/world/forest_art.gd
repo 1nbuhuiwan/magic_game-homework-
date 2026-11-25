@@ -2,9 +2,9 @@ extends Node3D
 ## 森林 P0 新美术的独立装配层：只换视觉，不碰 forest_level 的桥梁/碰撞逻辑。
 
 const TREE_TEX := [
-	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_broadleaf_a.png"),
-	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_broadleaf_b.png"),
-	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_broadleaf_c.png"),
+	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_pine_a.png"),
+	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_pine_b.png"),
+	preload("res://assets/sprites/environment/forest/trees/env_forest_tree_pine_c.png"),
 ]
 const BUSH_TEX := [
 	preload("res://assets/sprites/environment/forest/bushes/env_forest_bush_a.png"),

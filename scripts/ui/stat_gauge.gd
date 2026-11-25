@@ -57,7 +57,7 @@ func _mid_color() -> Color:
 func _draw() -> void:
 	if _stat == null:
 		return
-	var center := Vector2(size.x * 0.5, size.y * 0.52)
+	var center := Vector2(size.x * 0.5, size.y * 0.5)
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 

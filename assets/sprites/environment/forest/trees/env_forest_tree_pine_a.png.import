@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://rbpua4jvmibn"
-path="res://.godot/imported/env_forest_tree_broadleaf_a.png-5115e57acd48db472177c0d3d881a7d9.ctex"
+uid="uid://mq8y1j152pw6"
+path="res://.godot/imported/env_forest_tree_pine_a.png-ace0d241bfe72e19b93c728f69f96261.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/environment/forest/trees/env_forest_tree_broadleaf_a.png"
-dest_files=["res://.godot/imported/env_forest_tree_broadleaf_a.png-5115e57acd48db472177c0d3d881a7d9.ctex"]
+source_file="res://assets/sprites/environment/forest/trees/env_forest_tree_pine_a.png"
+dest_files=["res://.godot/imported/env_forest_tree_pine_a.png-ace0d241bfe72e19b93c728f69f96261.ctex"]
 
 [params]
 

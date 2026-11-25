@@ -37,7 +37,7 @@ func _draw() -> void:
 		return
 	var color: Color = HeroStats.defs[stat_id]["color"]
 	var value := HeroStats.value(stat_id)
-	var center := Vector2(size.x * 0.5, size.y * 0.52)
+	var center := Vector2(size.x * 0.5, size.y * 0.5)
 	var radius := minf(size.x, size.y * 1.15) * 0.40
 	var points := 48
 
