@@ -1,5 +1,7 @@
 # UI 美术标准 v1（2026-11-23）
 
+> v1.1（2026-11-25）：新增 §9 生存三表盘与经验环的完整标准。
+
 > 适用：当前游戏全部玩家可见 UI。
 > 基准分辨率：1600×900；UI 设计 1x；最终 PNG 直接用，游戏按 canvas_items 拉伸。
 > 本文件只管“画什么、多大、放哪、什么状态”；具体控件由代码搭建。
@@ -126,10 +128,10 @@
 | HP 条 | 238×16 | 红填充，深底，2px 边框 |
 | MP 条 | 238×16 | 蓝填充 |
 | Boss 条 | 520×18 | 红→橙随血量渐变 |
-| 弧表盘 | 72×84 | 270° 弧，起点 135°；轨道 7px；安全区亮色；指针金色 |
-| 经验环 | 96×96 | 5px 环，深底 + 绿色进度 |
+| 弧表盘 | 72×84 | 270° 弧，起点 135°；轨道 7px；安全区亮色；指针金色；详见 §9 |
+| 经验环 | 96×96 | 5px 环，深底 + 绿色进度；详见 §9 |
 
-弧表盘不画数字；数字由代码画在中心。表盘底可以用同一张 128×128 透明图，九宫格拉伸。
+弧表盘不画数字；数字由代码画在中心。表盘固定 72×84，不做九宫格拉伸；底图不能带指针。详见 §9。
 
 ### 2.4 图标
 
@@ -300,6 +302,11 @@ assets/ui/buttons/
 assets/ui/bars/
 - bar_hp.png、bar_mp.png、bar_boss.png、gauge_base.png
 
+assets/ui/hud/（本文 §9 新增，旧 kit 文件不带指针/动态填充）
+- gauge_base_72.png、gauge_needle_gold_6x26.png
+- gauge_icon_temperature_24.png、gauge_icon_humidity_24.png、gauge_icon_sanity_24.png
+- xp_ring_track_96.png、xp_ring_fill_96.png、xp_ring_levelup_96.png
+
 assets/ui/icons/
 - skill/、element/、glyph/、book/、scroll/、stat/
 
@@ -378,3 +385,153 @@ assets/ui/backgrounds/
   现在返回 `Rect2(-100, -48, 200, 96)`；HUD 那边**不再内置森林尺寸当兜底** ——
   关卡不声明 `minimap_bounds()` 就跟着主角不夹，声明了就按声明夹，并在关卡比默认视野小时
   把正交视野收窄（`MINIMAP_VIEW = 92`，留 24 单位给边缘摆件）。
+
+---
+
+## 9. 生存三表盘与经验环（v1.1 补充，2026-11-25）
+
+> 位置：HUD 左下，与 §3.3 的坐标配合使用。所有文字、数字、弧线都由代码/系统字体渲染，**不烘焙进素材**。
+> 这一节补上旧版 §2.3 只有一行、没有细节的三个数值表盘和经验环。
+
+### 9.1 三个生存表盘（温度 / 湿度 / 精神）
+
+| 项目 | 规格 |
+| --- | --- |
+| 单只画布 | 72×84 |
+| 三只位置 | (20,674)、(96,674)、(172,674) |
+| 间距 | 76px（72 宽 + 4 空） |
+| 圆心 | (36, 43.68) |
+| 半径 | 28.8px |
+| 弧 | 135° 起，扫 270°；轨道 7px |
+| 安全区 | 下界~上界；亮银 #BDC7D6，约 75% 亮度 |
+| 轨道底色 | #292134，90% alpha |
+| 指针 | 金色 #FFE073；尾 42% 半径，尖端到半径−3.5px；端点 3px 圆 |
+| 数字 | 圆心，15px，#F5F0FF，无描边 |
+| 标签 | 底部 66~84，12px，#DBD6B8，描边 #14101E 5px |
+| 图标（可选） | 24×24 源图，显示 14×14，放在弧内上方 (36,17) 附近；不挤数字 |
+
+层级顺序（从后到前）：
+
+1. 可选底图 gauge_base_72.png（只做装饰/轨道，不带指针）。
+2. 轨道弧。
+3. 安全区弧 / 越界危险弧。
+4. 指针。
+5. 数字。
+6. 标签。
+
+**安全区逻辑**：每条数值 0~100，中间 50 为 neutral；安全区是 [lower, upper]，
+初始半宽：温度 15、湿度 20、精神 18；升级后半宽增加（温度 +1.2/级、湿度 +1.5/级、精神 +1.0/级）。
+指针在安全区内 = 正常；低于下界 = 偏低；高于上界 = 偏高。危险弧从出界边界画到当前值，越远越完整。
+
+### 9.2 三条数值的颜色/文案/图标
+
+| 数值 | id | 低端颜色 | 中段/安全区 | 高端颜色 | 低端文案 | 高端文案 | 图标 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 温度 | temperature | #5799FF 冷 | #BDC7D6 | #FF803D 热 | 失温 | 过热 | 温度计 + 雪花/火苗 |
+| 湿度 | humidity | #E69E4D 干 | #BDC7D6 | #5294FF 湿 | 过干 | 过湿 | 水滴 + 干裂纹 |
+| 精神 | sanity | #805799 崩 | #BDC7D6 | #FF759E 狂 | 崩溃 | 狂热 | 眼睛/螺旋 |
+
+注意：湿度是反过来的——**低湿度用暖干琥珀，高湿度用冷水蓝**；不要按“低=蓝、高=红”套。
+三条的中段安全区都用同一银灰，保证一排表盘看起来是一套。
+
+### 9.3 表盘状态
+
+| 状态 | 表现 |
+| --- | --- |
+| 正常 | 指针在安全区；轨道暗；安全区亮银；数字正常白 |
+| 偏低 | 下界到当前值画低端色弧；指针仍金；数字不变；不闪烁 |
+| 偏高 | 当前值到上界画高端色弧；指针仍金；数字不变；不闪烁 |
+| 临界 | 严重度 >0.6 时，表盘外圈加 1px 暗色内描边/标签变对应色；不呼吸、不放大 |
+| 升级 | 安全区在 0.4s 内变宽；不挪位置；不换布局 |
+| 英雄数值 | 同壳，但不画安全区；从 135° 起按当前值填色；骨龄额外画阈值刻度（#FF9E66） |
+
+不要用闪烁/抖动/HUD 放大来提示危险；危险靠弧色和指针位置表达。玩家的眼睛在战斗中心，HUD 只做余光提示。
+
+### 9.4 经验环
+
+| 项目 | 规格 |
+| --- | --- |
+| 画布/控件 | 96×96 |
+| 位置 | (14,760) |
+| 圆心 | (48,48) |
+| 半径 | 44px |
+| 线宽 | 5px |
+| 轨道 | #211C2B，90% alpha |
+| 进度 | #70E070，从正上方（-90°）顺时针 |
+| 范围 | 0~100%；xp / xp_to_next |
+| 文字 | 无。等级/数值不画进环 |
+| 关系 | 头像 72×72 在 (26,772)；头像框 96 在 (14,760)；环在头像框外圈，不盖住头像 |
+
+状态：
+
+- 0%：只有轨道，不显示绿色弧。
+- 1~99%：绿色弧按比例；端点可加 1px 亮绿 #A8F0A0，不发光。
+- 100%/升级：0.6s 金色 #FFE6A8 外圈脉冲；随后回到绿色；不做永久光环。
+- 升级不应改变头像/HP/MP 的位置；环只是覆盖层。
+
+经验环是“围绕头像的进度”，不是第四条数值条；不要加百分比数字、等级字、微精灵图标。
+
+### 9.5 资源与命名
+
+新增建议目录 assets/ui/hud/：
+
+| 文件 | 尺寸 | 用途 | 备注 |
+| --- | --- | --- | --- |
+| gauge_base_72.png | 72×84 | 可选装饰底/轨道 | 透明；不带指针/数字；固定尺寸，不做九宫格 |
+| gauge_needle_gold_6x26.png | 6×26 | 可选指针 | pivot 底端 (3,24)；金色；无阴影 |
+| gauge_icon_temperature_24.png | 24×24 | 温度图标 | 显示 14；透明；可不用 |
+| gauge_icon_humidity_24.png | 24×24 | 湿度图标 | 同上 |
+| gauge_icon_sanity_24.png | 24×24 | 精神图标 | 同上 |
+| xp_ring_track_96.png | 96×96 | 可选空轨 | 5px 环；中心透明 |
+| xp_ring_fill_96.png | 96×96 | 可选满环/遮罩 | 绿色；中心透明；动态由代码/遮罩裁 |
+| xp_ring_levelup_96.png | 96×96 | 可选升级闪光 | 金色；中心透明；只 0.6s |
+
+旧 kit 的 assets/ui/bars/gauge_base.png 与 bar_xp.png 只作参考：
+- gauge_base.png 如果自带静态指针，**不要**叠在代码指针上；需要新做无指针底图。
+- bar_xp.png 是“满环预览”，不能直接当动态百分比填充；动态用 texture progress/遮罩/代码弧。
+
+### 9.6 AI 提示词
+
+表盘底：
+
+> 2D pixel art HUD gauge base, 72x84, 270 degree arc starting at 135 degrees, 7 px dark purple track, transparent center, no needle, no numbers, no text, subtle gold inner rim, dark fantasy UI, 1x pixel, crisp edges, no antialiasing, no blur, no glow, transparent background, no shadow.
+
+指针：
+
+> 2D pixel art HUD gauge needle, 6x26, slim gold needle with pale tip, transparent background, pivot at bottom center, no shadow, no glow, no text, 1x pixel, crisp.
+
+温度图标：
+
+> 2D pixel art HUD icon, 24x24, thermometer with a small snowflake and flame, cold blue and warm orange accents, dark ink outline, transparent background, no text, no shadow, 1x pixel, crisp.
+
+湿度图标：
+
+> 2D pixel art HUD icon, 24x24, water droplet with dry cracked earth accent, amber and blue, dark ink outline, transparent background, no text, no shadow, 1x pixel.
+
+精神图标：
+
+> 2D pixel art HUD icon, 24x24, stylized eye and spiral, violet and pink accents, dark ink outline, transparent background, no text, no shadow, 1x pixel.
+
+经验环：
+
+> 2D pixel art HUD experience ring, 96x96, 5 px circular ring, dark purple empty track, transparent center, no fill, no text, no numbers, no glow, no shadow, 1x pixel, crisp, transparent background.
+
+### 9.7 验收
+
+- [ ] 三只表盘在 (20/96/172,674)，每只 72×84；不互相压住，不压 XP/HP。
+- [ ] 弧 135° 起 270°；轨道 7px；安全区/危险弧/指针/数字/标签顺序正确。
+- [ ] 三条文案、颜色、id 与 §9.2 一致；湿度的高低色是反的。
+- [ ] 数字是系统字体，不烘焙；表盘底不带指针/数字。
+- [ ] 危险不闪烁、不放大；升级只扩安全区。
+- [ ] 经验环 96×96 在 (14,760)，半径 44、线宽 5；从正上方顺时针；不压头像框。
+- [ ] XP 0% 只有轨道；1~99% 绿色弧；满/升级金闪 0.6s；没有百分比数字。
+- [ ] 旧 kit 的 gauge_base/bar_xp 没有被误用为动态底。
+- [ ] 1600×900 下 HUD 左下角不越界；与 §3.3 的其它元素不冲突。
+
+### 9.8 当前实现
+
+- 代码：scripts/ui/stat_gauge.gd（温度/湿度/精神）、scripts/ui/hero_gauge.gd（维度主角）、scripts/ui/hud.gd（位置/XP）。
+- 当前表盘是**代码绘制**：track、安全区、越界弧、金色指针、中心数字、底部标签；不使用 gauge_base_72.png。
+- 当前经验环是**代码绘制**：96×96、中心 (48,48)、半径 44、5px、#70E070，从 -90° 开始；不使用 bar_xp.png。
+- 当前 HUD 截图：docs/森林新版.png；三条表盘在左下，XP 环在头像外圈。
+- 本轮只补标准，不改 UI 代码；后续要接底图/指针/经验环素材时，按 §9.5 的文件与层级替换，保持坐标和数值逻辑不变。
