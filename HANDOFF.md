@@ -667,3 +667,24 @@ cd /Users/Admin/Documents/codex_game
 - UITheme.apply_button 用 UILabel 落上平面居中；set_button_text 兼容动态文字。
 - 小地图相机按 level.minimap_bounds() 夹取；玩家点相对偏移。
 - minimap_frame_clear.png 中心透明，地图铺满 168。
+
+## 2026-11-25 待修（用户要求新开对话）
+
+当前 commit: a6b5392（已 push，main；仅 tools/feishu_sync.py 未跟踪）。
+
+### 1. 维度卡种族行仍偏左
+- 文件: scripts/ui/dimension_menu.gd 的 _entry()
+- 现状: b.text = "%s\n%s" % [name, hero]，随后 UITheme.apply_button() 把 Button 文本搬进一个 UILabel（horizontal_alignment=CENTER）。
+- 现象: 维度名“森林”居中，种族“精灵”仍左偏。
+- 修复建议: 不要依赖单个 Label 的多行；改成两个独立 Label（name_label / race_label），都 set_anchors_preset(FULL_RECT)，offset_left=8、offset_right=-8，horizontal_alignment=CENTER；name 放在上平面偏上，race 放下面，各自独立居中。b.text 留空。锁定态同样适用。
+
+### 2. 小地图下半透明
+- 文件: scripts/ui/hud.gd 的 _build_minimap()
+- 现状: _minimap_rect 铺满 168，minimap_frame_clear.png 中心透明；SubViewport transparent_bg = true；相机夹取 + 玩家点偏移已做。
+- 现象: 小地图下半透明，直接露出场景里的树；地图只渲染上半。
+- 修复建议: 至少 vp.transparent_bg = false 并给 SubViewport/地图层一个不透明背景色；更彻底的是不用透明 3D SubViewport，改 2D 地图纹理或加一块覆盖地图范围的 3D 背景平面。不要只改金框或 inset。
+
+### 测试
+- 全量 230 PASS；怪物契约 298 PASS；_forestshot 16 PASS；_mapedge 截图工具存在。
+- 用户明确: 新开一个对话，不是子代理。
+
