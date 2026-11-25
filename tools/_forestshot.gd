@@ -65,6 +65,35 @@ func _setup() -> void:
 	_shot = ProjectSettings.globalize_path("user://forest_new.png")
 	get_viewport().get_texture().get_image().save_png(_shot)
 	print("SHOT " + _shot)
+
+	# 小地图回归（2026-11-25 用户报“下半透明/纯黑”）：相机必须始终待在地图矩形里。
+	var hud = forest.get_node_or_null("HUD")
+	var level_scene = forest.get_node_or_null("Level")
+	_check(hud != null and level_scene != null, "森林有关卡 + HUD")
+	if hud != null and level_scene != null:
+		var bounds: Rect2 = level_scene.minimap_bounds()
+		_check(is_equal_approx(bounds.position.x, -100.0) and is_equal_approx(bounds.position.y, -48.0),
+				"小地图矩形以原点居中（实际 %s）" % str(bounds))
+		_check(bounds.size == Vector2(200, 96), "小地图矩形等于地形尺寸（实际 %s）" % str(bounds.size))
+		var vp := hud._minimap_cam.get_parent() as SubViewport
+		_check(vp != null and not vp.transparent_bg, "小地图 SubViewport 不透明")
+		# 四个角各站一次，看相机有没有被夹到地图外
+		var half: float = hud._minimap_cam.size * 0.5
+		var outside := 0
+		var samples := [Vector3(-99, 0, -47), Vector3(99, 0, -47), Vector3(-99, 0, 47), Vector3(99, 0, 47)]
+		for p in samples:
+			player.global_position = p
+			await get_tree().process_frame
+			var c: Vector3 = hud._minimap_cam.global_position
+			var left := c.x - half
+			var right := c.x + half
+			var top := c.z - half
+			var bottom := c.z + half
+			if left < bounds.position.x - 0.01 or right > bounds.end.x + 0.01 \
+					or top < bounds.position.y - 0.01 or bottom > bounds.end.y + 0.01:
+				outside += 1
+		_check(outside == 0, "四个角上小地图相机都在地图里（出界 %d 次）" % outside)
+
 	# 死亡流程复现：血量归零后应该暂停、弹出死亡面板，并且能解除暂停。
 	GameState.health = 1.0
 	GameState.damage_player(9999.0)

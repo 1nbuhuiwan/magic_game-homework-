@@ -12,8 +12,11 @@ const WORLD := Vector2(200.0, 96.0)
 
 
 ## 小地图相机允许活动的矩形（世界坐标）。
+## ⚠️ 森林地形是**以原点为中心**的（x ∈ [-100,100]、z ∈ [-48,48]）。
+## 这里必须返回居中的矩形；写成 Rect2(Vector2.ZERO, WORLD) 会让相机被夹到
+## 地图外的区域，小地图一半是纯黑（用户 2026-11-25 报的就是这个）。
 func minimap_bounds() -> Rect2:
-	return Rect2(Vector2.ZERO, WORLD)
+	return Rect2(-WORLD * 0.5, WORLD)
 const HALF := Vector2(WORLD.x * 0.5, WORLD.y * 0.5)
 const CELL := 2.0
 const GRID_W := 100

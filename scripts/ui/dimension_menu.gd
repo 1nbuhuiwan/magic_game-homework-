@@ -90,9 +90,9 @@ func _entry(d: Dictionary) -> Button:
 	b.add_theme_font_size_override("font_size", 16)
 	var hue: Variant = d.get("hue", Color(0.6, 0.6, 0.7))
 	var tint: Color = hue if hue is Color else Color(0.6, 0.6, 0.7)
-	var base := tint.darkened(0.68)
-	UITheme.apply_button(b, "secondary")
-	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# 卡片底用整块面板（`kit/panel_small`）并按维度色微调，不用 buttons/ 那套拟物图：
+	# 那套图下半 24 行是透明的，拉高到 112 会留一条悬空的斜边，字会落在斜边上。
+	UITheme.apply_card_button(b, tint)
 	var name_label := Label.new()
 	name_label.text = str(d["name"])
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -101,9 +101,9 @@ func _entry(d: Dictionary) -> Button:
 	name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	name_label.offset_left = 8.0
 	name_label.offset_right = -8.0
-	name_label.offset_top = 10.0
-	name_label.offset_bottom = -54.0
-	name_label.add_theme_font_size_override("font_size", 17)
+	name_label.offset_top = 18.0
+	name_label.offset_bottom = -58.0
+	name_label.add_theme_font_size_override("font_size", 18)
 	name_label.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
 	name_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
 	name_label.add_theme_constant_override("outline_size", 4)
@@ -116,8 +116,8 @@ func _entry(d: Dictionary) -> Button:
 	race_label.set_anchors_preset(Control.PRESET_FULL_RECT)
 	race_label.offset_left = 8.0
 	race_label.offset_right = -8.0
-	race_label.offset_top = 54.0
-	race_label.offset_bottom = -10.0
+	race_label.offset_top = 58.0
+	race_label.offset_bottom = -18.0
 	race_label.add_theme_font_size_override("font_size", 13)
 	race_label.add_theme_color_override("font_color", Color(0.86, 0.80, 0.66))
 	race_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))

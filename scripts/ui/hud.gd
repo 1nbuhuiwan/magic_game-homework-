@@ -15,6 +15,8 @@ const SKILL_KEYS := ["N", "M", "I", "E"]
 const SKILL_SIZE := Vector2(48, 48)
 const BOOK_SLOT_H := 44.0
 const MINIMAP_SIZE := 168.0
+## 小地图相机的正交视野（世界单位）。关卡更小时会按地图尺寸收窄。
+const MINIMAP_VIEW := 92.0
 
 # 底部左上的数值表盘
 const GAUGE_Y := 674.0
@@ -297,7 +299,7 @@ func _build_minimap() -> void:
 	add_child(vp)
 	_minimap_cam = Camera3D.new()
 	_minimap_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_minimap_cam.size = 92.0
+	_minimap_cam.size = MINIMAP_VIEW
 	_minimap_cam.rotation_degrees = Vector3(-90, 0, 0)
 	_minimap_cam.position = Vector3(0, 40, 0)
 	_minimap_cam.far = 120.0
@@ -580,25 +582,32 @@ func _update_boss_bar() -> void:
 
 
 ## 小地图相机跟主角，但夹在地图边界内；玩家点按相对位置偏移。
+## 边界由关卡自己的 `minimap_bounds()` 声明（世界坐标）。
+## ⚠️ 那个矩形要和地形**真的重合**（森林是以原点为中心的 200×96）：
+## 声明错了相机会被夹到地图外，小地图就会一半是黑的（2026-11-25 报的就是这个）。
 func _update_minimap() -> void:
 	if _minimap_cam == null or not is_instance_valid(_minimap_cam):
 		return
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	if p == null:
 		return
-	var bounds := Rect2(Vector2.ZERO, Vector2(200, 96))
+	# 空矩形 = 关卡没声明，直接跟着主角，不夹。
+	var bounds := Rect2()
 	if _level != null and _level.has_method("minimap_bounds"):
 		bounds = _level.minimap_bounds()
+	if bounds.size != Vector2.ZERO:
+		# 关卡比默认视野小就把视野收一收（留 24 单位给边缘摆件），别让小地图大半是空地
+		_minimap_cam.size = clampf(maxf(bounds.size.x, bounds.size.y) + 24.0, 40.0, MINIMAP_VIEW)
 	var half := _minimap_cam.size * 0.5
 	var cam_x := p.global_position.x
 	var cam_z := p.global_position.z
 	if bounds.size.x > _minimap_cam.size:
 		cam_x = clampf(cam_x, bounds.position.x + half, bounds.end.x - half)
-	else:
+	elif bounds.size.x > 0.0:
 		cam_x = bounds.get_center().x
 	if bounds.size.y > _minimap_cam.size:
 		cam_z = clampf(cam_z, bounds.position.y + half, bounds.end.y - half)
-	else:
+	elif bounds.size.y > 0.0:
 		cam_z = bounds.get_center().y
 	_minimap_cam.global_position = Vector3(cam_x, 40, cam_z)
 	if _minimap_dot != null:

@@ -693,3 +693,55 @@ cd /Users/Admin/Documents/codex_game
 - 维度卡改为两个独立 Label（name / race），都 full-rect + horizontal center，种族行已居中。
 - 小地图 SubViewport transparent_bg=false，底半不再透明（变深色底），但还需要把底半变成地图内容；新对话继续。
 - session_control new 返回 ok=false：当前 Web GUI 会话未绑定微信，无法自动新开；请在 Web GUI 用“新建对话”按钮。
+
+---
+
+## 2026-11-25 接手：小地图黑底 + 维度卡底图（两个待修都清了）
+
+上一轮列的两条待修，这轮都修完了，原因和上一轮的猜测**不是同一个**。
+
+### 1. 小地图「下半透明 / 只渲染上半 / 变纯黑」= 边界矩形写错
+
+- 真因：森林地形是**以原点为中心**的 200×96（x ∈ [-100,100]、z ∈ [-48,48]，见
+  `forest_level.gd` 的 `HALF`、`_build_ground`），但 `minimap_bounds()` 返回的是
+  `Rect2(Vector2.ZERO, WORLD)`，也就是把地图当成从 (0,0) 铺到 (200,96)。
+  于是相机被夹到"地图外"那一半 —— 正交窗口 92 单位有一半落在地形之外，
+  那就是背景色（`transparent_bg=false` 之后看到的是纯黑，之前是透明透出场景）。
+  **所以 `transparent_bg` 只是把"透出树"换成了"黑色"，正主一直是边界矩形。**
+- 修法：
+  - `forest_level.minimap_bounds()` → `Rect2(-WORLD * 0.5, WORLD)`。
+  - `hud.gd` 不再内置"森林 200×96"当兜底（这正是坑的来源）：关卡不声明就**不夹**，
+    跟着主角走；声明了就按声明夹。
+  - 顺手：关卡比默认视野小时把正交视野收窄（`MINIMAP_VIEW = 92`，留 24 单位给边缘摆件），
+    小地图不会大半是空地。
+- 自检：`tools/_forestshot.gd` 新增 6 项（矩形居中/等于地形/SubViewport 不透明/
+  四个角上相机都不出界）。**这是端到端**的：真关卡 + 真 HUD + 真 `_process`。
+
+### 2. 维度卡：种族行已经居中，但底图是错的（顺带修掉）
+
+- 上一轮把种族行拆成独立 Label 已经居中（这轮 1px 内验证过）。真正让它"看着歪"的是**卡底**：
+  `UITheme.apply_button(b, "secondary")` 用的是 `buttons/secondary_*.png` —— 160×64 的拟物图，
+  **上半是平面，下半 24 行是透明 + 一条洋红高光线**。9-slice 拉到 112 高时中间那段透明被拉伸，
+  卡面下方多出一条悬空的斜边，种族行正好压在斜边上。
+- 修法：新增 `UITheme.card_button(state, tint)` / `apply_card_button(b, tint)`，
+  底图换成 `kit/panel_small.png`（128×128 纯面板，内部均匀，四角金菱），五态齐全、按维度色微调。
+  维度卡两行字改成 18 号 / 13 号，各占 18..54 / 58..94（卡高 112），都碰不到卡边。
+- 自检：`tools/_dim.gd` 新增 7 项（7 张卡、两张 Label、各自水平居中 ≤1px、都在卡内、
+  卡底必须是 `panel_small` 而不是 `buttons/`）。
+
+### 验证
+
+- 全量：`_skeleton` 48 / `_shark` 43 / `_swamp` 46 / `_dim` **24**（+7）/ `_shop` 20 /
+  `_melee` 14 / `_prog` 4 / `_temple` 12 / `_debug` 21 / `_bullet` 5 / 怪物契约 `_monstertest` **298**，
+  全 0 FAIL；`_forestshot` **22**（+6）0 FAIL。
+- `_dim` / `_shop` 的 `SCRIPT ERROR: save_png on null` 仍是 headless 预期，不是逻辑失败。
+- 场景冒烟：维度界面 / 主菜单 / 新森林 / 维度关卡 / 圣殿 / 落叶镇，0 SCRIPT ERROR。
+- 截图：`docs/ui_screens/02_dimension_menu.png`、`08_map_edge.png`（小地图整块都是地图了）。
+
+### 还看得见、但这轮没动的
+
+- **小地图上的树/怪很小**：顶视正交下 3~6px 一个，颜色和地面接近，只能看出地形和几个点。
+  要可读得**另画标记点**（树/怪/门各自的小图标，不进 3D 渲染），那是新功能，不是修 bug。
+- `tools/_mapedge.tscn` 是拍小地图截图的工具（森林）；维度关卡的小地图要看得临时
+  进维度关卡截图（这轮的临时工具用完删了）。
+- 仍未做的维度主角：**火山·火焰人 / 冰川·冰人**（步骤见 2026-10-11 那节）。

@@ -51,6 +51,40 @@ static func button(kind: String, state: String) -> StyleBoxTexture:
 			s.content_margin_bottom = 12
 	return s
 
+## 大卡片（维度卡那种 300×112 的）。**不能拿按钮图当底**：`buttons/*.png` 是
+## 160×64 的拟物图，上半是平面、下半 24 行是透明 + 一条洋红高光线；9-slice
+## 拉高到一百多像素时，中间那段透明会被拉伸，字就落在悬空的斜边上。
+## 这里改用 `kit/panel_small.png`（128×128 的纯面板，内部均匀），拉到任意尺寸都平。
+static func card_button(state: String, tint: Color = Color.WHITE) -> StyleBoxTexture:
+	var s := style("kit/panel_small.png", 32, 10)
+	var c := tint.lerp(Color.WHITE, 0.72)
+	match state:
+		"hover":
+			s.modulate_color = c.lightened(0.14)
+		"pressed":
+			s.modulate_color = c.darkened(0.12)
+		"disabled":
+			s.modulate_color = c.lerp(Color(0.38, 0.36, 0.42), 0.75)
+		"focus":
+			s.modulate_color = c.lightened(0.06)
+		_:
+			s.modulate_color = c
+	return s
+
+
+## 卡片按钮的通用外观（五态样式 + 字色）。文字仍由调用方放 Label。
+static func apply_card_button(button: Button, tint: Color = Color.WHITE) -> void:
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		button.add_theme_stylebox_override(state, card_button(state, tint))
+	button.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	button.add_theme_color_override("font_color", Color(0.96, 0.92, 0.84))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 0.96, 0.82))
+	button.add_theme_color_override("font_pressed_color", Color(1.0, 0.88, 0.58))
+	button.add_theme_color_override("font_disabled_color", Color(0.52, 0.46, 0.52))
+	button.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+	button.add_theme_constant_override("outline_size", 4)
+
+
 static func apply_button(button: Button, kind: String = "secondary") -> void:
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
 		button.add_theme_stylebox_override(state, button(kind, state))
