@@ -11,7 +11,7 @@ extends Control
 
 const START_DEG := 135.0
 const SWEEP_DEG := 270.0
-const THICKNESS := 6.0
+const THICKNESS := 4.0
 const BASE_TEX := preload("res://assets/ui/hud/gauge_base_72.png")
 const NEEDLE_TEX := preload("res://assets/ui/hud/gauge_needle_gold_6x26.png")
 
