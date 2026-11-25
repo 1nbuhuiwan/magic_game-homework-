@@ -58,6 +58,7 @@ func _ready() -> void:
 		return
 	_upgrade_trees()
 	_upgrade_ground()
+	_build_grass_detail()
 	_build_water()
 	_scatter()
 
@@ -87,6 +88,21 @@ func _upgrade_ground() -> void:
 		return
 	mat.set_shader_parameter("grass_tex", GRASS_TEX)
 	mat.set_shader_parameter("dirt_tex", PATH_TEX)
+
+
+func _build_grass_detail() -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "GrassDetail"
+	var mesh := PlaneMesh.new()
+	mesh.size = Vector2(200.0, 96.0)
+	mi.mesh = mesh
+	mi.position = Vector3(0.0, 0.015, 0.0)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://assets/shaders/forest_grass_detail.gdshader")
+	mat.set_shader_parameter("map_mask", load("res://assets/sprites/forest_map.png"))
+	mat.set_shader_parameter("grass_tex", GRASS_TEX)
+	mi.material_override = mat
+	add_child(mi)
 
 
 func _build_water() -> void:
