@@ -66,6 +66,47 @@ func _setup() -> void:
 	get_viewport().get_texture().get_image().save_png(_shot)
 	print("SHOT " + _shot)
 
+	# 刷怪落点：不许落在河里（2026-11-25 用户报“有时怪会刷在河里”）——
+	# 河道有挡墙，怪刷进水里就卡在那儿出不来。
+	var lvl = forest.get_node_or_null("Level")
+	_check(lvl != null, "森林有 Level 节点")
+	if lvl != null:
+		var bad_spots := 0
+		for sp in lvl.SPAWN_SPOTS:
+			if not lvl.is_walkable(sp):
+				bad_spots += 1
+		_check(bad_spots == 0, "开局 10 个刷怪点都在陆地上（水里 %d 个）" % bad_spots)
+		var water_hits := 0
+		var too_close := 0
+		for i in 200:
+			var q: Vector3 = lvl._pick_spawn_point()
+			if not lvl.is_walkable(q):
+				water_hits += 1
+			if q.distance_to(player.global_position) < 12.0:
+				too_close += 1
+		_check(water_hits == 0, "随机落点 200 次没落进河里（水里 %d 次）" % water_hits)
+		_check(too_close == 0, "随机落点都离主角 ≥12m（太近 %d 次）" % too_close)
+		var holder = lvl.get_node_or_null("Enemies")
+		var in_water := 0
+		if holder != null:
+			for i in 40:
+				lvl._spawn_one()
+				var e: Node3D = holder.get_child(holder.get_child_count() - 1)
+				if not lvl.is_walkable(e.position):
+					in_water += 1
+		_check(holder != null and in_water == 0,
+				"真刷 40 只，没有一只落在河里（水里 %d 只）" % in_water)
+		# 兜底捞人：手动把一只怪丢进河里，跑 2 帧真 _process，它应该被捞回岸上
+		if holder != null and holder.get_child_count() > 0:
+			var stuck: Node3D = holder.get_child(0)
+			stuck.position = Vector3(2, 0, 0)
+			_check(not lvl.is_walkable(stuck.position), "手动丢进河里的那只确实在水里")
+			lvl._rescue_cd = 0.0
+			await get_tree().process_frame
+			await get_tree().process_frame
+			_check(lvl.is_walkable(stuck.position),
+					"站在水里的怪会被自动捞回岸上（现在 %s）" % str(stuck.position))
+
 	# 小地图回归（2026-11-25 用户报“下半透明/纯黑”）：相机必须始终待在地图矩形里。
 	var hud = forest.get_node_or_null("HUD")
 	var level_scene = forest.get_node_or_null("Level")

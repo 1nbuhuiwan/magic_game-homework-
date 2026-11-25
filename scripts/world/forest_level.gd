@@ -22,6 +22,8 @@ const CELL := 2.0
 const GRID_W := 100
 const GRID_H := 48
 const ENEMY_CAP := 28
+## 刷怪离主角至少这么远（米），免得怪直接贴脸出现。
+const SPAWN_MIN_DISTANCE := 12.0
 
 const HALL_POSITIONS := [
 	Vector3(-61, 0, 16),
@@ -34,6 +36,15 @@ const GUARDIAN_POSITIONS := [
 	Vector3(22, 0, -36),
 ]
 const PLAYER_START := Vector3(-78, 0, 14)
+## 开局那 10 只怪的位置。**全部在陆地上**（(0,0,12) 那一只正好在第一座桥上），
+## 自检 `_forestshot` 会逐个验证不是水。
+const SPAWN_SPOTS := [
+	Vector3(-50, 0, -20), Vector3(30, 0, 10),
+	Vector3(60, 0, 25), Vector3(-30, 0, 30),
+	Vector3(0, 0, 12), Vector3(70, 0, -20),
+	Vector3(-70, 0, -30), Vector3(20, 0, -30),
+	Vector3(-20, 0, 40), Vector3(80, 0, 0),
+]
 const TEMPLE_POS := Vector3(91, 0, -5)
 const HIDDEN_POS := Vector3(-86, 0, 30)
 const RIVER_CENTER_X := 1.45
@@ -55,6 +66,7 @@ var time_left: float = 0.0
 var difficulty: float = 0.0
 var _img: Image = null
 var _spawn_cd: float = 3.0
+var _rescue_cd: float = 1.0
 
 
 func is_new_forest() -> bool:
@@ -83,6 +95,10 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_rescue_cd -= delta
+	if _rescue_cd <= 0.0:
+		_rescue_cd = 1.0
+		_rescue_stuck_enemies()
 	_spawn_cd -= delta
 	if _spawn_cd > 0.0:
 		return
@@ -92,6 +108,14 @@ func _process(delta: float) -> void:
 	for i in 2:
 		_spawn_one()
 	_spawn_cd = 3.0
+
+
+## 兜底：万一有怪还是站在水里（存档、别的生成路径、或者以后改了刷怪逻辑），
+## 把它捞回岸上。**别让它卡在水里清不掉**。
+func _rescue_stuck_enemies() -> void:
+	for e in enemies.get_children():
+		if e is Node3D and _kind_at_world((e as Node3D).position) == Kind.WATER:
+			(e as Node3D).position = _pick_spawn_point()
 
 
 func _hide_old_props() -> void:
@@ -197,6 +221,51 @@ func _kind_at(px: int, py: int) -> int:
 	if c.r > 0.35 and c.g < 0.32 and c.b < 0.32:
 		return Kind.FOREST
 	return Kind.PATH
+
+
+## 世界坐标 → 地形图上的像素，再问 `_kind_at()` 这是什么地。
+func _kind_at_world(p: Vector3) -> int:
+	if _img == null:
+		return Kind.PATH
+	var iw := float(_img.get_width())
+	var ih := float(_img.get_height())
+	var px := clampi(int((p.x + HALF.x) / WORLD.x * iw), 0, int(iw) - 1)
+	var py := clampi(int((p.z + HALF.y) / WORLD.y * ih), 0, int(ih) - 1)
+	return _kind_at(px, py)
+
+
+## 这个点能不能站人：河里不行（那里有挡墙，怪刷进去就卡死在水里 ——
+## 用户 2026-11-25 截图报的就是"有时怪会刷在河里"）。
+## 前后左右一个格子也要查：挡墙是按 2×2 的格子生成的，只查点本身的话，
+## 贴岸的点可能正好压在水格子的墙里。
+func is_walkable(p: Vector3) -> bool:
+	for dx in [0.0, -CELL, CELL]:
+		for dz in [0.0, -CELL, CELL]:
+			if _kind_at_world(p + Vector3(dx, 0.0, dz)) == Kind.WATER:
+				return false
+	return true
+
+
+## 刷怪落点：只在陆地上，并且离主角至少 SPAWN_MIN_DISTANCE 米。
+func _pick_spawn_point() -> Vector3:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	for i in 48:
+		var p := Vector3(
+				randf_range(-HALF.x + 4.0, HALF.x - 4.0),
+				0.0,
+				randf_range(-HALF.y + 4.0, HALF.y - 4.0))
+		if not is_walkable(p):
+			continue
+		if player != null and p.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
+			continue
+		return p
+	# 48 次都没抽到（地图几乎全是水才会这样）：退回离主角最远的那个固定落点。
+	var best := SPAWN_SPOTS[0]
+	if player != null:
+		for s in SPAWN_SPOTS:
+			if s.distance_to(player.global_position) > best.distance_to(player.global_position):
+				best = s
+	return best
 
 
 func _build_ground_collision() -> void:
@@ -330,16 +399,9 @@ func _spawn_enemies() -> void:
 		load("res://scenes/enemies/goblin.tscn"),
 		load("res://scenes/enemies/beast.tscn"),
 	]
-	var spots := [
-		Vector3(-50, 0, -20), Vector3(30, 0, 10),
-		Vector3(60, 0, 25), Vector3(-30, 0, 30),
-		Vector3(0, 0, 12), Vector3(70, 0, -20),
-		Vector3(-70, 0, -30), Vector3(20, 0, -30),
-		Vector3(-20, 0, 40), Vector3(80, 0, 0),
-	]
-	for i in spots.size():
+	for i in SPAWN_SPOTS.size():
 		var enemy: Node3D = scenes[i % scenes.size()].instantiate() as Node3D
-		enemy.position = spots[i]
+		enemy.position = SPAWN_SPOTS[i]
 		enemies.add_child(enemy)
 
 
@@ -350,5 +412,6 @@ func _spawn_one() -> void:
 		load("res://scenes/enemies/beast.tscn"),
 	]
 	var enemy: Node3D = scenes[randi() % scenes.size()].instantiate() as Node3D
-	enemy.position = Vector3(randf_range(-90.0, 90.0), 0.0, randf_range(-40.0, 40.0))
+	# ⚠️ 不能直接 randf 撒点：那样会落进河道，而河道有挡墙，怪就卡死在水里了。
+	enemy.position = _pick_spawn_point()
 	enemies.add_child(enemy)
