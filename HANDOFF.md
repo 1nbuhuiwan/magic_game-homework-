@@ -688,3 +688,8 @@ cd /Users/Admin/Documents/codex_game
 - 全量 230 PASS；怪物契约 298 PASS；_forestshot 16 PASS；_mapedge 截图工具存在。
 - 用户明确: 新开一个对话，不是子代理。
 
+
+### 2026-11-25 本轮已做
+- 维度卡改为两个独立 Label（name / race），都 full-rect + horizontal center，种族行已居中。
+- 小地图 SubViewport transparent_bg=false，底半不再透明（变深色底），但还需要把底半变成地图内容；新对话继续。
+- session_control new 返回 ok=false：当前 Web GUI 会话未绑定微信，无法自动新开；请在 Web GUI 用“新建对话”按钮。

@@ -291,7 +291,7 @@ func _build_minimap() -> void:
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(MINIMAP_SIZE) - 8, int(MINIMAP_SIZE) - 8)
-	vp.transparent_bg = true
+	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	vp.disable_3d = false
 	add_child(vp)

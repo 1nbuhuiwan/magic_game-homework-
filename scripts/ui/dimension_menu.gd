@@ -85,7 +85,7 @@ func _entry(d: Dictionary) -> Button:
 	var hero := str(d["hero"])
 	var b := Button.new()
 	b.custom_minimum_size = ENTRY_SIZE
-	b.text = "%s\n%s" % [str(d["name"]), hero if not locked else "%s（未开放）" % hero]
+	b.text = ""
 	b.tooltip_text = str(d["desc"])
 	b.add_theme_font_size_override("font_size", 16)
 	var hue: Variant = d.get("hue", Color(0.6, 0.6, 0.7))
@@ -93,8 +93,36 @@ func _entry(d: Dictionary) -> Button:
 	var base := tint.darkened(0.68)
 	UITheme.apply_button(b, "secondary")
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
-	b.add_theme_color_override("font_hover_color", Color(1, 1, 1))
+	var name_label := Label.new()
+	name_label.text = str(d["name"])
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	name_label.offset_left = 8.0
+	name_label.offset_right = -8.0
+	name_label.offset_top = 10.0
+	name_label.offset_bottom = -54.0
+	name_label.add_theme_font_size_override("font_size", 17)
+	name_label.add_theme_color_override("font_color", Color(0.96, 0.95, 1.0))
+	name_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+	name_label.add_theme_constant_override("outline_size", 4)
+	b.add_child(name_label)
+	var race_label := Label.new()
+	race_label.text = hero if not locked else "%s（未开放）" % hero
+	race_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	race_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	race_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	race_label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	race_label.offset_left = 8.0
+	race_label.offset_right = -8.0
+	race_label.offset_top = 54.0
+	race_label.offset_bottom = -10.0
+	race_label.add_theme_font_size_override("font_size", 13)
+	race_label.add_theme_color_override("font_color", Color(0.86, 0.80, 0.66))
+	race_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+	race_label.add_theme_constant_override("outline_size", 4)
+	b.add_child(race_label)
 	if locked:
 		# 最终 BOSS 的地方，现在进不去
 		b.disabled = true
