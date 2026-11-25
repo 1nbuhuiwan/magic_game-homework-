@@ -96,6 +96,21 @@ func _setup() -> void:
 					in_water += 1
 		_check(holder != null and in_water == 0,
 				"真刷 40 只，没有一只落在河里（水里 %d 只）" % in_water)
+		# 桥面/河面画在地面着色器上，不能再用 3D 薄板：
+		# 薄板（桥顶 0.10）会把站在桥上的人脚下那截挡掉（用户 2026-11-25 报的穿模）。
+		var slabs := 0
+		for c in lvl.get_children():
+			if c is MeshInstance3D and (c as MeshInstance3D).mesh is BoxMesh:
+				slabs += 1
+		_check(slabs == 0, "森林里没有 3D 河/桥薄板（实际 %d 块）" % slabs)
+		var ground_mi = lvl.get_node_or_null("Ground") as MeshInstance3D
+		var gmat: ShaderMaterial = null
+		if ground_mi != null:
+			gmat = ground_mi.material_override as ShaderMaterial
+		_check(gmat != null and gmat.get_shader_parameter("river_x") != null
+				and gmat.get_shader_parameter("bridge_z") != null
+				and gmat.get_shader_parameter("water_col") != null,
+				"地面着色器收到了河/桥的 uv 范围与颜色")
 		# 兜底捞人：手动把一只怪丢进河里，跑 2 帧真 _process，它应该被捞回岸上
 		if holder != null and holder.get_child_count() > 0:
 			var stuck: Node3D = holder.get_child(0)

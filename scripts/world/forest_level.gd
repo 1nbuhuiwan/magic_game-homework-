@@ -51,6 +51,10 @@ const RIVER_CENTER_X := 1.45
 const RIVER_WIDTH := 17.4
 const RIVER_Z0 := -39.34
 const RIVER_Z1 := 48.0
+## 两座木桥的中心 z 与进深。**河面/桥面都是画在地面着色器上的**（见 GROUND_SHADER），
+## 不再摆 3D 薄板 —— 薄板会把站在桥上的人脚下那截挡掉。
+const BRIDGE_Z := [12.27, 22.37]
+const BRIDGE_DEPTH := 7.9
 
 const HALL_SCRIPT := preload("res://scripts/world/micro_spirit_hall.gd")
 const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
@@ -80,7 +84,6 @@ func _ready() -> void:
 		_img = tex.get_image()
 	_hide_old_props()
 	_build_ground()
-	_build_water_bridges()
 	_build_forest_trees()
 	_build_ground_collision()
 	_build_boundary()
@@ -152,32 +155,32 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("map_mask", load(MAP_PATH))
 	mat.set_shader_parameter("grass_tex", load(GRASS_TEX))
 	mat.set_shader_parameter("dirt_tex", load(DIRT_TEX))
+	# 河/桥的 uv 范围：世界的 x ∈ [-HALF.x, HALF.x] → uv 0..1
+	var river_x := Vector2(
+			(RIVER_CENTER_X - RIVER_WIDTH * 0.5 + HALF.x) / WORLD.x,
+			(RIVER_CENTER_X + RIVER_WIDTH * 0.5 + HALF.x) / WORLD.x)
+	var river_z := Vector2(
+			(RIVER_Z0 + HALF.y) / WORLD.y,
+			(RIVER_Z1 + HALF.y) / WORLD.y)
+	var b0 := _bridge_uv_z(BRIDGE_Z[0])
+	var b1 := _bridge_uv_z(BRIDGE_Z[1])
+	mat.set_shader_parameter("river_x", river_x)
+	mat.set_shader_parameter("river_z", river_z)
+	mat.set_shader_parameter("bridge_z", Vector4(b0.x, b0.y, b1.x, b1.y))
+	# 着色器里的 ALBEDO 是线性空间，这里把原来 3D 薄板的 sRGB 颜色转过去
+	var water: Color = Color(0.10, 0.33, 0.52).srgb_to_linear()
+	var plank: Color = Color(0.42, 0.28, 0.16).srgb_to_linear()
+	mat.set_shader_parameter("water_col", Vector3(water.r, water.g, water.b))
+	mat.set_shader_parameter("bridge_col", Vector3(plank.r, plank.g, plank.b))
 	mi.material_override = mat
 	add_child(mi)
 
 
-## 河道/木桥用整块几何，避免瓦片边缘。
-func _build_water_bridges() -> void:
-	var water := MeshInstance3D.new()
-	var wm := BoxMesh.new()
-	wm.size = Vector3(RIVER_WIDTH, 0.04, RIVER_Z1 - RIVER_Z0)
-	water.mesh = wm
-	water.position = Vector3(RIVER_CENTER_X, 0.02, (RIVER_Z0 + RIVER_Z1) * 0.5)
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.10, 0.33, 0.52)
-	wmat.roughness = 0.5
-	water.material_override = wmat
-	add_child(water)
-	for z in [12.27, 22.37]:
-		var bridge := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(RIVER_WIDTH + 0.4, 0.08, 7.9)
-		bridge.mesh = bm
-		bridge.position = Vector3(RIVER_CENTER_X, 0.06, z)
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = Color(0.42, 0.28, 0.16)
-		bridge.material_override = bmat
-		add_child(bridge)
+## 桥中心 z → (uv0, uv1)。
+func _bridge_uv_z(z: float) -> Vector2:
+	var z0 := (z - BRIDGE_DEPTH * 0.5 + HALF.y) / WORLD.y
+	var z1 := (z + BRIDGE_DEPTH * 0.5 + HALF.y) / WORLD.y
+	return Vector2(z0, z1)
 
 
 ## 绿色部分按旧森林的做法种树：草地底 + tree.tscn。
