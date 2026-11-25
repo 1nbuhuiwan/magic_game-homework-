@@ -162,8 +162,26 @@ func _animated(sheet: Texture2D, frames: int, fw: int, fh: int, fps: float) -> A
 
 
 func _scatter() -> void:
-	for i in 24:
-		_spawn_prop(BUSH_SCENE, BUSH_TEX[i % BUSH_TEX.size()], _forest_point(), Vector2(0, 32))
+	# 零散灌木：全图草地随机
+	for i in 28:
+		_spawn_bush(_forest_point())
+	# 灌木丛：先在草地上找一个中心，再在 2.2m 内成簇
+	for i in 16:
+		var center := _forest_point()
+		if center == Vector3.ZERO:
+			continue
+		for j in _rng.randi_range(2, 4):
+			var p := center + Vector3(
+					_rng.randf_range(-2.2, 2.2), 0.0, _rng.randf_range(-2.2, 2.2))
+			if _is_forest(p):
+				_spawn_bush(p)
+	# 出生点附近补几丛，保证开局视野里能看到新灌木
+	var start := Vector3(-78.0, 0.0, 14.0)
+	for i in 10:
+		var p := start + Vector3(
+				_rng.randf_range(-12.0, 12.0), 0.0, _rng.randf_range(-12.0, 12.0))
+		if _is_forest(p) and p.distance_to(start) > 3.0:
+			_spawn_bush(p)
 	for i in 10:
 		_spawn_prop(ROCK_SCENE, BOULDER_TEX[i % BOULDER_TEX.size()], _forest_point(), Vector2(0, 32))
 	for i in 18:
@@ -179,6 +197,12 @@ func _scatter() -> void:
 			_spawn_prop(FENCE_SCENE, FENCE_TEX, p, Vector2(0, 32))
 	for p in [Vector3(-74, 0, 14), Vector3(-58, 0, 16), Vector3(45, 0, 18)]:
 		_spawn_prop(SIGN_SCENE, SIGN_TEX, p, Vector2(0, 32))
+
+
+func _spawn_bush(pos: Vector3) -> void:
+	if pos == Vector3.ZERO:
+		return
+	_spawn_prop(BUSH_SCENE, BUSH_TEX[_rng.randi() % BUSH_TEX.size()], pos, Vector2(0, 32))
 
 
 func _spawn_prop(scene: PackedScene, tex: Texture2D, pos: Vector3, _off: Vector2) -> void:
