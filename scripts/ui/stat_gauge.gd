@@ -11,7 +11,7 @@ extends Control
 
 const START_DEG := 135.0
 const SWEEP_DEG := 270.0
-const THICKNESS := 7.0
+const THICKNESS := 10.0
 const BASE_TEX := preload("res://assets/ui/hud/gauge_base_72.png")
 const NEEDLE_TEX := preload("res://assets/ui/hud/gauge_needle_gold_6x26.png")
 
@@ -42,6 +42,18 @@ func _angle_for(value: float) -> float:
 	return deg_to_rad(START_DEG + SWEEP_DEG * clampf(value / 100.0, 0.0, 1.0))
 
 
+func _mid_color() -> Color:
+	match stat_id:
+		"temperature":
+			return Color(0.78, 0.62, 0.42)
+		"humidity":
+			return Color(0.44, 0.66, 0.72)
+		"sanity":
+			return Color(0.60, 0.46, 0.72)
+		_:
+			return _stat.color_mid
+
+
 func _draw() -> void:
 	if _stat == null:
 		return
@@ -58,23 +70,18 @@ func _draw() -> void:
 	if _icon_tex != null:
 		draw_texture_rect(_icon_tex, Rect2(6.0, 68.0, 14.0, 14.0), false)
 
-	# 底色弧：整条轨道
-	draw_arc(center, radius, _angle_for(0.0), _angle_for(100.0), points,
-			Color(0.16, 0.13, 0.20, 0.9), THICKNESS, true)
-	# 安全区：耐受范围那一段，亮起来
-	draw_arc(center, radius, _angle_for(_stat.lower_bound()), _angle_for(_stat.upper_bound()),
-			points, _stat.color_mid, THICKNESS, true)
+	# 中段不再是统一银灰，而是每条数值自己的安全色。
 
-	# 出界时把危险的那半段染成警告色
-	var over := _stat.over_severity()
-	var under := _stat.under_severity()
-	if over > 0.0:
-		draw_arc(center, radius, _angle_for(maxf(_stat.upper_bound(), _stat.value - 12.0)),
-				_angle_for(_stat.value), 12, _stat.color_high, THICKNESS, true)
-	elif under > 0.0:
-		draw_arc(center, radius, _angle_for(_stat.value),
-				_angle_for(minf(_stat.lower_bound(), _stat.value + 12.0)),
-				12, _stat.color_low, THICKNESS, true)
+
+	# 新环 = 低端 / 安全中段 / 高端三段颜色，全部填进同一圈。
+	var low_end := _angle_for(_stat.lower_bound())
+	var high_start := _angle_for(_stat.upper_bound())
+	draw_arc(center, radius, _angle_for(0.0), low_end, points,
+			_stat.color_low, THICKNESS, true)
+	draw_arc(center, radius, low_end, high_start, points,
+			_mid_color(), THICKNESS, true)
+	draw_arc(center, radius, high_start, _angle_for(100.0), points,
+			_stat.color_high, THICKNESS, true)
 
 	# v11 金色指针（贴图底端在圆心，旋转到当前角度）
 	var a := _angle_for(_stat.value)
