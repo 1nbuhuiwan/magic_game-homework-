@@ -688,7 +688,7 @@ func _refresh_mage_line() -> void:
 	var palette := "arcane"
 	if primary.spell != null:
 		palette = Elements.palette_name(primary.spell.element)
-	_portrait.texture = UITheme.tex("portraits/portrait_%s.png" % palette)
+	_portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette]) as Texture2D
 
 
 func _update_status_line() -> void:

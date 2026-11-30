@@ -50,7 +50,7 @@ func _make_card(mage: MageData, index: int) -> Control:
 	box.set("theme_override_constants/separation", 4)
 	margin.add_child(box)
 	var icon := TextureRect.new()
-	icon.texture = UITheme.tex("icons/element/element_%s.png" % Elements.palette_name(element))
+	icon.texture = load("res://assets/sprites/ui/portrait_%s.png" % Elements.palette_name(element))
 	icon.custom_minimum_size = Vector2(48, 48)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
