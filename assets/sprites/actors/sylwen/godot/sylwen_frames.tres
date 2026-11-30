@@ -1,0 +1,131 @@
+[gd_resource type="SpriteFrames" load_steps=22 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_idle_00.png" id="1_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_idle_01.png" id="2_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_idle_02.png" id="3_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_idle_03.png" id="4_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_00.png" id="5_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_01.png" id="6_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_02.png" id="7_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_03.png" id="8_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_04.png" id="9_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_walk_05.png" id="10_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_attack_00.png" id="11_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_attack_01.png" id="12_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_attack_02.png" id="13_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_attack_03.png" id="14_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_attack_04.png" id="15_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_00.png" id="16_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_01.png" id="17_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_02.png" id="18_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_03.png" id="19_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_04.png" id="20_tex"]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/actors/sylwen/sylwen_death_05.png" id="21_tex"]
+
+[resource]
+animations = [
+{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("2_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_tex")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("10_tex")
+}],
+"loop": true,
+"name": &"walk",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("11_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("12_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("13_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("14_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("15_tex")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 15.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("16_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("17_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("18_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("19_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("20_tex")
+}, {
+"duration": 1.0,
+"texture": ExtResource("21_tex")
+}],
+"loop": false,
+"name": &"death",
+"speed": 15.0
+}
+]

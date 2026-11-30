@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+; Sylwen route B wrapper: the pack's 2D demo has no Camera2D (the rig sits at the
+; world origin, body above it). This wrapper centers the 2D skeleton for viewing.
+
+[ext_resource type="PackedScene" path="res://assets/sprites/actors/sylwen/godot/sylwen_demo2d.tscn" id="1_demo"]
+
+[node name="Sylwen2DView" type="Node2D"]
+
+[node name="Camera2D" type="Camera2D" parent="."]
+position = Vector2(0, -128)
+enabled = true
+
+[node name="Demo" parent="." instance=ExtResource("1_demo")]

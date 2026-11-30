@@ -1,0 +1,310 @@
+[gd_scene load_steps=44 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/town.gd" id="script_1"]
+[ext_resource type="Script" path="res://scripts/world/door.gd" id="script_2"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ground.png" id="texture2d_3"]
+[ext_resource type="Texture2D" path="res://assets/sprites/path.png" id="texture2d_4"]
+[ext_resource type="PackedScene" path="res://scenes/props/house_red.tscn" id="packedscene_5"]
+[ext_resource type="PackedScene" path="res://scenes/props/house_blue.tscn" id="packedscene_6"]
+[ext_resource type="PackedScene" path="res://scenes/props/house_green.tscn" id="packedscene_7"]
+[ext_resource type="PackedScene" path="res://scenes/props/well.tscn" id="packedscene_8"]
+[ext_resource type="PackedScene" path="res://scenes/props/signpost.tscn" id="packedscene_9"]
+[ext_resource type="PackedScene" path="res://scenes/props/barrel.tscn" id="packedscene_10"]
+[ext_resource type="PackedScene" path="res://scenes/props/crate.tscn" id="packedscene_11"]
+[ext_resource type="PackedScene" path="res://scenes/props/fence.tscn" id="packedscene_12"]
+[ext_resource type="PackedScene" path="res://scenes/props/pine.tscn" id="packedscene_13"]
+[ext_resource type="PackedScene" path="res://scenes/props/tree.tscn" id="packedscene_14"]
+[ext_resource type="PackedScene" path="res://scenes/props/bush.tscn" id="packedscene_15"]
+[ext_resource type="PackedScene" path="res://scenes/props/rock.tscn" id="packedscene_16"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="packedscene_17"]
+[ext_resource type="Script" path="res://scripts/camera/camera_rig.gd" id="script_18"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="packedscene_19"]
+[ext_resource type="PackedScene" path="res://scenes/ui/dialogue_box.tscn" id="packedscene_20"]
+[ext_resource type="PackedScene" path="res://scenes/ui/pause_menu.tscn" id="packedscene_21"]
+[ext_resource type="Script" path="res://scripts/ui/book_ui.gd" id="script_22"]
+[ext_resource type="PackedScene" path="res://scenes/ui/magic_shop.tscn" id="packedscene_23"]
+[ext_resource type="PackedScene" path="res://scenes/props/shop_keeper.tscn" id="packedscene_24"]
+[ext_resource type="PackedScene" path="res://scenes/props/table.tscn" id="packedscene_25"]
+[ext_resource type="PackedScene" path="res://scenes/props/bookshelf.tscn" id="packedscene_26"]
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 1
+background_color = Color(0.07, 0.08, 0.11, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.58, 0.72, 1)
+ambient_light_energy = 0.45
+[sub_resource type="PlaneMesh" id="PlaneMesh_ground"]
+size = Vector2(52.0, 42.0)
+[sub_resource type="StandardMaterial3D" id="Mat_ground"]
+albedo_texture = ExtResource("texture2d_3")
+texture_filter = 0
+uv1_scale = Vector3(20.8, 16.8, 20.8)
+[sub_resource type="BoxShape3D" id="BoxShape3D_ground"]
+size = Vector3(52.0, 0.5, 42.0)
+[sub_resource type="PlaneMesh" id="PlaneMesh_surround"]
+size = Vector2(120.0, 120.0)
+[sub_resource type="StandardMaterial3D" id="Mat_surround"]
+albedo_color = Color(0.08, 0.10, 0.07, 1)
+shading_mode = 0
+[sub_resource type="PlaneMesh" id="PlaneMesh_path0"]
+size = Vector2(4.2, 12.0)
+[sub_resource type="StandardMaterial3D" id="Mat_path0"]
+albedo_texture = ExtResource("texture2d_4")
+texture_filter = 0
+uv1_scale = Vector3(1.489, 4.255, 1.489)
+[sub_resource type="PlaneMesh" id="PlaneMesh_path1"]
+size = Vector2(30.0, 4.2)
+[sub_resource type="StandardMaterial3D" id="Mat_path1"]
+albedo_texture = ExtResource("texture2d_4")
+texture_filter = 0
+uv1_scale = Vector3(10.638, 1.489, 10.638)
+[sub_resource type="PlaneMesh" id="PlaneMesh_path2"]
+size = Vector2(4.2, 12.0)
+[sub_resource type="StandardMaterial3D" id="Mat_path2"]
+albedo_texture = ExtResource("texture2d_4")
+texture_filter = 0
+uv1_scale = Vector3(1.489, 4.255, 1.489)
+[sub_resource type="PlaneMesh" id="PlaneMesh_path3"]
+size = Vector2(4.2, 12.0)
+[sub_resource type="StandardMaterial3D" id="Mat_path3"]
+albedo_texture = ExtResource("texture2d_4")
+texture_filter = 0
+uv1_scale = Vector3(1.489, 4.255, 1.489)
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_x"]
+size = Vector3(49.6, 3.0, 0.6)
+[sub_resource type="BoxShape3D" id="BoxShape3D_wall_z"]
+size = Vector3(0.6, 3.0, 39.6)
+[sub_resource type="SphereShape3D" id="SphereShape3D_home"]
+radius = 1.8
+
+[node name="Town" type="Node3D"]
+script = ExtResource("script_1")
+[node name="Ground" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("PlaneMesh_ground")
+material_override = SubResource("Mat_ground")
+
+[node name="Collision" type="CollisionShape3D" parent="Ground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+shape = SubResource("BoxShape3D_ground")
+[node name="Surround" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.06, 0)
+mesh = SubResource("PlaneMesh_surround")
+material_override = SubResource("Mat_surround")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+light_energy = 1.0
+shadow_enabled = true
+
+[node name="Paths" type="Node3D" parent="."]
+
+[node name="Props" type="Node3D" parent="."]
+[node name="Path0" type="MeshInstance3D" parent="Paths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.012, -3.6)
+mesh = SubResource("PlaneMesh_path0")
+material_override = SubResource("Mat_path0")
+[node name="Path1" type="MeshInstance3D" parent="Paths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0.012, 4.0)
+mesh = SubResource("PlaneMesh_path1")
+material_override = SubResource("Mat_path1")
+[node name="Path2" type="MeshInstance3D" parent="Paths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.0, 0.012, -1.0)
+mesh = SubResource("PlaneMesh_path2")
+material_override = SubResource("Mat_path2")
+[node name="Path3" type="MeshInstance3D" parent="Paths"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.0, 0.012, -1.0)
+mesh = SubResource("PlaneMesh_path3")
+material_override = SubResource("Mat_path3")
+[node name="Home" parent="Props" instance=ExtResource("packedscene_5")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0.0, 0.0, -11.0)
+[node name="house_blue_m15_m10" parent="Props" instance=ExtResource("packedscene_6")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -15.0, 0.0, -10.0)
+[node name="house_green_15_m10" parent="Props" instance=ExtResource("packedscene_7")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 15.0, 0.0, -10.5)
+[node name="house_blue_m17_10" parent="Props" instance=ExtResource("packedscene_6")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -17.0, 0.0, 10.0)
+[node name="house_green_16_11" parent="Props" instance=ExtResource("packedscene_7")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 16.0, 0.0, 11.0)
+[node name="Well" parent="Props" instance=ExtResource("packedscene_8")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0.0, 0.0, 4.0)
+[node name="Sign" parent="Props" instance=ExtResource("packedscene_9")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 4.6, 0.0, -1.6)
+[node name="ShopShelf" parent="Props" instance=ExtResource("packedscene_26")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 6.0, 0.0, 5.6)
+[node name="ShopTable" parent="Props" instance=ExtResource("packedscene_25")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 7.6, 0.0, 7.0)
+[node name="ShopKeeper" parent="Props" instance=ExtResource("packedscene_24")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 6.0, 0.0, 7.0)
+[node name="Barrel0" parent="Props" instance=ExtResource("packedscene_10")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -7.0, 0.0, 1.5)
+[node name="Barrel1" parent="Props" instance=ExtResource("packedscene_10")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -7.0, 0.0, 3.0)
+[node name="Barrel2" parent="Props" instance=ExtResource("packedscene_10")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 7.0, 0.0, 1.5)
+[node name="Barrel3" parent="Props" instance=ExtResource("packedscene_10")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 7.0, 0.0, 3.0)
+[node name="Crate0" parent="Props" instance=ExtResource("packedscene_11")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -4.0, 0.0, 6.4)
+[node name="Crate1" parent="Props" instance=ExtResource("packedscene_11")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -2.2, 0.0, 6.4)
+[node name="Crate2" parent="Props" instance=ExtResource("packedscene_11")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 8.2, 0.0, -3.0)
+[node name="Fence0" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -9.5, 0.0, -3.2)
+[node name="Fence1" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 8.4, 0.0, -3.2)
+[node name="Fence2" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -8.15, 0.0, -3.2)
+[node name="Fence3" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 9.75, 0.0, -3.2)
+[node name="Fence4" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -6.8, 0.0, -3.2)
+[node name="Fence5" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 11.1, 0.0, -3.2)
+[node name="Fence6" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -5.45, 0.0, -3.2)
+[node name="Fence7" parent="Props" instance=ExtResource("packedscene_12")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 12.45, 0.0, -3.2)
+[node name="Tree0" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 24.5, 0.0, 0.0)
+[node name="Tree1" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 23.79, 0.0, 4.79)
+[node name="Tree2" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 21.69, 0.0, 9.29)
+[node name="Tree3" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 18.34, 0.0, 13.26)
+[node name="Tree4" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 13.92, 0.0, 16.46)
+[node name="Tree5" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 8.69, 0.0, 18.7)
+[node name="Tree6" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 2.95, 0.0, 19.85)
+[node name="Tree7" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -2.95, 0.0, 19.85)
+[node name="Tree8" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -8.69, 0.0, 18.7)
+[node name="Tree9" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -13.92, 0.0, 16.46)
+[node name="Tree10" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -18.34, 0.0, 13.26)
+[node name="Tree11" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -21.69, 0.0, 9.29)
+[node name="Tree12" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -23.79, 0.0, 4.79)
+[node name="Tree13" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -24.5, 0.0, -0.0)
+[node name="Tree14" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -23.79, 0.0, -4.79)
+[node name="Tree15" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -21.69, 0.0, -9.29)
+[node name="Tree16" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -18.34, 0.0, -13.26)
+[node name="Tree17" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -13.92, 0.0, -16.46)
+[node name="Tree18" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -8.69, 0.0, -18.7)
+[node name="Tree19" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -2.95, 0.0, -19.85)
+[node name="Tree20" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 2.95, 0.0, -19.85)
+[node name="Tree21" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 8.69, 0.0, -18.7)
+[node name="Tree22" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 13.92, 0.0, -16.46)
+[node name="Tree23" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 18.34, 0.0, -13.26)
+[node name="Tree24" parent="Props" instance=ExtResource("packedscene_13")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 21.69, 0.0, -9.29)
+[node name="Tree25" parent="Props" instance=ExtResource("packedscene_14")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 23.79, 0.0, -4.79)
+[node name="Bush0" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 19.02, 0.0, 4.94)
+[node name="Bush1" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 11.76, 0.0, 12.94)
+[node name="Bush2" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 0.0, 0.0, 16.0)
+[node name="Bush3" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -11.76, 0.0, 12.94)
+[node name="Bush4" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -19.02, 0.0, 4.94)
+[node name="Bush5" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -19.02, 0.0, -4.94)
+[node name="Bush6" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -11.76, 0.0, -12.94)
+[node name="Bush7" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -0.0, 0.0, -16.0)
+[node name="Bush8" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 11.76, 0.0, -12.94)
+[node name="Bush9" parent="Props" instance=ExtResource("packedscene_15")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 19.02, 0.0, -4.94)
+[node name="Rock0" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 16.8, 0.0, 5.2)
+[node name="Rock1" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 2.82, 0.0, 14.32)
+[node name="Rock2" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -13.99, 0.0, 9.13)
+[node name="Rock3" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -16.8, 0.0, -5.2)
+[node name="Rock4" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -2.82, 0.0, -14.32)
+[node name="Rock5" parent="Props" instance=ExtResource("packedscene_16")]
+transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 13.99, 0.0, -9.13)
+[node name="Boundary" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="North" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, -19.5)
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="South" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 1.5, 19.5)
+shape = SubResource("BoxShape3D_wall_x")
+
+[node name="West" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -24.5, 1.5, 0.0)
+shape = SubResource("BoxShape3D_wall_z")
+
+[node name="East" type="CollisionShape3D" parent="Boundary"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 1.5, 0.0)
+shape = SubResource("BoxShape3D_wall_z")
+[node name="HomeDoor" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.8, -7.2)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("script_2")
+prompt = "回屋里"
+target_scene = "res://scenes/town/room.tscn"
+
+[node name="Shape" type="CollisionShape3D" parent="HomeDoor"]
+shape = SubResource("SphereShape3D_home")
+[node name="Player" parent="." instance=ExtResource("packedscene_17")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 0, -5.6)
+
+[node name="CameraRig" type="Node3D" parent="."]
+script = ExtResource("script_18")
+target_path = NodePath("../Player")
+yaw = -45.0
+distance = 21.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
+near = 0.3
+far = 200.0
+
+[node name="HUD" parent="." instance=ExtResource("packedscene_19")]
+
+[node name="DialogueBox" parent="." instance=ExtResource("packedscene_20")]
+
+[node name="BookUI" type="CanvasLayer" parent="."]
+script = ExtResource("script_22")
+
+[node name="MagicShop" parent="." instance=ExtResource("packedscene_23")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("packedscene_21")]
+

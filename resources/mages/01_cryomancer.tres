@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/ice_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "冰之微精灵"
+description = "冰元素的微精灵。初始选中时 J 为冰元素攻击；加护提供冰系抗性与湿度耐受。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(0.8, 0.9, 1.2, 1)
+element_resistance = {
+1: 1.35,
+3: 0.6
+}
+tolerance_bonus = {
+"humidity": 6.0,
+"temperature": -4.0
+}
+attack = 70
+defense = 65
+speed = 55
+skill_names = PackedStringArray("冰霜新星", "绝对零度", "冰川降临")

@@ -1,0 +1,50 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/boss_bear.gd" id="1_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/boss/bear.png" id="2_bear"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="3_shadow"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 1.3
+height = 2.3
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+size = Vector2(4.8, 4.8)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("3_shadow")
+
+[node name="BossBear" type="CharacterBody3D" groups=["enemy", "boss"]]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_boss")
+monster_id = "boss_bear"
+move_speed = 2.4
+max_health = 1200.0
+contact_damage = 20.0
+attack_interval = 1.4
+attack_range = 2.6
+knockback_resistance = 0.9
+impulse = 8.0
+xp_reward = 200.0
+element = 3
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("Mat_shadow")
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+texture_filter = 0
+cast_shadow = 0
+billboard = 1
+alpha_cut = 1
+pixel_size = 0.0328125
+offset = Vector2(0, 64)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+shape = SubResource("CapsuleShape3D_body")

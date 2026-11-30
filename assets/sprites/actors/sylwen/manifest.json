@@ -1,0 +1,560 @@
+{
+    "id":  "sylwen",
+    "display":  "Sylwen",
+    "version":  "1.0.0",
+    "generated":  "2026-11-19",
+    "canvas":  {
+                   "width":  64,
+                   "height":  64,
+                   "baseline_y":  63,
+                   "axis_x":  32,
+                   "fps":  15
+               },
+    "palette":  [
+                    "FCF4F4",
+                    "F4F4F4",
+                    "ECF4F4",
+                    "FCF4EC",
+                    "BCBCD4",
+                    "E4CCDC",
+                    "D4B494",
+                    "44B464",
+                    "548C4C",
+                    "246444",
+                    "1C5C4C",
+                    "346444",
+                    "9C4C44",
+                    "64342C",
+                    "4A2314",
+                    "74372A",
+                    "FCBE6C",
+                    "D9A441",
+                    "8A5A1E",
+                    "343C5C",
+                    "1C1C24",
+                    "2C141C",
+                    "1E1826"
+                ],
+    "routes":  {
+                   "fullbody":  {
+                                    "description":  "One flat PNG per frame, played back at 15 FPS. Use with AnimatedSprite3D. Cannot be skeletally animated.",
+                                    "animations":  [
+                                                       {
+                                                           "name":  "idle",
+                                                           "frames":  4,
+                                                           "loop":  true,
+                                                           "file_pattern":  "sylwen_idle_{0:D2}.png"
+                                                       },
+                                                       {
+                                                           "name":  "walk",
+                                                           "frames":  6,
+                                                           "loop":  true,
+                                                           "file_pattern":  "sylwen_walk_{0:D2}.png"
+                                                       },
+                                                       {
+                                                           "name":  "attack",
+                                                           "frames":  5,
+                                                           "loop":  false,
+                                                           "file_pattern":  "sylwen_attack_{0:D2}.png"
+                                                       },
+                                                       {
+                                                           "name":  "death",
+                                                           "frames":  6,
+                                                           "loop":  false,
+                                                           "file_pattern":  "sylwen_death_{0:D2}.png"
+                                                       }
+                                                   ],
+                                    "spriteframes":  "godot/sylwen_frames.tres",
+                                    "scene":  "godot/sylwen_sprite.tscn"
+                                },
+                   "rig":  {
+                               "description":  "Split parts + bone skeleton. Can be bound, blended, retargeted and given spring bones.",
+                               "bones":  27,
+                               "slots":  22,
+                               "clips":  [
+                                             {
+                                                 "name":  "attack",
+                                                 "fps":  15,
+                                                 "frames":  6,
+                                                 "loop":  false
+                                             },
+                                             {
+                                                 "name":  "idle",
+                                                 "fps":  15,
+                                                 "frames":  10,
+                                                 "loop":  true
+                                             },
+                                             {
+                                                 "name":  "walk",
+                                                 "fps":  15,
+                                                 "frames":  8,
+                                                 "loop":  true
+                                             }
+                                         ],
+                               "spec":  "rig/rig.json",
+                               "parts_dir":  "rig/parts",
+                               "baked_dir":  "rig/clips",
+                               "spine":  "rig/spine/sylwen_spine.json",
+                               "spine_atlas":  "rig/spine/sylwen_atlas.atlas",
+                               "godot_script":  "godot/sylwen_rig.gd",
+                               "godot_scene":  "godot/sylwen_rig.tscn",
+                               "godot_frames":  "godot/sylwen_rig_frames.tres"
+                           }
+               },
+    "counts":  {
+                   "files":  90,
+                   "png":  74
+               },
+    "files":  [
+                  {
+                      "path":  "_preview_compare.png",
+                      "bytes":  340764,
+                      "sha1":  "c6dda799df105fa48b5cdc2ff0397eb63505bcc5"
+                  },
+                  {
+                      "path":  "_preview_rig.png",
+                      "bytes":  254157,
+                      "sha1":  "9fd649cf77fdb18316b4202b722b7c2eb96afa2c"
+                  },
+                  {
+                      "path":  "_review_all.png",
+                      "bytes":  128499,
+                      "sha1":  "78c2a03b7875e0c45a22900f7910894eba997ad2"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo.gd",
+                      "bytes":  541,
+                      "sha1":  "bc38308b6cd6f6a9b4f81ab1d66ce64eb4c3fa13"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo.gd.uid",
+                      "bytes":  19,
+                      "sha1":  "4f39b92c71786ce50f97f9cee42b193dbe32deb2"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo.tscn",
+                      "bytes":  801,
+                      "sha1":  "ab52ff8cc8b444751f72e936908c024c323889ad"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo2d.gd",
+                      "bytes":  479,
+                      "sha1":  "11ca8a5b26c0c49c402aaf398b9ff00b636d9175"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo2d.gd.uid",
+                      "bytes":  19,
+                      "sha1":  "4ea5e6839ea4872cff67e195ee9c0ac61c633652"
+                  },
+                  {
+                      "path":  "godot/sylwen_demo2d.tscn",
+                      "bytes":  556,
+                      "sha1":  "1f3b154020f54431ae8690e9f3197484258fc3b4"
+                  },
+                  {
+                      "path":  "godot/sylwen_frames.tres",
+                      "bytes":  3765,
+                      "sha1":  "abe93b21d0cf1a1aaab84a18279d32780d553f79"
+                  },
+                  {
+                      "path":  "godot/sylwen_rig.gd",
+                      "bytes":  8277,
+                      "sha1":  "19c4a8918c50e9a551201a7749e93ecce6cde92c"
+                  },
+                  {
+                      "path":  "godot/sylwen_rig.gd.uid",
+                      "bytes":  20,
+                      "sha1":  "789cf59f0b49e4a64a4d6ce068a4c514dfa6662b"
+                  },
+                  {
+                      "path":  "godot/sylwen_rig.tscn",
+                      "bytes":  614,
+                      "sha1":  "2aceba21a400052f1086a0f5e1b5ba4c635390d1"
+                  },
+                  {
+                      "path":  "godot/sylwen_rig_frames.tres",
+                      "bytes":  4258,
+                      "sha1":  "c6072d2aaebe0daafc8de734fae3bad4e05283f2"
+                  },
+                  {
+                      "path":  "godot/sylwen_sprite.tscn",
+                      "bytes":  693,
+                      "sha1":  "a09cd977418071f28824289553502e933fb39843"
+                  },
+                  {
+                      "path":  "README_对接说明.md",
+                      "bytes":  13033,
+                      "sha1":  "0a8173aaac5697e08cecabf65f228f664b34a5a0"
+                  },
+                  {
+                      "path":  "rig/clips/attack_00.png",
+                      "bytes":  9779,
+                      "sha1":  "8c2cabbbddc2bc9147004ff59ad437c4245c5e86"
+                  },
+                  {
+                      "path":  "rig/clips/attack_01.png",
+                      "bytes":  10529,
+                      "sha1":  "8f52fabd1af89acf7be63fcc8f40171cf37daf34"
+                  },
+                  {
+                      "path":  "rig/clips/attack_02.png",
+                      "bytes":  9778,
+                      "sha1":  "d21cf6330ced84c6ad34ba0e3072a4ab74f43497"
+                  },
+                  {
+                      "path":  "rig/clips/attack_03.png",
+                      "bytes":  10944,
+                      "sha1":  "ceeadcfa74d6728d2d6fbad514c54e632ca08777"
+                  },
+                  {
+                      "path":  "rig/clips/attack_04.png",
+                      "bytes":  10178,
+                      "sha1":  "dc1382cfc49e67d1eb8b3dae789efb562b4d57b2"
+                  },
+                  {
+                      "path":  "rig/clips/attack_05.png",
+                      "bytes":  8129,
+                      "sha1":  "ba7c8e65300c3e584d86ebe5db15117df4faf045"
+                  },
+                  {
+                      "path":  "rig/clips/idle_00.png",
+                      "bytes":  7711,
+                      "sha1":  "720d44cabd4fddaf7016198cb9adb09b772be6d3"
+                  },
+                  {
+                      "path":  "rig/clips/idle_01.png",
+                      "bytes":  7942,
+                      "sha1":  "0af11ceb921e2013ae21a6fd2af45c5687372aeb"
+                  },
+                  {
+                      "path":  "rig/clips/idle_02.png",
+                      "bytes":  7883,
+                      "sha1":  "bbf2fd7a51363cfff0338f2adda5f6ca3f0b7a2f"
+                  },
+                  {
+                      "path":  "rig/clips/idle_03.png",
+                      "bytes":  7767,
+                      "sha1":  "d4a8991ab6903e2a21862cdebb1bc7e1fbb3e0a0"
+                  },
+                  {
+                      "path":  "rig/clips/idle_04.png",
+                      "bytes":  7647,
+                      "sha1":  "776cc42342f5611cf83e220cddc6240180348a3f"
+                  },
+                  {
+                      "path":  "rig/clips/idle_05.png",
+                      "bytes":  7615,
+                      "sha1":  "4cf5fd30bc0ba05e8d70ece10fc0a0e8d2f24482"
+                  },
+                  {
+                      "path":  "rig/clips/idle_06.png",
+                      "bytes":  7752,
+                      "sha1":  "ed526c14128b622958525020d3adcfb3b582c9e8"
+                  },
+                  {
+                      "path":  "rig/clips/idle_07.png",
+                      "bytes":  7669,
+                      "sha1":  "a5e6cf7987341af89219b76e7634618a8747de29"
+                  },
+                  {
+                      "path":  "rig/clips/idle_08.png",
+                      "bytes":  7573,
+                      "sha1":  "bc636928b42f2cda1f3a5bad20477bd7ed41b11c"
+                  },
+                  {
+                      "path":  "rig/clips/idle_09.png",
+                      "bytes":  7556,
+                      "sha1":  "0e2b480db68125f972a63bc26eb8aaf665f03e82"
+                  },
+                  {
+                      "path":  "rig/clips/walk_00.png",
+                      "bytes":  8906,
+                      "sha1":  "19156bd5d1ef3a0b693004543c2a927513493233"
+                  },
+                  {
+                      "path":  "rig/clips/walk_01.png",
+                      "bytes":  8697,
+                      "sha1":  "d5db86d7316b66c75365b775c01446a6950d531d"
+                  },
+                  {
+                      "path":  "rig/clips/walk_02.png",
+                      "bytes":  7693,
+                      "sha1":  "1a17bb8574807725c667e13f213af46dc6eb899b"
+                  },
+                  {
+                      "path":  "rig/clips/walk_03.png",
+                      "bytes":  8176,
+                      "sha1":  "1f5cae6d219ceadcd54bfcc87e7d43d6c2e21d9e"
+                  },
+                  {
+                      "path":  "rig/clips/walk_04.png",
+                      "bytes":  8802,
+                      "sha1":  "43bbcdc3647c595096f8d8c8abb02a7cacd69d9b"
+                  },
+                  {
+                      "path":  "rig/clips/walk_05.png",
+                      "bytes":  8521,
+                      "sha1":  "555080dee74859c1b202b2eee4b2cb6d80aa90ce"
+                  },
+                  {
+                      "path":  "rig/clips/walk_06.png",
+                      "bytes":  7986,
+                      "sha1":  "a6f65397fb737ba82984312be9f17c22199c6100"
+                  },
+                  {
+                      "path":  "rig/clips/walk_07.png",
+                      "bytes":  8476,
+                      "sha1":  "206de52cc5092dd0ab947f6419dcffe2da45c64e"
+                  },
+                  {
+                      "path":  "rig/parts/belt.png",
+                      "bytes":  145,
+                      "sha1":  "01b8d0e21564c76e2af8b530f5ddf4b2e5bed722"
+                  },
+                  {
+                      "path":  "rig/parts/book.png",
+                      "bytes":  162,
+                      "sha1":  "bf9c493deda4d9b3dd062ffeb3693e34cc5ae27b"
+                  },
+                  {
+                      "path":  "rig/parts/boot_l.png",
+                      "bytes":  127,
+                      "sha1":  "90228b09bdf9f187abe6db897b86154b73daf875"
+                  },
+                  {
+                      "path":  "rig/parts/boot_r.png",
+                      "bytes":  127,
+                      "sha1":  "90228b09bdf9f187abe6db897b86154b73daf875"
+                  },
+                  {
+                      "path":  "rig/parts/collar.png",
+                      "bytes":  133,
+                      "sha1":  "d19efde59a430e5bd0c4fc9a40b41fd94cf483fe"
+                  },
+                  {
+                      "path":  "rig/parts/cuff_l.png",
+                      "bytes":  134,
+                      "sha1":  "118971b05e22f5a95aab52db1ea6ab4c57276063"
+                  },
+                  {
+                      "path":  "rig/parts/cuff_r.png",
+                      "bytes":  134,
+                      "sha1":  "0ef886bc99ce8da7f96e3483142a8b1ca6bc29f0"
+                  },
+                  {
+                      "path":  "rig/parts/forearm_l.png",
+                      "bytes":  184,
+                      "sha1":  "ff27c51c93707f8dad575e231b0c14730898007c"
+                  },
+                  {
+                      "path":  "rig/parts/forearm_r.png",
+                      "bytes":  189,
+                      "sha1":  "8a012d50bfae15295e27c1f1e9584385bd14cdd0"
+                  },
+                  {
+                      "path":  "rig/parts/hair_left.png",
+                      "bytes":  252,
+                      "sha1":  "984ce53a30de0c071bf88003e4130235b6fac53c"
+                  },
+                  {
+                      "path":  "rig/parts/hair_right.png",
+                      "bytes":  245,
+                      "sha1":  "795f7853fa65f5f3de827e4c7edc1ce0eae2f9f6"
+                  },
+                  {
+                      "path":  "rig/parts/head.png",
+                      "bytes":  433,
+                      "sha1":  "df9fb39f4453f78f391471558a31a877f36d3341"
+                  },
+                  {
+                      "path":  "rig/parts/pauldron_l.png",
+                      "bytes":  142,
+                      "sha1":  "5e28c0ffab0c8fbc0d285df7df6e995ee68159f9"
+                  },
+                  {
+                      "path":  "rig/parts/pauldron_r.png",
+                      "bytes":  146,
+                      "sha1":  "022c29843f5934fd806908cc2aae3ebdd5e51cef"
+                  },
+                  {
+                      "path":  "rig/parts/pendant.png",
+                      "bytes":  156,
+                      "sha1":  "4932f6754892ea44594280203eb3a70302dfb1e9"
+                  },
+                  {
+                      "path":  "rig/parts/sash.png",
+                      "bytes":  222,
+                      "sha1":  "d98c2095df56d3f12534af674371787c4370e1dc"
+                  },
+                  {
+                      "path":  "rig/parts/skirt.png",
+                      "bytes":  226,
+                      "sha1":  "782385accf3cae613554d388ac93c442a9e6767c"
+                  },
+                  {
+                      "path":  "rig/parts/thigh_l.png",
+                      "bytes":  142,
+                      "sha1":  "c1898ce29ff5ed5f5437508842bf0cc6b24f25c2"
+                  },
+                  {
+                      "path":  "rig/parts/thigh_r.png",
+                      "bytes":  142,
+                      "sha1":  "d15db328add5e7d20c57ab0ed11248ec0bf2b9d2"
+                  },
+                  {
+                      "path":  "rig/parts/torso.png",
+                      "bytes":  172,
+                      "sha1":  "78016150985bf8a4595f43f688a4a2fdceab083e"
+                  },
+                  {
+                      "path":  "rig/parts/upperarm_l.png",
+                      "bytes":  137,
+                      "sha1":  "82ebc2ac6b7496f0fa99b01ceb36aea8380ea488"
+                  },
+                  {
+                      "path":  "rig/parts/upperarm_r.png",
+                      "bytes":  136,
+                      "sha1":  "6dfc606071bf2ec9bcc985e77ab7e871520b7f95"
+                  },
+                  {
+                      "path":  "rig/rest_pose.png",
+                      "bytes":  7411,
+                      "sha1":  "42fa0a7fc52c251fc1e071cfaa12590bec683dce"
+                  },
+                  {
+                      "path":  "rig/rig.json",
+                      "bytes":  16722,
+                      "sha1":  "18457f510dec23854365018b92fb81309c83b142"
+                  },
+                  {
+                      "path":  "rig/spine/sylwen_atlas.atlas",
+                      "bytes":  2271,
+                      "sha1":  "8392ff15b289c16c7260c749a359a64e07353565"
+                  },
+                  {
+                      "path":  "rig/spine/sylwen_atlas.png",
+                      "bytes":  1544,
+                      "sha1":  "25a3bb8fd687b6fb6e3a5e65c6ffee5df8091156"
+                  },
+                  {
+                      "path":  "rig/spine/sylwen_spine.json",
+                      "bytes":  27795,
+                      "sha1":  "f7c6cd6d0403507d0d1648f227a24786a75553ea"
+                  },
+                  {
+                      "path":  "sheet_sylwen_idle.png",
+                      "bytes":  24570,
+                      "sha1":  "a33ab48122f4543f7403b3483767b2453123de92"
+                  },
+                  {
+                      "path":  "sheet_sylwen_walk.png",
+                      "bytes":  35658,
+                      "sha1":  "47bc83c549dc4b24a8464b7360b037e11b2f11a3"
+                  },
+                  {
+                      "path":  "sylwen_attack_00.png",
+                      "bytes":  990,
+                      "sha1":  "9dd037039edae7f97a2bbfeadb07c5bcd86574ed"
+                  },
+                  {
+                      "path":  "sylwen_attack_01.png",
+                      "bytes":  1113,
+                      "sha1":  "05d5740c5cc79a613e4cdd67679e5e53448f4902"
+                  },
+                  {
+                      "path":  "sylwen_attack_02.png",
+                      "bytes":  1192,
+                      "sha1":  "31e78e9f6eba331199542206a4ecaf2798527049"
+                  },
+                  {
+                      "path":  "sylwen_attack_03.png",
+                      "bytes":  980,
+                      "sha1":  "55e9b22c8e432ea02635900705af20b71898c90e"
+                  },
+                  {
+                      "path":  "sylwen_attack_04.png",
+                      "bytes":  1077,
+                      "sha1":  "adbded82711c7ca52157484ec0611eccbcd0712d"
+                  },
+                  {
+                      "path":  "sylwen_death_00.png",
+                      "bytes":  1470,
+                      "sha1":  "7cdecf955ea6ac999677a8ff6a978c276e4632e8"
+                  },
+                  {
+                      "path":  "sylwen_death_01.png",
+                      "bytes":  1456,
+                      "sha1":  "6848ca3eb7c5bc1d8c91c9f9f42b31e9690c65b0"
+                  },
+                  {
+                      "path":  "sylwen_death_02.png",
+                      "bytes":  1231,
+                      "sha1":  "3620737f1b793aca60d2ed7efb7ccef9b7048d3a"
+                  },
+                  {
+                      "path":  "sylwen_death_03.png",
+                      "bytes":  1115,
+                      "sha1":  "51015b08fc7144b38006a8fcd217b82b6534dfa3"
+                  },
+                  {
+                      "path":  "sylwen_death_04.png",
+                      "bytes":  1220,
+                      "sha1":  "5baf7fb78e6106e3674ff77bcd2ccf348aed762d"
+                  },
+                  {
+                      "path":  "sylwen_death_05.png",
+                      "bytes":  1141,
+                      "sha1":  "f7e756ae4d7dcd3369f2ac6c609b658e242ef676"
+                  },
+                  {
+                      "path":  "sylwen_idle_00.png",
+                      "bytes":  1120,
+                      "sha1":  "843e1e2d74cd68fc9941973e36badedc15618ab8"
+                  },
+                  {
+                      "path":  "sylwen_idle_01.png",
+                      "bytes":  1171,
+                      "sha1":  "bacd0110116ef73b518c2ba74542b59450792d1f"
+                  },
+                  {
+                      "path":  "sylwen_idle_02.png",
+                      "bytes":  1166,
+                      "sha1":  "71e96dc34afef51e3487078ab5d49a910376227e"
+                  },
+                  {
+                      "path":  "sylwen_idle_03.png",
+                      "bytes":  1170,
+                      "sha1":  "f6c1f63943c684d6e6a96764a339dcc94e3b01ac"
+                  },
+                  {
+                      "path":  "sylwen_walk_00.png",
+                      "bytes":  1137,
+                      "sha1":  "3b89dc3ea393417915026bfc1af79f184fc64991"
+                  },
+                  {
+                      "path":  "sylwen_walk_01.png",
+                      "bytes":  1172,
+                      "sha1":  "0bc5b2a735a7ddebc028351e1e2b5d2a1ac65f47"
+                  },
+                  {
+                      "path":  "sylwen_walk_02.png",
+                      "bytes":  1145,
+                      "sha1":  "4af03407f312f25be2dae25dffaccc914f07709d"
+                  },
+                  {
+                      "path":  "sylwen_walk_03.png",
+                      "bytes":  1159,
+                      "sha1":  "8cba96711977f57499c62f230dc061f23630bb90"
+                  },
+                  {
+                      "path":  "sylwen_walk_04.png",
+                      "bytes":  1285,
+                      "sha1":  "5b1de03c46e18d1e601358aa5d97f1ba92b8a17e"
+                  },
+                  {
+                      "path":  "sylwen_walk_05.png",
+                      "bytes":  1154,
+                      "sha1":  "47b61a219a746c771e17cdef19750a37cdd8cb1a"
+                  }
+              ]
+}

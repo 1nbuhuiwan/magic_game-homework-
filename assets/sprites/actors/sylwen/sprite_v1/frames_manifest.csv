@@ -1,0 +1,23 @@
+﻿# Sylwen v1 frame manifest
+# file,action,index,canvas,foot_y,axis_x,colors,semi_alpha
+idle_00.png,idle,0,128x128,127,-1,24,False
+idle_01.png,idle,1,128x128,127,-1,24,False
+idle_02.png,idle,2,128x128,127,-1,24,False
+idle_03.png,idle,3,128x128,127,-1,24,False
+walk_00.png,walk,0,128x128,127,-1,24,False
+walk_01.png,walk,1,128x128,127,-1,24,False
+walk_02.png,walk,2,128x128,127,-1,24,False
+walk_03.png,walk,3,128x128,127,-1,24,False
+walk_04.png,walk,4,128x128,127,-1,24,False
+walk_05.png,walk,5,128x128,127,-1,24,False
+attack_00.png,attack,0,128x128,127,-1,24,False
+attack_01.png,attack,1,128x128,127,-1,24,False
+attack_02.png,attack,2,128x128,127,-1,24,False
+attack_03.png,attack,3,128x128,127,-1,24,False
+attack_04.png,attack,4,128x128,127,-1,24,False
+death_00.png,death,0,128x128,127,63,24,False
+death_01.png,death,1,128x128,127,63,24,False
+death_02.png,death,2,128x128,127,64,24,False
+death_03.png,death,3,128x128,127,64,24,False
+death_04.png,death,4,128x128,127,63,24,False
+death_05.png,death,5,128x128,127,63,24,False

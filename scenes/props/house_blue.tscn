@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/props/town_house.gd" id="1_house"]
+
+[node name="HouseBlue" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+script = ExtResource("1_house")
+roof_color = Color(0.29, 0.38, 0.55, 1)
+

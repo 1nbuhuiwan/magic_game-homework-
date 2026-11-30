@@ -1,0 +1,39 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/forest/trees/env_forest_tree_pine_a.png" id="1_tree_tex"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow_tex"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_trunk"]
+radius = 0.34
+height = 1.6
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+size = Vector2(2.2, 2.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_shadow_tex")
+
+[node name="Tree" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("Mat_shadow")
+
+[node name="Sprite" type="Sprite3D" parent="."]
+texture_filter = 0
+cast_shadow = 0
+texture = ExtResource("1_tree_tex")
+billboard = 1
+alpha_cut = 1
+pixel_size = 0.022
+offset = Vector2(0, 96)
+
+[node name="Trunk" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+shape = SubResource("CylinderShape3D_trunk")

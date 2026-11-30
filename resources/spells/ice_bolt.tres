@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SpellData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/spells/spell_data.gd" id="1_spell"]
+[ext_resource type="PackedScene" path="res://scenes/spells/magic_bolt.tscn" id="2_projectile"]
+
+[resource]
+script = ExtResource("1_spell")
+display_name = "寒冰弹"
+description = "每次施法会抽走自己身上的湿气。一直放，就会把自己烤干。"
+element = 3
+self_push = {"humidity": -2.4}
+mana_cost = 4.0
+cooldown = 0.65
+damage = 12.0
+projectile_scene = ExtResource("2_projectile")
+projectile_speed = 19.0
+projectile_lifetime = 1.6
+projectile_count = 1
+spread_degrees = 10.0

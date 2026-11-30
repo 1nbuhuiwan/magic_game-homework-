@@ -1,0 +1,16 @@
+[gd_scene load_steps=2 format=3]
+
+; Sylwen - bindable rig route.
+; Builds the 27-bone skeleton at runtime from rig.json and drives 22 part
+; sprites, so you can blend / retarget / add spring bones instead of playing
+; baked frames. The node origin is the character's feet.
+
+[ext_resource type="Script" path="res://assets/sprites/actors/sylwen/godot/sylwen_rig.gd" id="1_rig"]
+
+[node name="SylwenRig" type="Node2D"]
+script = ExtResource("1_rig")
+rig_json_path = "res://assets/sprites/actors/sylwen/rig/rig.json"
+parts_dir = "res://assets/sprites/actors/sylwen/rig/parts"
+zoom = 1.0
+smooth = false
+autoplay = "idle"

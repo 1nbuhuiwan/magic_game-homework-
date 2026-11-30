@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MageData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/mage_data.gd" id="1_mage"]
+[ext_resource type="Resource" path="res://resources/spells/gale_bolt.tres" id="2_spell"]
+
+[resource]
+script = ExtResource("1_mage")
+display_name = "风之微精灵"
+description = "风元素的微精灵。初始选中时 J 为风元素攻击；加护提供风系抗性与温度耐受。"
+spell = ExtResource("2_spell")
+sprite_tint = Color(0.86, 1.05, 1.05, 1)
+element_resistance = {
+2: 0.6,
+3: 1.3
+}
+tolerance_bonus = {
+"temperature": 5.0,
+"sanity": -5.0
+}
+attack = 65
+defense = 65
+speed = 95
+skill_names = PackedStringArray("旋风斩", "风之护盾", "龙卷风暴")

@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+; Sylwen - ready-to-run demo scene (route B, runtime skeleton).
+; Drop this file into any Godot 4 2D scene and press F5.
+; Keys: 1 idle / 2 walk / 3 attack, A = flip facing.
+
+[ext_resource type="PackedScene" path="res://assets/sprites/actors/sylwen/godot/sylwen_rig.tscn" id="1"]
+[ext_resource type="Script" path="res://assets/sprites/actors/sylwen/godot/sylwen_demo2d.gd" id="2"]
+
+[node name="SylwenDemo2D" type="Node2D"]
+script = ExtResource("2")
+
+[node name="SylwenRig" parent="." instance=ExtResource("1")]
+zoom = 4.0
