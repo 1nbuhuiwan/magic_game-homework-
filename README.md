@@ -113,6 +113,7 @@ docs/                   设计、标准、流程与历史文档（见下方索�
 | 还没做的 / 下一步 | [docs/路线图.md](docs/路线图.md) |
 | 架构决策记录（ADR） | [docs/adr/](docs/adr/) |
 | 课程作业用的 skill | [docs/skills/](docs/skills/) |
+| RePPIT 报告（调研/方案/计划/测试） | [docs/reppit/](docs/reppit/) |
 | 全部文档导航 | [docs/README.md](docs/README.md) |
 
 交付/过程文档：《可行性研究报告》《需求规格说明书》《项目规划申报》在 `docs/` 下
