@@ -8,7 +8,7 @@
 ## 运行
 
 ```bash
-"/Applications/Godot.app/Contents/MacOS/Godot" --path . res://scenes/demo/lowpoly_demo.tscn
+$GODOT --path . res://scenes/demo/lowpoly_demo.tscn
 ```
 
 操作：**WASD 移动**，**Space 施法**，**R 重开**。场景里也会每 2.8 秒自动施一次法。

@@ -21,8 +21,11 @@ make import      # 首次 clone / 换机器：先导入资源（生成 .godot/�
 make run         # 起游戏
 
 # 没有 make 的话，等价于：
-# /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --import
-# /Applications/Godot.app/Contents/MacOS/Godot --path .
+# $GODOT --headless --path . --import
+# $GODOT --path .
+
+# 约定：文档里单独跑一个场景/带参数时统一写 $GODOT，
+# macOS 默认值就是 Makefile 里的 /Applications/Godot.app/Contents/MacOS/Godot。
 ```
 
 也可以 `open -a Godot .` 用编辑器打开，按 F5 运行。
