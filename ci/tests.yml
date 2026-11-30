@@ -53,6 +53,9 @@ jobs:
       - name: 导入资源
         run: "$GODOT_BIN --headless --path . --import"
 
+      - name: 术语一致性（一项工作一种说法）
+        run: python3 tools/check_terms.py
+
       - name: 跑自动测试
         run: bash tests/run.sh
 

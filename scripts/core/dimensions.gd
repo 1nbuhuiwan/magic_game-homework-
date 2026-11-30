@@ -6,7 +6,7 @@ extends Node
 ## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
 ## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
 ##
-## 森林是唯一"要选两次角色"的维度：主法师 + 祝福法师，见 `Mage`。
+## 森林是唯一"还要选一个初始元素微精灵"的维度，见 `Mage`。
 
 signal changed()
 
@@ -131,7 +131,7 @@ func needs_hero_pick() -> bool:
 	return str(current().get("flow", "straight")) == "pick"
 
 
-## 这个维度"重开本关"该回哪个场景：森林回新森林关卡，其余维度回通用维度关卡。
+## 这个维度"重开本关"该回哪个场景：森林回森林关卡，其余维度回通用维度关卡。
 ## 旧 2 分钟竞技场 main.tscn 保留作教学关，不再作为森林入口。
 func level_scene() -> String:
 	return "res://scenes/forest/forest_level.tscn" if current_id == DEFAULT_ID \

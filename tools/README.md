@@ -49,6 +49,12 @@ Godot 工具一律**显式**运行，不进 `make test`，因为它们要写盘�
 | `_fxcheck.tscn` | 数一数有没有活得太久的特效节点 |
 | `_sweepdir.tscn` | 方向感知：三次不同朝向挥刀，量亮像素重心对不对 |
 
+## 文档检查（Python）
+
+| 脚本 | 作用 |
+| --- | --- |
+| `check_terms.py` | 术语一致性检查：现行文档里不许出现 GLOSSARY「术语迁移」里列出的旧称，历史文档整体豁免；`make terms` |
+
 ## 飞书文档同步（Python）
 
 - `feishu_docs.py`：把指定的 md 发布/更新到飞书云文档（走官方 `lark-cli`，不存密钥）。

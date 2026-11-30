@@ -4,11 +4,12 @@
 #   make test       跑全部自动测试（CI 跑的就是这一条）
 #   make test-one SUITE=forest   只跑一个套件
 #   make import     重新导入资源（首次 clone、换机器、换了 Godot 版本）
+#   make terms      术语一致性检查（改了文档就跑一次）
 
 GODOT ?= /Applications/Godot.app/Contents/MacOS/Godot
 FRAMES ?= 6000
 
-.PHONY: help run import test test-one baseline shots
+.PHONY: help run import test test-one baseline shots terms
 
 help:            ## 列出所有目标
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -28,6 +29,9 @@ test-one:        ## 只跑一个套件: make test-one SUITE=forest
 
 baseline:        ## 改完测试后重写基线
 	GODOT_BIN="$(GODOT)" bash tests/run.sh --update-baseline
+
+terms:           ## 术语一致性检查（一项工作一种说法，以 GLOSSARY 为准）
+	python3 tools/check_terms.py
 
 shots:           ## 重新生成 docs/ 下的截图（会写仓库，慎用）
 	$(GODOT) --path . res://tools/_uishot.tscn

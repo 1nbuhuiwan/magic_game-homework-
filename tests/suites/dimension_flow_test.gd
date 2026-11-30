@@ -1,5 +1,5 @@
 extends Node
-## 临时自检：维度选择界面 + 分流（森林走选人、其余直接进游戏）。
+## 测试：维度选择界面 + 分流（森林走选微精灵、其余直接进游戏）。
 const MENU := "res://scenes/ui/dimension_menu.tscn"
 const Shot := preload("res://tests/support/screenshot.gd")
 var frames := 0

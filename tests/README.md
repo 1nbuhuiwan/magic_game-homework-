@@ -29,7 +29,7 @@ tests/
 | `melee_combat_test` | 玩家近战判定（扇形扫击） | 前方命中/背后打不到、空挥无节点、方向正确 | 打击感、动画 |
 | `shop_enchant_test` | 魔法铺 / 背包附魔 | 卷轴祝成祝福、附到法器、装上/拔下、存档往返 | 界面排版 |
 | `dimension_flow_test` | 维度界面 → 关卡的路由 | 维度数量、森林分流、存档、维度主角挂载、HUD 表盘切换 | 各维度的玩法深度 |
-| `forest_level_test` | 新森林关卡 | K/J 攻击语义、按 K 放卷轴、刷怪不落水、小地图边界、桥面不摆薄板 | 关卡手感、BOSS 流程 |
+| `forest_level_test` | 森林关卡 | K/J 攻击语义、按 K 放卷轴、刷怪不落水、小地图边界、桥面不摆薄板 | 关卡手感、BOSS 流程 |
 | `temple_level_test` | 圣殿关卡 | BOSS 生成、通关记录、维度能力生效 | 专属 BOSS 内容 |
 | `monster_contract_test` | 怪物动画契约 | 6 种怪的帧数/画布/帧率/offset/pixel_size | 动画美术质量 |
 | `debug_mode_test` | 调试模式 | 开关、面板、场景切换、暂停恢复 | — |
@@ -53,7 +53,7 @@ tests/
 ## 基线：为什么需要它
 
 `tests/baseline.tsv` 记着每个套件**应该**有多少条断言。没有它，"测试全绿"可能只是
-"测试根本没跑起来"——历史上真出过：某个 hero 的 tick 没接到 `_process`，而自检直接调私有
+"测试根本没跑起来"——历史上真出过：某个 hero 的 tick 没接到 `_process`，而测试直接调私有
 函数，于是全绿却功能失效。条数对不上时 `run.sh` 以退出码 2 结束，提醒你确认。
 
 - 有意增删断言：`make baseline`

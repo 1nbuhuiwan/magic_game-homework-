@@ -9,6 +9,7 @@ make test          # 必须全绿；改了测试就 make baseline
 ```
 
 只跑相关套件也行（`bash tests/run.sh forest`），但**推之前跑一次全量**。
+改了文档再跑一次 `make terms`（术语一致性检查，CI 也会跑）。
 
 ## 测试怎么写
 
@@ -30,6 +31,16 @@ make test          # 必须全绿；改了测试就 make baseline
   "走人的平面上别摆 y>0 的薄板"这些坑都记在那儿。
 - 美术标准见 [docs/](docs/README.md#美术标准)；新素材入库前按
   [docs/skills/godot-pixel-asset-acceptance/](docs/skills/godot-pixel-asset-acceptance/) 走一遍验收。
+
+## 术语：一项工作只用一种说法
+
+- 同一个东西在文档、注释、提交信息里**用同一个词**。术语表是 [GLOSSARY.md](GLOSSARY.md)，
+  旧称对照见它的「术语迁移」附录（例如 沼泽→污地、神殿→圣殿、新森林→森林关卡、
+  自检→测试、主法师/祝福法师→已删除）。
+- 具体到几个容易混的：**测试**（跑检查）/ **测试套件**（一个场景）；**表盘**（控件）/**色环**（数值弧）；
+  **法器**（类别、槽位）/**法杖**（手上那一把）/**武器附魔**（菜单名）。
+- 历史文档（HANDOFF、RePPIT、评审记录、0.1.0 的规格/可行性报告）**不改写**，
+  统一加一行"历史文档"横幅指向 GLOSSARY；要读现状，看 README 和 docs/ 里的现行文档。
 
 ## 依赖方向
 

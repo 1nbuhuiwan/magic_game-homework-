@@ -1,5 +1,5 @@
 extends Node
-## 鲨鱼娘（海洋）自检：三条数值 + 耦合 + Q + 酸液 + 缺氧后果 + 喷酸怪挂载。
+## 鲨鱼娘（海洋）测试：三条数值 + 耦合 + Q + 酸液 + 缺氧后果 + 喷酸怪挂载。
 ##
 ## 直接操作 HeroStats，不依赖真的打斗；最后确认海洋维度确实把喷酸怪加进刷怪池。
 
@@ -165,7 +165,7 @@ func _run() -> void:
 	Dimensions.select("ocean")
 	_check("海洋：重开本关回维度关卡", Dimensions.level_scene().ends_with("dimension_level.tscn"))
 	Dimensions.select("forest")
-	_check("森林：重开本关回新森林关卡", Dimensions.level_scene().ends_with("forest_level.tscn"))
+	_check("森林：重开本关回森林关卡", Dimensions.level_scene().ends_with("forest_level.tscn"))
 	Dimensions.select("ocean")
 
 	_setup_ocean_level()
@@ -213,7 +213,7 @@ func _poll_acid() -> void:
 		get_tree().quit()
 
 
-## 屏幕扭曲层自检：能被实例化、缺氧时可见、强度真的喂进 shader。
+## 屏幕扭曲层测试：能被实例化、缺氧时可见、强度真的喂进 shader。
 ## （shader 编译失败会在日志里报 ERROR，所以"能跑到这里"也说明它编译过了。）
 func _check_dizzy() -> void:
 	var dizzy := DizzyOverlay.new()

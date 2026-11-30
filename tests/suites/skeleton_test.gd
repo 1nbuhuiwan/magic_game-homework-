@@ -1,5 +1,5 @@
 extends Node
-## 临时自检：骷髅人的三条专属数值 + 钩子。
+## 测试：骷髅人的三条专属数值 + 钩子。
 const EPS := 0.001
 var frames := 0
 var _probe: Node3D
