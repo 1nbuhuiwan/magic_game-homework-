@@ -377,4 +377,3 @@ func move_anim() -> String:
 func play_special(anim: String, duration: float = 0.55) -> void:
 	_special_left = duration
 	_play_anim(anim)
-

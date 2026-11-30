@@ -1,5 +1,7 @@
 # Code Review · 怪物逐帧 + UI 标准
 
+> **历史文档（2026-11-21 前后的记录，仅作过程留档）**：术语与现状以 [GLOSSARY.md](../../GLOSSARY.md) 和 [README](../../README.md) 为准；文中出现的旧称（主法师 / 祝福法师 / 新森林 / 自检 / 沼泽 / 神殿 等）对照 GLOSSARY 的「术语迁移」。
+
 - 固定点：4ee81f6
 - 审查范围：4ee81f6...b2e9d63，随后修复到当前 HEAD
 - Spec 来源：docs/怪物美术标准.md、docs/UI美术标准.md
@@ -29,9 +31,9 @@
 
 ## 验证
 
-- tools/_monstertest.tscn：298 PASS / 0 FAIL。
+- tests/suites/monster_contract_test.tscn：298 PASS / 0 FAIL。
 - 全量：230 PASS（10 个测试场景）。
-- tools/_forestshot.tscn：16 PASS。
+- tests/suites/forest_level_test.tscn：16 PASS。
 
 ## 结论
 

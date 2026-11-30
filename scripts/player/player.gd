@@ -256,7 +256,7 @@ func _sync_hero_tint() -> void:
 ## 出界时给精灵上色：先叠法师的本色，再叠冷热，最后叠精神。
 ## 玩家应该是先"感觉不对"，再低头看条。
 func _update_status_feedback() -> void:
-	# 主法师的身份已经由分件配色表达了，这里只染状态。
+	# 主角的身份已经由帧动画/配色表达了，这里只染状态。
 	var tint := Color.WHITE
 	var heat := PlayerEffects.severity(Survival.TEMPERATURE, true)
 	var chill := PlayerEffects.severity(Survival.TEMPERATURE, false)

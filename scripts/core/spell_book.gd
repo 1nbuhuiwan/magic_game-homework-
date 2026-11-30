@@ -478,7 +478,7 @@ func cast_active() -> bool:
 ## 附魔在法器上的祝福卷轴不占键位，它是"焊"在杖上的：
 ##   * 被动型（加属性）→ 插着就一直生效，见 bonus()
 ##   * 主动型（放法术）→ 跟着**普通攻击**放，用各自的冷却；**不会消耗**
-##     （主法师的攻击走 player_spell_caster，那里每次出手都会喊这一声）
+##     （森林里玩家自己的普攻走 player_spell_caster，那里每次出手都会喊这一声）
 func cast_weapon_scrolls() -> bool:
 	var fired := false
 	for sid in weapon_scrolls:

@@ -100,7 +100,7 @@ func _tick_effect(id: String, delta: float) -> void:
 		GameState.heal_player(PRIEST_HEAL_PER_SECOND * delta)
 
 
-## 勇者：以玩家为中心打一圈。属性用主法师的，所以也吃属性相克。
+## 勇者：以玩家为中心打一圈。属性用当前加护的，所以也吃属性相克。
 func _cast_hero() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:

@@ -1,5 +1,7 @@
 # 交接文档 · 2026-10-09
 
+> **历史文档（2026-11-21 前后的记录，仅作过程留档）**：术语与现状以 [GLOSSARY.md](GLOSSARY.md) 和 [README](README.md) 为准；文中出现的旧称（主法师 / 祝福法师 / 新森林 / 自检 / 沼泽 / 神殿 等）对照 GLOSSARY 的「术语迁移」。
+
 上一个对话（"讨论2.5D魔法割草游戏设计"）因为历史里塞了 170 张全尺寸截图、
 请求体涨到 107MB，被 deepseek 接口以 `413 Payload Too Large` 拒收，救不回来了。
 这份文档是它的接续说明。**新对话先读这份，不要试图去翻旧对话。**
@@ -41,7 +43,7 @@
   - 祝福卷轴**装不进**出战栏（它绑在法器上）；`equip_scroll()` 会挡住。
   - 装备栏里的卷轴不算被动加成（`bonus()` 里跳过了卷轴），免得"备着待放"的道具白送属性。
 
-自检脚本：`tools/_shop.tscn`（魔法铺 + 武器附魔 + 装卷轴/按 K）、
+自检脚本：`tests/suites/shop_enchant_test.tscn`（魔法铺 + 武器附魔 + 装卷轴/按 K）、
 `tools/_boss.tscn`（关卡 BOSS 血条 + 普攻带动法器卷轴 + 按 K 放卷轴）。
 
 ## 普攻弹幕：扇形 → 圆
@@ -54,7 +56,7 @@
   `pellet_step_radians()` 管相邻间隔。发数永远是奇数，所以**最中间那一发
   永远正对瞄准方向**（施法那边按 `i - (count-1)/2` 居中铺）。
 - 接成圈之后间隔改按发数等分 —— 再按 (发数-1) 分的话首尾两发会在正后方叠住。
-- 自检：`tools/_prog.tscn` 打印整条曲线并断言不倒退、15 发成圈、封顶 21 发。
+- 自检：`tests/suites/progression_test.tscn` 打印整条曲线并断言不倒退、15 发成圈、封顶 21 发。
   `tools/_shotgun.tscn` 强制在 2/6/14/22 级各放一次弹幕拍图（写到 user://）。
 
 ## 维度（新的开局界面）
@@ -73,7 +75,7 @@
 - 维度会存档（`save_system.gd` 的 `dimension` 字段）。
 
 「污地·泥人」这个名字是按语意猜的，改 `dimensions.gd` 一行即可。
-自检：`tools/_dim.tscn`（9 个维度、圣殿锁着、森林/沙漠分流通路）。
+自检：`tests/suites/dimension_flow_test.tscn`（9 个维度、圣殿锁着、森林/沙漠分流通路）。
 
 ## 维度场景 + 人物（基本版）
 
@@ -93,7 +95,7 @@
   没有 BOSS、没有剧情过场。阶段号沿用 `level.gd` 的那套，HUD 才能共用。
 - 森林不走这套：它还是 main.tscn + 两步选人。
 - 截图 `docs/dimension_levels.png`（七个维度各一张）。
-  自检 `tools/_dimshots.tscn`（七个维度各进一次拍图）、`tools/_dim.tscn`。
+  自检 `tools/_dimshots.tscn`（七个维度各进一次拍图）、`tests/suites/dimension_flow_test.tscn`。
 
 ## 维度主角的专属数值（一个一个装）
 
@@ -166,7 +168,7 @@
 `dimension_world.gd` 会把 `Survival.active` 关掉（连 `push` 也一起关，
 免得数值背地里漂、玩家看不见却照吃惩罚），左下角那排表盘换成主角自己的三条。
 
-自检 `tools/_skeleton.tscn`（30 项：减伤曲线、骨折、骨龄、凡人的攻守切换，
+自检 `tests/suites/skeleton_test.tscn`（30 项：减伤曲线、骨折、骨龄、凡人的攻守切换，
 其中最后两项是端到端 —— 贴脸放一只怪，凡人时它一滴血不掉，变回来立刻开始掉）。
 
 ## 上轮踩过的两个坑（别重蹈）
@@ -218,7 +220,7 @@ cd /Users/Admin/Documents/codex_game
 **如果重做后“远处的大特效”还在，按 F10 把那段日志贴出来** —— 它会直接指出那是哪个
 节点、谁生成的（扩散圈？幻影？飘字？道具？），不用再猜。
 
-**自检** `tools/_melee.tscn`（10 项；进沙漠、主角原地朝 +X）：
+**自检** `tests/suites/melee_combat_test.tscn`（10 项；进沙漠、主角原地朝 +X）：
 
 | 检查 | 内容 |
 | --- | --- |
@@ -244,7 +246,7 @@ cd /Users/Admin/Documents/codex_game
 
 验证（两类，都不靠人眼）：
 
-- `tools/_melee.tscn` 的 G 组 4 项：表现真的出现过（防空验证）、始终挂在主角身下
+- `tests/suites/melee_combat_test.tscn` 的 G 组 4 项：表现真的出现过（防空验证）、始终挂在主角身下
   （越权 0 次）、离主角始终 <3m（实测最远 0.07m）、0.25 秒内自释放（实测最长 153ms）。
 - `tools/_sweepdir.tscn`：**方向感知**自检 —— 俯视相机分别朝 +X / -X / -Z 挥一刀，
   量亮像素质心与“攻击方向 2m 处”投影点的偏差：三次都 ~25px 且方向正确。
@@ -272,7 +274,7 @@ cd /Users/Admin/Documents/codex_game
 - 美术（都是代码生成的，规格已写进 `docs/美术标准.md`）：鲨鱼娘分件（`gen_dimension_heroes.py` 的
   `CHARS["shark"]`）、喷酸怪 + 酸液弹（`gen_art_pixel.py` 的 `acid_spitter()` / `acid_flask()`）。
   玩法写进 `docs/游戏说明.md` 第九节。
-- 自检：`tools/_shark.tscn`（34 项：三条数值与耦合、Q、酸液、元素推水温、缺氧后果、海洋真的刷出喷酸怪）。
+- 自检：`tests/suites/shark_test.tscn`（34 项：三条数值与耦合、Q、酸液、元素推水温、缺氧后果、海洋真的刷出喷酸怪）。
 
 **加下一个维度主角的标准步骤**（照着鲨鱼娘抄）：
 
@@ -284,7 +286,7 @@ cd /Users/Admin/Documents/codex_game
 5. 专属小怪/机关写进该维度 `theme.scenes`（`dimension_level.gd` 自动追加）；
 6. 美术：往 `gen_dimension_heroes.py` 的 `CHARS` 加一段分件 + 需要的新怪/弹体加到 `gen_art_pixel.py`，
    并同步 `docs/美术标准.md`；玩法同步 `docs/游戏说明.md`；
-7. 自检：抄 `tools/_shark.gd` 写一个 `tools/_<维度>.tscn`，跑完之后再跑一遍全部自检 + 七个场景。
+7. 自检：抄 `tests/suites/shark_test.gd` 写一个 `tools/_<维度>.tscn`，跑完之后再跑一遍全部自检 + 七个场景。
 
 ---
 
@@ -302,7 +304,7 @@ cd /Users/Admin/Documents/codex_game
    - `dimension_level.gd._ready()` 自己认主角（`Mage.set_hero()` + `HeroStats.setup()`），
      于是"选维度 / 死亡重开 / 读档 / 直接跑场景"四条路都对。
 
-自检加固：`tools/_shark.tscn` 的集成段改成**直接实例化海洋关卡 + 把刷怪间隔调到 0.5s**，
+自检加固：`tests/suites/shark_test.tscn` 的集成段改成**直接实例化海洋关卡 + 把刷怪间隔调到 0.5s**，
 新增 4 项：关卡自己认对 HeroStats / Mage、真实帧里含氧量会变、刷怪池里真有喷酸怪、
 重开本关的场景路由（海洋→维度关卡、森林→main）。现在 **43 项全 PASS**。
 
@@ -338,7 +340,7 @@ cd /Users/Admin/Documents/codex_game
 - HUD 的 Q 状态行做了通用化（`HeroStats.has_skill() / skill_name() / skill_cooldown_left()`），
   现在鲨鱼娘的 Q 也会显示；骷髅人的 `K 骨刀` 提示照旧。
 - 文档：`docs/游戏说明.md` 第十节、`docs/关卡设计手册.md` 2.4 / 6.3 / 第 8 节、`docs/玩法教学.md` 都补了泥人。
-- 自检：`tools/_swamp.tscn`（**46 项全 PASS**：吸收曲线、干湿两头、养分烤干、Q 与减速、
+- 自检：`tests/suites/swamp_test.tscn`（**46 项全 PASS**：吸收曲线、干湿两头、养分烤干、Q 与减速、
   真实污地关卡里认主角 / 泥量在真实帧里会变 / Q 真打得到且挂上减速）。
 
 回归：`_skeleton` 48、`_shark` 43、`_dim` 15、`_shop` 20、`_melee` 14、`_prog` 4、`_swamp` 46，全 0 FAIL；
@@ -472,7 +474,7 @@ cd /Users/Admin/Documents/codex_game
 - `DebugMode` autoload（`scripts/debug/debug_mode.gd`）：输入 **114514** 启用；`F1` 面板；`F2` 重载；`[`/`]` 切换；`Esc` 关闭；启动参数 `-- --debug-code=114514`。
 - 12 个场景；切换时按类型 setup：森林火法、维度选主角、城镇/房间/选人重置本局；维度选择不重置。
 - 面板打开暂停、关闭恢复原暂停；切换走 `SceneRouter` 淡入淡出。
-- 自测 `tools/_debug` 19 PASS；`_debugswitch` 实测 forest→desert PASS（临时工具已删）。
+- 自测 `tests/suites/debug_mode_test` 19 PASS；`_debugswitch` 实测 forest→desert PASS（临时工具已删）。
 - 文档 `docs/调试模式.md`，截图 `docs/调试模式.png`。
 - 下一步：仍按美术标准 v2 做 fire 的 `FrameActor` 运行时接入。
 
@@ -506,7 +508,7 @@ cd /Users/Admin/Documents/codex_game
 
 - 弹速：`Progression.projectile_speed(base, level)`，1 级用资源基础值，每级 +5%，封顶 **34**；`player_spell_caster.gd` 使用。
 - 防穿透：`magic_projectile.gd` 每帧用球体 `cast_motion` + `intersect_shape` 扫掠；`_spent` 防双结算，`body_entered` 只兜底。
-- 测试 `tools/_bullet` 5 PASS（速度/封顶/120 m/s 单帧 12 m 命中）；全量 **218 PASS**。
+- 测试 `tests/suites/projectile_test` 5 PASS（速度/封顶/120 m/s 单帧 12 m 命中）；全量 **218 PASS**。
 - 机制文档 `docs/精灵与骷髅人机制.md` 已补弹速规则。
 
 ---
@@ -714,7 +716,7 @@ cd /Users/Admin/Documents/codex_game
     跟着主角走；声明了就按声明夹。
   - 顺手：关卡比默认视野小时把正交视野收窄（`MINIMAP_VIEW = 92`，留 24 单位给边缘摆件），
     小地图不会大半是空地。
-- 自检：`tools/_forestshot.gd` 新增 6 项（矩形居中/等于地形/SubViewport 不透明/
+- 自检：`tests/suites/forest_level_test.gd` 新增 6 项（矩形居中/等于地形/SubViewport 不透明/
   四个角上相机都不出界）。**这是端到端**的：真关卡 + 真 HUD + 真 `_process`。
 
 ### 2. 维度卡：种族行已经居中，但底图是错的（顺带修掉）
@@ -726,7 +728,7 @@ cd /Users/Admin/Documents/codex_game
 - 修法：新增 `UITheme.card_button(state, tint)` / `apply_card_button(b, tint)`，
   底图换成 `kit/panel_small.png`（128×128 纯面板，内部均匀，四角金菱），五态齐全、按维度色微调。
   维度卡两行字改成 18 号 / 13 号，各占 18..54 / 58..94（卡高 112），都碰不到卡边。
-- 自检：`tools/_dim.gd` 新增 7 项（7 张卡、两张 Label、各自水平居中 ≤1px、都在卡内、
+- 自检：`tests/suites/dimension_flow_test.gd` 新增 7 项（7 张卡、两张 Label、各自水平居中 ≤1px、都在卡内、
   卡底必须是 `panel_small` 而不是 `buttons/`）。
 
 ### 验证
@@ -797,3 +799,39 @@ cd /Users/Admin/Documents/codex_game
 - 文档同步：`docs/关卡设计手册.md`（河道/木桥的实现）、`docs/森林环境美术标准.md`
   （补了"走人的平面上不要摆 y>0 薄板"的硬约束）。
 
+
+---
+
+## 2026-11-30 作业仓库（magic_game-homework-）
+
+这份仓库是 **magic_game 的作业提交版**：游戏内容与主仓库一致（同一份工作树，去掉了本地工具、
+构建产物和 `.venv-art`），另外按要求做了两件事 —— **加自动测试** 和 **整理仓库结构**。
+
+### 测试：`tests/` 接管全部自检
+
+- 原来散在 `tools/_*.tscn` 的自检场景全部搬进 `tests/suites/` 并改名成"能力名"：
+  `_skeleton→skeleton_test`、`_shark→shark_test`、`_swamp→swamp_test`、`_dim→dimension_flow_test`、
+  `_shop→shop_enchant_test`、`_melee→melee_combat_test`、`_monstertest→monster_contract_test`、
+  `_bullet→projectile_test`、`_prog→progression_test`、`_temple→temple_level_test`、
+  `_debug→debug_mode_test`、`_forestshot→forest_level_test`。
+- 新增套件 **`input_map_test`（36 条）**：把 README 操作表和 `project.godot` 的 InputMap 钉成契约
+  （动作存在、按键一致、无冲突、无僵尸动作）。
+- **`tests/run.sh`** 是统一入口：自动发现 `tests/suites/*_test.tscn` 和 `tools/*_test.py`，
+  逐个独立进程跑、汇总 `TEST PASS/FAIL`、对 `tests/baseline.tsv` 比对断言条数，给退出码。
+  另有 `make test` / `make test-one SUITE=forest` / `make baseline`。
+- **无头可跑**：新增 `tests/support/screenshot.gd`，无渲染上下文时截图直接跳过 —— 以前
+  `save_png` 在 headless 下报错会**中断当前函数**，把后面的断言全跳过却仍然"看起来跑完了"。
+- **测试不写仓库**：截图写 `user://`；要更新 `docs/` 里的图请跑 `make shots`（工具，不是测试）。
+- **CI**：`ci/tests.yml`（Godot 4.7.2 无头 + 资源导入 + 全量测试 + 失败上传日志）。
+  暂放 `ci/`：当前 token 没有 `workflow` scope，push 这类文件会被 GitHub 拒；
+  搬到 `.github/workflows/` 就能启用（文件头写了命令）。
+- 基线（本机 macOS headless）：**13 个 Godot 套件 + 1 个 Python 套件 = 629 条断言，0 FAIL**。
+
+### 结构
+
+- `tests/` 只放测试（suites / support / run.sh / baseline / README），`tools/` 只放工具
+  （美术生成器、截图/预览、飞书同步），并新增 `tools/README.md` 登记每个脚本的用途；
+  删掉孤儿脚本 `_frametest.gd`（只剩脚本没有场景）。
+- README 拆成入口 + 设计/工程文档：`docs/设计说明.md`（数值/技能/怪物）、
+  `docs/技术约定.md`（2.5D 场景与美术约定）、`docs/路线图.md`；新增 `docs/README.md` 文档导航。
+- 新增 `Makefile`（run / import / test / baseline / shots）、`CONTRIBUTING.md`、`.gitignore` 补齐。
