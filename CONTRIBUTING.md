@@ -5,7 +5,7 @@
 ## 提交前
 
 ```bash
-make test          # 必须全绿；改了测试就 make baseline
+make ci            # 静态检查 + 全量测试，必须全绿（改了测试就 make baseline）
 ```
 
 只跑相关套件也行（`bash tests/run.sh forest`），但**推之前跑一次全量**。

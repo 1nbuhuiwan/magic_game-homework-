@@ -1,0 +1,23 @@
+# 与 tools/check_style.py 对应：那边检查，这边给编辑器配置。
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = tab
+indent_size = 4
+
+[*.{md,py,yml,yaml,json,cfg,godot,import,sh,editorconfig}]
+indent_style = space
+indent_size = 4
+
+[Makefile]
+indent_style = tab
+
+[assets/**]
+# 第三方素材包不归本仓库的格式规则管
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset

@@ -51,9 +51,12 @@ Godot 工具一律**显式**运行，不进 `make test`，因为它们要写盘�
 
 ## 文档检查（Python）
 
-| 脚本 | 作用 |
-| --- | --- |
-| `check_terms.py` | 术语一致性检查：现行文档里不许出现 GLOSSARY「术语迁移」里列出的旧称，历史文档整体豁免；`make terms` |
+| 脚本 | 作用 | 命令 |
+| --- | --- | --- |
+| `check_terms.py` | 术语一致性：现行文档不许出现 GLOSSARY「术语迁移」里的旧称，历史文档豁免 | `make terms` |
+| `check_docs.py` | 文档引用：相对链接能打开、`res://` 路径存在、`docs/` 与 `tests/` 索引不漏 | `make docs-check` |
+| `check_style.py` | 风格：UTF-8 无 BOM、LF、末尾换行、行尾无空白（规则同 `.editorconfig`） | `make style` |
+| `check_scripts.gd/.tscn` | 编译检查：工程里每个 `.gd` 都真编译一遍（带 autoload 上下文） | `make lint-scripts` |
 
 ## 飞书文档同步（Python）
 

@@ -53,11 +53,11 @@ jobs:
       - name: 导入资源
         run: "$GODOT_BIN --headless --path . --import"
 
-      - name: 术语一致性（一项工作一种说法）
-        run: python3 tools/check_terms.py
+      - name: 静态检查（术语 / 文档引用 / 风格 / 脚本编译）
+        run: make check
 
       - name: 跑自动测试
-        run: bash tests/run.sh
+        run: make test
 
       - name: 失败时上传日志
         if: failure()

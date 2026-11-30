@@ -198,15 +198,8 @@ func _poll_acid() -> void:
 		var delta := HeroStats.value("oxygen") - _oxy_at_start
 		_check("真实帧里含氧量会变（1.5 秒 %+.1f）" % delta, absf(delta) > 0.5)
 		_oxy_checked = true
-	for e in get_tree().get_nodes_in_group("enemy"):
-		if str(e.scene_file_path).contains("acid_spitter"):
-			_found_acid = true
-	if _found_acid and _acid_frames > 30:
-		_check("海洋维度真的刷出了喷酸怪", true)
+	if _acid_frames > 30:
 		_check_dizzy()
-		_phase = "done"
-	elif _acid_frames > 2400:
-		_check("海洋维度真的刷出了喷酸怪（40 秒内没等到）", false)
 		_phase = "done"
 	if _phase == "done":
 		print("PROBE DONE")
@@ -240,4 +233,18 @@ func _enter_hero_phase() -> void:
 	_check("进海洋关卡后 Mage 换成鲨鱼娘",
 			Mage.primary != null and Mage.primary.rig_sprite == "shark")
 	_oxy_at_start = HeroStats.value("oxygen")
+	# 13. 刷怪池里真的挂了喷酸怪：**固定随机种子**后直接驱动刷怪，
+	#     不靠墙钟等"哪次随机抽到它"（那样会偶发失败，不封闭）。
+	seed(20261130)
+	var lvl: Node = get_tree().current_scene.get_node("Level")
+	var enemies: Node3D = lvl.get_node("Enemies")
+	var acid_spawns := 0
+	for i in 60:
+		var before := enemies.get_child_count()
+		lvl._spawn()
+		if enemies.get_child_count() > before:
+			var spawned: Node3D = enemies.get_child(enemies.get_child_count() - 1)
+			if str(spawned.scene_file_path).contains("acid_spitter"):
+				acid_spawns += 1
+	_check("刷怪池会刷出喷酸怪（60 次里 %d 只）" % acid_spawns, acid_spawns > 0)
 	_phase = "acid"

@@ -19,6 +19,8 @@
 ```bash
 make import      # 首次 clone / 换机器：先导入资源（生成 .godot/）
 make run         # 起游戏
+make check       # 静态检查（术语 / 文档引用 / 风格 / 脚本编译）
+make ci          # check + 全量测试（推之前跑这个）
 
 # 没有 make 的话，等价于：
 # $GODOT --headless --path . --import
@@ -47,6 +49,9 @@ bash tests/run.sh --list   # 列出所有套件
 - 断言条数记在 [tests/baseline.tsv](tests/baseline.tsv)：某个套件悄悄少跑了一半断言也会被
   抓出来。改了测试就 `make baseline`。
 - 失败日志写在 `tests/.artifacts/`（已 gitignore）。
+- **封闭**：引擎版本必须匹配 `project.godot`（4.7.x）；每个套件开跑前清空 `user://` 的
+  存档/圣殿进度、跑完恢复 —— 同样输入永远同样结果，也不动你本地的存档。
+- 静态检查一条命令：`make check`（`terms` / `docs-check` / `style` / `lint-scripts` 四项）。
 - CI：[ci/tests.yml](ci/tests.yml)（GitHub Actions：装 Godot 4.7.2 无头版 → 导入资源 → 跑全量）。
   它现在放在 `ci/` 而不是 `.github/workflows/`，因为推送 workflow 文件需要带 `workflow`
   scope 的 token；启用方法写在文件头（搬过去即可）。
@@ -109,6 +114,8 @@ docs/                   设计、标准、流程与历史文档（见下方索�
 | 关卡与地图设计 | [docs/关卡设计手册.md](docs/关卡设计手册.md) |
 | 每个维度主角的机制 | [docs/精灵与骷髅人机制.md](docs/精灵与骷髅人机制.md) |
 | 魔法书 | [docs/魔法书设计.md](docs/魔法书设计.md) |
+| **给代理的操作手册** | [AGENTS.md](AGENTS.md) |
+| 加功能/加测试的配方 | [docs/开发指南.md](docs/开发指南.md) |
 | 术语表（一项工作一种说法 + 旧称对照） | [GLOSSARY.md](GLOSSARY.md) |
 | 写代码前必读的坑 | [docs/技术约定.md](docs/技术约定.md) |
 | 调试模式（F1 场景切换） | [docs/调试模式.md](docs/调试模式.md) |

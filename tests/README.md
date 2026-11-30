@@ -33,10 +33,21 @@ tests/
 | `temple_level_test` | 圣殿关卡 | BOSS 生成、通关记录、维度能力生效 | 专属 BOSS 内容 |
 | `monster_contract_test` | 怪物动画契约 | 6 种怪的帧数/画布/帧率/offset/pixel_size | 动画美术质量 |
 | `debug_mode_test` | 调试模式 | 开关、面板、场景切换、暂停恢复 | — |
+| `save_system_test` | `SaveSystem` 公开接口 | 存/读往返、坏档、版本不匹配、checkpoint_level、删档 | 关卡里的位置还原（需要真关卡） |
 | `tools/_feishu_docs_test.py` | `tools/feishu_docs.py`（Python） | 假 CLI 下的创建/更新/URL 稳定/状态文件 | 真实飞书 API |
 
 > 为什么 Python 套件留在 `tools/`：它用 `importlib` 按**同目录**加载被测模块，
 > 挪走会改变导入语义。它同样由 `run.sh` 发现并执行（`tools/*_test.py`）。
+
+## 封闭性（同样输入 → 同样结果）
+
+跑测试不依赖本机状态：
+
+- `run.sh` 先问引擎 `user://` 在哪，**每个套件开跑前清掉** `save_slot_*.json` / `temple_progress.json`，
+  全部跑完再**恢复原样**（`trap` 保证中途失败也会恢复）。想保留现场：`TEST_KEEP_STATE=1`。
+- 引擎版本必须和 `project.godot` 的 `config/features` 一致，否则直接退出码 2
+  （`ALLOW_ENGINE_MISMATCH=1` 可放行，但结果可能不同）。
+- Python 套件只用临时目录和假 CLI，不联网。
 
 ## 加一个套件
 
