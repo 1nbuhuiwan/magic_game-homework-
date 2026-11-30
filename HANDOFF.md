@@ -835,3 +835,26 @@ cd /Users/Admin/Documents/codex_game
 - README 拆成入口 + 设计/工程文档：`docs/设计说明.md`（数值/技能/怪物）、
   `docs/技术约定.md`（2.5D 场景与美术约定）、`docs/路线图.md`；新增 `docs/README.md` 文档导航。
 - 新增 `Makefile`（run / import / test / baseline / shots）、`CONTRIBUTING.md`、`.gitignore` 补齐。
+
+---
+
+## 2026-11-30 出战信息搬到角色头顶
+
+- 用户要求：把左下角那两行字（「出战：炎之微精灵 Lv.1」「燃火弹 · 温度耐受+6 湿度耐受−5」）
+  **除了操作提示**，都放到角色头顶，并优化排版。
+- 新增 `scripts/ui/player_nameplate.gd`，挂在 `scenes/player/player.tscn` 的 `Nameplate` 节点上
+  （y=2.15，在 2.0 高的精灵头顶之上）：
+  - 两行各自一个 `Label3D`：第一行「加护名　Lv.N」（字号 72，用元素色提亮 34%），
+    第二行「法术　·　耐受加成」（字号 44，米白）；都 billboard + `no_depth_test`（树挡不住），
+    深色描边保证在土路/草地都能读，pixel_size 0.0055。
+  - 数据只读单例：`Mage` + `GameState.level` + `MageData.summary()`；接
+    `Mage.active_changed / acquired_changed / loadout_changed` 和 `EventBus.player_leveled_up`。
+  - 「加护 N」只在**已有额外元素**（N>1）时显示，开局不占地方。
+- `hud.gd` 删掉 `_mage_line`（字段 / 创建 / `_refresh_mage_line` / 三处空壳信号处理），
+  左下角只留**状态行 + 操作提示**（`K 普攻 · J 元素` 这类要边看边按的信息）。
+- `MageData.summary()` 数字前补空格：「温度耐受 +6」而不是「耐受+6」（负号用 −）。
+- 自检：`forest_level_test` +7 条（信息牌存在 / 两行 / 第一行含加护名+Lv / 第二行含法术名 /
+  在头顶 y>1.5 / 换加护时跟着变 / 操作提示仍在 HUD），现 **37 条**；全量 656 条 0 FAIL。
+- 文档：`docs/设计说明.md` 的 HUD 布局改成当前版（并修掉旧的 X/C/V 键位表 → N/M/I）；
+  `docs/UI美术标准.md` 坐标表补「头顶信息牌」、删掉旧的「法师/状态行 430×52」；
+  `docs/森林新版.png` 换成本轮截图。

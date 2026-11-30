@@ -27,7 +27,6 @@ var _dizzy: DizzyOverlay = null
 var _root: Control
 var _toast: Label
 var _prompt: Label
-var _mage_line: Label
 var _status_line: Label
 var _level_banner: Label
 var _boss_panel: Control
@@ -67,9 +66,6 @@ func _ready() -> void:
 	EventBus.player_xp_changed.connect(_on_xp_changed)
 	EventBus.player_leveled_up.connect(_on_leveled_up)
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
-	Mage.loadout_changed.connect(_on_loadout_changed)
-	Mage.acquired_changed.connect(_on_acquired_changed)
-	Mage.active_changed.connect(_on_active_changed)
 	EventBus.micro_spirit_acquired.connect(_on_micro_spirit_acquired)
 	EventBus.temple_reached.connect(_on_temple_reached)
 	EventBus.guardian_reached.connect(_on_guardian_reached)
@@ -97,7 +93,6 @@ func _ready() -> void:
 	_dizzy = DizzyOverlay.new()
 	add_child(_dizzy)
 
-	_on_loadout_changed(Mage.primary)
 	_refresh_books(false)
 	_sync_from_state()
 
@@ -145,9 +140,6 @@ func _build_tint() -> void:
 
 ## 左下：表盘 + 头像（外圈经验环）+ 血条蓝条
 func _build_bottom_left() -> void:
-	_mage_line = _label(Vector2(20, GAUGE_Y - 62), Vector2(430, 52), 15,
-			Color(0.92, 0.90, 0.96), HORIZONTAL_ALIGNMENT_LEFT)
-	_mage_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status_line = _label(Vector2(20, GAUGE_Y - 26), Vector2(430, 24), 14,
 			Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
 
@@ -670,27 +662,7 @@ func _update_screen_tint() -> void:
 	_screen_tint.color = tint
 
 
-## 微精灵那一行 + 状态那一行
-func _refresh_mage_line() -> void:
-	var primary := Mage.active_mage()
-	if primary == null:
-		_mage_line.text = ""
-		return
-	var acquired := Mage.acquired_data()
-	var line := "出战：%s" % primary.display_name
-	if acquired.size() > 0:
-		line += "　加护 %d" % acquired.size()
-	# 森林报法术 + 耐受；维度主角只留法术名。
-	var detail := primary.summary()
-	if HeroStats.active() and primary.spell != null:
-		detail = primary.spell.display_name
-	_mage_line.text = "%s　Lv.%d\n%s" % [line, GameState.level, detail]
-	var palette := "arcane"
-	if primary.spell != null:
-		palette = Elements.palette_name(primary.spell.element)
-	_portrait.texture = load("%s/portrait_%s.png" % [UI_DIR, palette]) as Texture2D
-
-
+## 状态那一行（骨骼/凡人/Q 冷却/操作提示）。
 func _update_status_line() -> void:
 	var parts: Array[String] = []
 	for row in Statuses.active_report():
@@ -730,7 +702,6 @@ func _on_mana_changed(current: float, maximum: float) -> void:
 
 func _on_xp_changed(current: float, maximum: float) -> void:
 	_draw_xp_ring()
-	_refresh_mage_line()
 
 
 func _on_leveled_up(level: int) -> void:
@@ -738,7 +709,6 @@ func _on_leveled_up(level: int) -> void:
 	if _xp_levelup != null:
 		_xp_levelup.visible = true
 		_xp_levelup.modulate.a = 1.0
-	_refresh_mage_line()
 	var before := _pellet_count(level - 1)
 	var now := _pellet_count(level)
 	if now > before:
@@ -757,18 +727,6 @@ func _pellet_count(level: int) -> int:
 	var spell := Mage.active_spell()
 	var nb := spell.projectile_count if spell != null else 1
 	return Progression.projectile_count(nb, level)
-
-
-func _on_loadout_changed(_primary: MageData) -> void:
-	_refresh_mage_line()
-
-
-func _on_acquired_changed(_primary: MageData, _acquired: Array) -> void:
-	_refresh_mage_line()
-
-
-func _on_active_changed(_active: MageData) -> void:
-	_refresh_mage_line()
 
 
 func _on_micro_spirit_acquired(name: String) -> void:

@@ -44,7 +44,7 @@ func summary() -> String:
 		var bonus := float(tolerance_bonus[stat_id])
 		if is_zero_approx(bonus):
 			continue
-		parts.append("%s%s%d" % [_stat_label(stat_id), "耐受+" if bonus > 0.0 else "耐受", int(bonus)])
+		parts.append("%s耐受 %s%d" % [_stat_label(stat_id), "+" if bonus > 0.0 else "−", int(abs(bonus))])
 	var spell_name := spell.display_name if spell != null else "无"
 	return "%s · %s" % [spell_name, "  ".join(parts)]
 

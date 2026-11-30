@@ -127,6 +127,34 @@ func _setup() -> void:
 	var hud = forest.get_node_or_null("HUD")
 	var level_scene = forest.get_node_or_null("Level")
 	_check(hud != null and level_scene != null, "森林有关卡 + HUD")
+	# 出战信息在角色头顶（信息牌），HUD 只留操作提示
+	var plate := player.get_node_or_null("Nameplate")
+	_check(plate != null, "玩家身上挂了 Nameplate（头顶信息牌）")
+	if plate != null:
+		var plate_labels: Array[Label3D] = []
+		for c in plate.get_children():
+			if c is Label3D:
+				plate_labels.append(c as Label3D)
+		_check(plate_labels.size() == 2, "信息牌是两行（实际 %d 行）" % plate_labels.size())
+		if plate_labels.size() == 2:
+			var active := Mage.active_mage()
+			_check(active != null and plate_labels[0].text.contains(active.display_name)
+					and plate_labels[0].text.contains("Lv."),
+					"第一行是加护名 + 等级（实际「%s」）" % plate_labels[0].text)
+			var spell_name := active.spell.display_name if active.spell != null else ""
+			_check(plate_labels[1].text.contains(spell_name),
+					"第二行有法术名（实际「%s」）" % plate_labels[1].text)
+			_check(plate.global_position.y > 1.5, "信息牌在头顶（y=%.2f）" % plate.global_position.y)
+			# 换加护时第一行要跟着变（信号接线）。set_loadout 会重置 acquired，
+			# 测完切回 0，状态和这个套件开头一致。
+			var before: String = plate_labels[0].text
+			Mage.set_loadout(1)
+			_check(plate_labels[0].text != before,
+					"换加护后第一行跟着变（%s → %s）" % [before, plate_labels[0].text])
+			Mage.set_loadout(0)
+	if hud != null:
+		_check(hud._status_line.text.contains("K 普攻"),
+				"操作提示留在 HUD（实际「%s」）" % hud._status_line.text)
 	if hud != null and level_scene != null:
 		var bounds: Rect2 = level_scene.minimap_bounds()
 		_check(is_equal_approx(bounds.position.x, -100.0) and is_equal_approx(bounds.position.y, -48.0),
