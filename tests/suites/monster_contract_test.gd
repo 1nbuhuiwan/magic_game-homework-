@@ -1,0 +1,56 @@
+extends Node
+## 怪物逐帧契约回归：帧数、帧尺寸、12fps、脚底 offset。不测实现内部，只测场景对外可见的视觉契约。
+
+const EXPECT := {
+	"slime": {"size": Vector2i(64, 64), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"goblin": {"size": Vector2i(64, 64), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"acid_spitter": {"size": Vector2i(64, 64), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"beast": {"size": Vector2i(96, 96), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"boss_bear": {"size": Vector2i(128, 128), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special_roar": 6}},
+	"boss_mystery": {"size": Vector2i(128, 160), "actions": {"idle": 4, "hover": 6, "special": 6, "spawn": 4}},
+}
+
+var _fails := 0
+
+func _ready() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	for id in EXPECT:
+		var path := "res://scenes/enemies/%s.tscn" % id
+		var node: Node3D = load(path).instantiate()
+		add_child(node)
+		await get_tree().process_frame
+		var sprite := node.get_node_or_null("Sprite") as AnimatedSprite3D
+		_check(sprite != null, "%s 有 AnimatedSprite3D" % id)
+		if sprite != null:
+			_check_frames(id, sprite)
+		node.queue_free()
+		await get_tree().process_frame
+	print("PROBE DONE fails=" + str(_fails))
+	get_tree().quit()
+
+func _check_frames(id: String, sprite: AnimatedSprite3D) -> void:
+	var data: Dictionary = EXPECT[id]
+	var frames := sprite.sprite_frames
+	_check(frames != null, "%s 有 SpriteFrames" % id)
+	if frames == null:
+		return
+	for action in data["actions"]:
+		var want: int = data["actions"][action]
+		_check(frames.has_animation(action), "%s 有动作 %s" % [id, action])
+		if not frames.has_animation(action):
+			continue
+		_check(frames.get_frame_count(action) == want, "%s %s 帧数=%d" % [id, action, want])
+		_check(is_equal_approx(frames.get_animation_speed(action), 12.0), "%s %s 12fps" % [id, action])
+		for i in range(frames.get_frame_count(action)):
+			var tex := frames.get_frame_texture(action, i)
+			_check(tex != null and tex.get_size() == Vector2(data["size"]), "%s %s_%02d 尺寸" % [id, action, i])
+	var idle := frames.get_frame_texture("idle", 0)
+	if idle != null:
+		_check(is_equal_approx(sprite.offset.y, idle.get_height() / 2.0), "%s 脚底 offset=帧高/2" % id)
+
+func _check(ok: bool, label: String) -> void:
+	print(("TEST PASS  " if ok else "TEST FAIL  ") + label)
+	if not ok:
+		_fails += 1
