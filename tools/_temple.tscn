@@ -1,4 +1,0 @@
-[gd_scene load_steps=2 format=3]
-[ext_resource type="Script" path="res://tools/_temple.gd" id="1_temple"]
-[node name="TempleTest" type="Node"]
-script = ExtResource("1_temple")

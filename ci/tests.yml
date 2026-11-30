@@ -1,0 +1,68 @@
+# GitHub Actions：每次 push / PR 跑一遍全量自动测试。
+#
+# ⚠️ 为什么放在 ci/ 而不是 .github/workflows/：
+#    推送 workflow 文件需要带 `workflow` scope 的 GitHub token；当前工作用的 token
+#    只有 repo 权限，push 会被 GitHub 拒（"refusing to allow an OAuth App to create
+#    or update workflow ..."）。所以这里放一份**可启用的副本**：
+#
+#        mkdir -p .github/workflows && cp ci/tests.yml .github/workflows/tests.yml
+#        gh auth refresh -s workflow   # 或换一个有 workflow 权限的 token
+#        git add .github/workflows/tests.yml && git commit -m "启用 CI" && git push
+#
+#    内容本身就是完整可用的 workflow（下面从 name: 开始）。
+
+# 自动测试：每次 push / PR 都跑一遍全量自检。
+#
+# 为什么要无头跑：测试套件本身不依赖渲染（截图走 tests/support/screenshot.gd，
+# 拿不到图就跳过），所以 Ubuntu 上没有 GPU 也能跑。
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  godot-tests:
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.7.2"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Godot ${{ env.GODOT_VERSION }}（headless）
+        run: |
+          set -euo pipefail
+          zip="Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          curl -fsSLo /tmp/godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/${zip}"
+          mkdir -p "$HOME/godot"
+          unzip -qo /tmp/godot.zip -d "$HOME/godot"
+          chmod +x "$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64"
+          echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
+
+      - name: 缓存 Godot 导入产物
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ runner.os }}-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', 'assets/**/*.import') }}
+          restore-keys: |
+            godot-import-${{ runner.os }}-${{ env.GODOT_VERSION }}-
+
+      - name: 导入资源
+        run: "$GODOT_BIN --headless --path . --import"
+
+      - name: 静态检查（术语 / 文档引用 / 风格 / 脚本编译）
+        run: make check
+
+      - name: 跑自动测试
+        run: make test
+
+      - name: 失败时上传日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: tests/.artifacts/
+          if-no-files-found: ignore

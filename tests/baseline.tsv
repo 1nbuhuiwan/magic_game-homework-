@@ -1,0 +1,17 @@
+# 每个套件期望的断言条数。
+# 改了测试就重跑: tests/run.sh --update-baseline
+debug_mode_test	21
+dimension_flow_test	24
+forest_level_test	30
+input_map_test	36
+melee_combat_test	14
+monster_contract_test	298
+progression_test	4
+projectile_test	5
+py/_feishu_docs_test	28
+save_system_test	21
+shark_test	42
+shop_enchant_test	20
+skeleton_test	48
+swamp_test	46
+temple_level_test	12

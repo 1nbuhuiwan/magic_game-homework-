@@ -47,7 +47,7 @@ func _process(_d: float) -> void:
 		print("[诊断] 出战格装卷轴时，技能格标签 = %s（应该是 K），图标 = %s"
 			% [hud2._skill_tags[3].text, str(hud2._skill_icons[3].texture)])
 	elif frames == 15:
-		# 关卡默认把怪撒在 30 米开外，主法师够不着。放一只贴脸的，
+		# 关卡默认把怪撒在 30 米开外，远程够不着。放一只贴脸的，
 		# 这样它的自动攻击（普通攻击）就会真的打出去。
 		var slime: Node3D = load("res://scenes/enemies/slime.tscn").instantiate()
 		get_tree().current_scene.add_child(slime)

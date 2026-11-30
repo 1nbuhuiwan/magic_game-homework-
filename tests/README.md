@@ -1,0 +1,71 @@
+# tests/ —— 自动测试
+
+一个入口：`bash tests/run.sh`（或 `make test`）。它按顺序在**独立进程**里跑每个套件
+（套件自己 `quit()`），汇总 `TEST PASS / TEST FAIL` 行，最后给出退出码。
+
+```
+tests/
+├── run.sh                 统一入口（发现套件、跑、汇总、比对基线）
+├── baseline.tsv           每个套件期望的断言条数
+├── support/
+│   └── screenshot.gd      截图兜底（无头模式拿不到图就跳过，不中断测试）
+└── suites/
+    └── <能力>_test.tscn   一个套件 = 一个场景（+ 同名 .gd）
+```
+
+## 接缝（seam）与套件
+
+测试只打在**接缝**上：调用方和测试跨越同一个接口，不测私有实现。下面这张表就是
+"我们决定保护什么、不保护什么"。加新套件前先想清楚它保护的是哪条接缝。
+
+| 套件 | 保护的接缝 | 覆盖 | 不覆盖 |
+| --- | --- | --- | --- |
+| `input_map_test` | `project.godot` 的 InputMap ⇄ README 操作表 | 17 个动作的按键、冲突、僵尸动作 | 手柄、运行时改键 |
+| `progression_test` | `Progression` 的升级曲线 | 发数/张角/间隔单调、15 发成圈、封顶 21 | 实际手感 |
+| `projectile_test` | 弹体速度成长与防穿透 | 每级 +5%、封顶 34、单帧不穿人 | 命中判定以外的弹道表现 |
+| `skeleton_test` | `HeroStats`（骷髅人） | 骨密度减伤曲线、骨折、骨龄、凡人攻守切换 | 具体数值手感 |
+| `shark_test` | `HeroStats`（鲨鱼娘）+ 海洋关卡接线 | 含氧/水温/酸碱耦合、Q、酸液、真实关卡帧内变化 | 屏幕扭曲的观感 |
+| `swamp_test` | `HeroStats`（泥人） | 泥量吸收、干湿两头罚、养分烤干、Q+减速 | 泥沼的视觉表现 |
+| `melee_combat_test` | 玩家近战判定（扇形扫击） | 前方命中/背后打不到、空挥无节点、方向正确 | 打击感、动画 |
+| `shop_enchant_test` | 魔法铺 / 背包附魔 | 卷轴祝成祝福、附到法器、装上/拔下、存档往返 | 界面排版 |
+| `dimension_flow_test` | 维度界面 → 关卡的路由 | 维度数量、森林分流、存档、维度主角挂载、HUD 表盘切换 | 各维度的玩法深度 |
+| `forest_level_test` | 森林关卡 | K/J 攻击语义、按 K 放卷轴、刷怪不落水、小地图边界、桥面不摆薄板 | 关卡手感、BOSS 流程 |
+| `temple_level_test` | 圣殿关卡 | BOSS 生成、通关记录、维度能力生效 | 专属 BOSS 内容 |
+| `monster_contract_test` | 怪物动画契约 | 6 种怪的帧数/画布/帧率/offset/pixel_size | 动画美术质量 |
+| `debug_mode_test` | 调试模式 | 开关、面板、场景切换、暂停恢复 | — |
+| `save_system_test` | `SaveSystem` 公开接口 | 存/读往返、坏档、版本不匹配、checkpoint_level、删档 | 关卡里的位置还原（需要真关卡） |
+| `tools/_feishu_docs_test.py` | `tools/feishu_docs.py`（Python） | 假 CLI 下的创建/更新/URL 稳定/状态文件 | 真实飞书 API |
+
+> 为什么 Python 套件留在 `tools/`：它用 `importlib` 按**同目录**加载被测模块，
+> 挪走会改变导入语义。它同样由 `run.sh` 发现并执行（`tools/*_test.py`）。
+
+## 封闭性（同样输入 → 同样结果）
+
+跑测试不依赖本机状态：
+
+- `run.sh` 先问引擎 `user://` 在哪，**每个套件开跑前清掉** `save_slot_*.json` / `temple_progress.json`，
+  全部跑完再**恢复原样**（`trap` 保证中途失败也会恢复）。想保留现场：`TEST_KEEP_STATE=1`。
+- 引擎版本必须和 `project.godot` 的 `config/features` 一致，否则直接退出码 2
+  （`ALLOW_ENGINE_MISMATCH=1` 可放行，但结果可能不同）。
+- Python 套件只用临时目录和假 CLI，不联网。
+
+## 加一个套件
+
+1. 新建 `tests/suites/<能力>_test.tscn` + 同名 `.gd`（可以先抄 `progression_test`，
+   它最短）。
+2. 脚本 `extends Node`，在 `_ready()` / `_process()` 里断言，每条断言打印一行：
+   ```gdscript
+   print(("TEST PASS  " if ok else "TEST FAIL  ") + label)
+   ```
+   跑完 `print("PROBE DONE fails=" + str(_fails))` 再 `get_tree().quit()`。
+3. 需要截图的话用 `Shot.shot(self, "user://xxx.png")`（不要直接 `save_png`）。
+4. `bash tests/run.sh <新套件名>` 单跑；全绿后 `make baseline` 把条数写进基线。
+
+## 基线：为什么需要它
+
+`tests/baseline.tsv` 记着每个套件**应该**有多少条断言。没有它，"测试全绿"可能只是
+"测试根本没跑起来"——历史上真出过：某个 hero 的 tick 没接到 `_process`，而测试直接调私有
+函数，于是全绿却功能失效。条数对不上时 `run.sh` 以退出码 2 结束，提醒你确认。
+
+- 有意增删断言：`make baseline`
+- 只是本地试验：`bash tests/run.sh <套件>`（单跑不比对基线）
