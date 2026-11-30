@@ -1,0 +1,15 @@
+.godot/
+.DS_Store
+*.tmp
+build/
+
+# 飞书同步工具的本地状态（记录 md -> document_id，不含密钥）
+tools/feishu_sync.json
+
+# 测试日志（tests/run.sh 写的）
+tests/.artifacts/
+*.log
+
+# Python 虚拟环境 / 缓存
+.venv-art/
+__pycache__/

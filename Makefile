@@ -1,0 +1,35 @@
+# Mage Odyssey —— 常用命令入口。macOS / Linux 直接 make；Windows 建议用 git-bash。
+#
+#   make run        起游戏
+#   make test       跑全部自动测试（CI 跑的就是这一条）
+#   make test-one SUITE=forest   只跑一个套件
+#   make import     重新导入资源（首次 clone、换机器、换了 Godot 版本）
+
+GODOT ?= /Applications/Godot.app/Contents/MacOS/Godot
+FRAMES ?= 6000
+
+.PHONY: help run import test test-one baseline shots
+
+help:            ## 列出所有目标
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+run:             ## 用引擎直接跑游戏
+	$(GODOT) --path .
+
+import:          ## 重新导入资源（首次 clone / 换机器）
+	$(GODOT) --headless --path . --import
+
+test:            ## 跑全部自动测试（Godot 套件 + Python 单测）
+	TEST_FRAMES=$(FRAMES) GODOT_BIN="$(GODOT)" bash tests/run.sh
+
+test-one:        ## 只跑一个套件: make test-one SUITE=forest
+	TEST_FRAMES=$(FRAMES) GODOT_BIN="$(GODOT)" bash tests/run.sh $(SUITE)
+
+baseline:        ## 改完测试后重写基线
+	GODOT_BIN="$(GODOT)" bash tests/run.sh --update-baseline
+
+shots:           ## 重新生成 docs/ 下的截图（会写仓库，慎用）
+	$(GODOT) --path . res://tools/_uishot.tscn
+	$(GODOT) --path . res://tools/_mapshot.tscn
+	$(GODOT) --path . res://tools/_mapedge.tscn

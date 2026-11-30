@@ -820,7 +820,9 @@ cd /Users/Admin/Documents/codex_game
 - **无头可跑**：新增 `tests/support/screenshot.gd`，无渲染上下文时截图直接跳过 —— 以前
   `save_png` 在 headless 下报错会**中断当前函数**，把后面的断言全跳过却仍然"看起来跑完了"。
 - **测试不写仓库**：截图写 `user://`；要更新 `docs/` 里的图请跑 `make shots`（工具，不是测试）。
-- **CI**：`.github/workflows/tests.yml`（Godot 4.7.2 无头 + 资源导入 + 全量测试 + 失败上传日志）。
+- **CI**：`ci/tests.yml`（Godot 4.7.2 无头 + 资源导入 + 全量测试 + 失败上传日志）。
+  暂放 `ci/`：当前 token 没有 `workflow` scope，push 这类文件会被 GitHub 拒；
+  搬到 `.github/workflows/` 就能启用（文件头写了命令）。
 - 基线（本机 macOS headless）：**13 个 Godot 套件 + 1 个 Python 套件 = 629 条断言，0 FAIL**。
 
 ### 结构
