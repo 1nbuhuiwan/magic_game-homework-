@@ -28,6 +28,9 @@ var dead: bool = false
 var unconscious: bool = false
 ## 这一局杀了多少只。结算界面要用。
 var kills: int = 0
+## 森林地图的随机种子：0 = 还没生成过（进关卡时摇一个）。存进存档，
+## 读档/死亡重开用同一个种子 → 同一张地图。
+var map_seed: int = 0
 
 
 func _ready() -> void:
@@ -59,6 +62,8 @@ func reset_all() -> void:
 	xp = 0.0
 	xp_to_next = XP_BASE
 	story_flags.clear()
+	# 新开一局 → 换一张森林地图（读档时 from_dict 会把种子还原）
+	map_seed = 0
 	reset_run()
 
 
@@ -149,6 +154,7 @@ func to_dict() -> Dictionary:
 		"mana": mana,
 		"kills": kills,
 		"story_flags": story_flags.duplicate(true),
+		"map_seed": map_seed,
 	}
 
 
@@ -161,6 +167,7 @@ func from_dict(data: Dictionary) -> void:
 	kills = int(data.get("kills", 0))
 	dead = false
 	story_flags = (data.get("story_flags", {}) as Dictionary).duplicate(true)
+	map_seed = int(data.get("map_seed", 0))
 	_emit_all()
 
 

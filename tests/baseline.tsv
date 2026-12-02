@@ -2,8 +2,9 @@
 # 改了测试就重跑: tests/run.sh --update-baseline
 debug_mode_test	21
 dimension_flow_test	24
-forest_level_test	37
+forest_level_test	40
 input_map_test	36
+mapgen_test	24
 melee_combat_test	14
 monster_contract_test	298
 progression_test	4

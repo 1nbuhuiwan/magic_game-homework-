@@ -73,10 +73,15 @@ func _setup() -> void:
 	_check(lvl != null, "森林有 Level 节点")
 	if lvl != null:
 		var bad_spots := 0
-		for sp in lvl.SPAWN_SPOTS:
-			if not lvl.is_walkable(sp):
-				bad_spots += 1
-		_check(bad_spots == 0, "开局 10 个刷怪点都在陆地上（水里 %d 个）" % bad_spots)
+		var holder0 = lvl.get_node_or_null("Enemies")
+		if holder0 != null:
+			for e in holder0.get_children():
+				# 只看脚下这一格：怪追人时会贴着河岸站，那是正常的
+				if not lvl.is_passable((e as Node3D).position):
+					bad_spots += 1
+		_check(holder0 != null and holder0.get_child_count() >= 8,
+				"开局就撒了一批怪（实际 %d 只）" % (holder0.get_child_count() if holder0 else 0))
+		_check(bad_spots == 0, "开局的怪都站在能站的地方（踩水里 %d 只）" % bad_spots)
 		var water_hits := 0
 		var too_close := 0
 		for i in 200:
@@ -108,15 +113,17 @@ func _setup() -> void:
 		var gmat: ShaderMaterial = null
 		if ground_mi != null:
 			gmat = ground_mi.material_override as ShaderMaterial
-		_check(gmat != null and gmat.get_shader_parameter("river_x") != null
-				and gmat.get_shader_parameter("bridge_z") != null
-				and gmat.get_shader_parameter("water_col") != null,
-				"地面着色器收到了河/桥的 uv 范围与颜色")
+		_check(gmat != null and gmat.get_shader_parameter("map_mask") != null,
+				"地面着色器收到了随机生成的遮罩")
+		_check(lvl.map != null and lvl.map.mask != null and lvl.map.mask.get_width() > 64,
+				"遮罩尺寸合理（%s）" % (str(lvl.map.mask.get_size()) if lvl.map and lvl.map.mask else "无"))
 		# 兜底捞人：手动把一只怪丢进河里，跑 2 帧真 _process，它应该被捞回岸上
-		if holder != null and holder.get_child_count() > 0:
+		var water_pos: Variant = _find_water(lvl)
+		_check(water_pos != null, "地图里找得到一格水")
+		if holder != null and holder.get_child_count() > 0 and water_pos != null:
 			var stuck: Node3D = holder.get_child(0)
-			stuck.position = Vector3(2, 0, 0)
-			_check(not lvl.is_walkable(stuck.position), "手动丢进河里的那只确实在水里")
+			stuck.position = water_pos
+			_check(not lvl.is_passable(stuck.position), "手动丢进河里的那只确实在水里")
 			lvl._rescue_cd = 0.0
 			await get_tree().process_frame
 			await get_tree().process_frame
@@ -157,9 +164,10 @@ func _setup() -> void:
 				"操作提示留在 HUD（实际「%s」）" % hud._status_line.text)
 	if hud != null and level_scene != null:
 		var bounds: Rect2 = level_scene.minimap_bounds()
-		_check(is_equal_approx(bounds.position.x, -100.0) and is_equal_approx(bounds.position.y, -48.0),
-				"小地图矩形以原点居中（实际 %s）" % str(bounds))
-		_check(bounds.size == Vector2(200, 96), "小地图矩形等于地形尺寸（实际 %s）" % str(bounds.size))
+		_check(bounds == level_scene.map.inside_bounds,
+				"小地图矩形 = 异形区域的包围盒（实际 %s）" % str(bounds))
+		_check(bounds.size.x > 220.0 and bounds.size.y > 120.0,
+				"地图比旧版更大（%.0f×%.0f）" % [bounds.size.x, bounds.size.y])
 		var vp := hud._minimap_cam.get_parent() as SubViewport
 		_check(vp != null and not vp.transparent_bg, "小地图 SubViewport 不透明")
 		# 四个角各站一次，看相机有没有被夹到地图外
@@ -198,3 +206,13 @@ func _check(ok: bool, label: String) -> void:
 	print(("TEST PASS  " if ok else "TEST FAIL  ") + label)
 	if not ok:
 		_fails += 1
+
+
+## 从生成的地图里找一格水（世界坐标）。找不到返回 null。
+func _find_water(lvl) -> Variant:
+	var gen := load("res://scripts/world/forest_map.gd")
+	for cy in lvl.map.rows:
+		for cx in lvl.map.cols:
+			if lvl.map.cell_kind(cx, cy) == gen.Kind.WATER:
+				return lvl.map.cell_center(cx, cy)
+	return null
