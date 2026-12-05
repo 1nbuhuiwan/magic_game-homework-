@@ -136,6 +136,16 @@ func _setup() -> void:
 	_check(hud != null and level_scene != null, "森林有关卡 + HUD")
 	# 出战信息在角色头顶（信息牌），HUD 只留操作提示
 	var plate := player.get_node_or_null("Nameplate")
+	# 左下角那块"微精灵图标"：c263771 把它刷贴图的那句一起删了，只剩空框
+	# 和经验环的暗色轨道，看起来像被什么盖住（用户 2026-12-05 报）。
+	var hud_bl = forest.get_node_or_null("HUD")
+	if hud_bl != null:
+		var portrait = hud_bl.get("_portrait")
+		_check(portrait != null and portrait.texture != null,
+				"左下角微精灵头像有贴图（不是空框）")
+		if portrait != null and portrait.texture != null:
+			_check(portrait.texture.get_size().x >= 64.0,
+					"头像贴图尺寸正常（%s）" % str(portrait.texture.get_size()))
 	_check(plate != null, "玩家身上挂了 Nameplate（头顶信息牌）")
 	if plate != null:
 		var plate_labels: Array[Label3D] = []

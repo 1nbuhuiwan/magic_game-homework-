@@ -67,6 +67,8 @@ func _ready() -> void:
 	EventBus.player_xp_changed.connect(_on_xp_changed)
 	EventBus.player_leveled_up.connect(_on_leveled_up)
 	EventBus.interact_target_changed.connect(_on_interact_target_changed)
+	Mage.loadout_changed.connect(_on_portrait_changed)
+	Mage.active_changed.connect(_on_portrait_changed)
 	EventBus.micro_spirit_acquired.connect(_on_micro_spirit_acquired)
 	EventBus.temple_reached.connect(_on_temple_reached)
 	EventBus.guardian_reached.connect(_on_guardian_reached)
@@ -221,6 +223,7 @@ func _build_portrait_block() -> void:
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_root.add_child(_portrait)
+	_refresh_portrait()
 
 	_hp = _bar(Vector2(116, PORTRAIT_Y + 14), Vector2(238, 16), "hp")
 	_mp = _bar(Vector2(116, PORTRAIT_Y + 36), Vector2(238, 16), "mp")
@@ -822,3 +825,27 @@ func _boss_title(boss: Node) -> String:
 	if str(boss.get("monster_id")) == "boss_bear":
 		return "森林巨熊"
 	return "BOSS"
+
+
+## 左下角头像 = 当前出战微精灵的属性立绘（火/冰/风/秘法四张）。
+## 2026-12-05 用户报"微精灵图标被盖住"：其实是从 c263771 起就没人再给它赋贴图了，
+## 剩下空框 + 经验环的深色轨道，看起来就像被什么挡住。
+func _refresh_portrait() -> void:
+	if _portrait == null:
+		return
+	var m: MageData = Mage.active_mage()
+	if m == null:
+		m = Mage.primary
+	if m == null:
+		_portrait.texture = null
+		return
+	var palette := "arcane"
+	if m.spell != null:
+		palette = Elements.palette_name(m.spell.element)
+	var path := "%s/portrait_%s.png" % [UI_DIR, palette]
+	if ResourceLoader.exists(path):
+		_portrait.texture = load(path) as Texture2D
+
+
+func _on_portrait_changed(_a: Variant = null, _b: Variant = null) -> void:
+	_refresh_portrait()

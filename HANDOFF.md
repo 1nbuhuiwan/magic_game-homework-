@@ -945,3 +945,15 @@ cd /Users/Admin/Documents/codex_game
 
 **已知限制**：森林关卡还没有 to_dict/from_dict，护法进度不进存档——中途 F5 再读档会回到"三位护法都站着"；
 地图种子会保留（同一张图）。
+
+### 2026-12-05 修：左下角微精灵头像被"盖住"
+
+用户报左下角显示微精灵图标的地方被什么东西盖住了。查下来不是遮挡：
+`c263771`（出战信息搬到头顶）删 `_on_loadout_changed` 时，把
+`_portrait.texture = .../portrait_<属性>.png` 那句一起删了，之后没人再给头像赋贴图 ——
+只剩头像框 + 经验环的深色轨道 + 血条，看起来就像被一块暗色圆盘盖住。
+
+- `hud.gd` 新增 `_refresh_portrait()`：按当前出战微精灵的法术属性取
+  `portrait_fire/ice/wind/arcane.png`；建头像时刷一次，`Mage.loadout_changed` /
+  `active_changed` 时跟着换。
+- `forest_level_test` +2 条（头像有贴图、贴图尺寸正常）。
