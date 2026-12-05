@@ -43,6 +43,10 @@ const XP_SCALE_RATIO := 0.6
 ## 对应 assets/sprites/monsters/ 下的目录名；留空则用静态 enemy.png 兜底。
 @export var monster_id: String = ""
 @export var frame_fps: float = 12.0
+## 立绘子目录：留空用 monsters/<monster_id>/，填 "frost" 就用 monsters/<monster_id>/frost/。
+@export var sprite_variant: String = ""
+## 立绘自带元素配色时关掉染色（护法交付的三套立绘已经是彩色的）。
+@export var tint_sprite: bool = true
 
 @onready var sprite: AnimatedSprite3D = $Sprite
 
@@ -79,7 +83,7 @@ func _ready() -> void:
 		contact_damage *= power_scale
 		xp_reward *= 1.0 + (power_scale - 1.0) * XP_SCALE_RATIO
 	health = max_health
-	sprite.modulate = Elements.tint(element)
+	sprite.modulate = _sprite_tint()
 	_build_frames()
 	sprite.animation_finished.connect(_on_anim_finished)
 	_play_anim("spawn")
@@ -139,7 +143,7 @@ func is_winding_up() -> bool:
 ## 否则处决完下一帧照样出手（2026-12-02 审查 S4）。
 func cancel_windup() -> void:
 	_winding_up = 0.0
-	sprite.modulate = Elements.tint(element)
+	sprite.modulate = _sprite_tint()
 	_on_cancel_windup()
 
 
@@ -250,7 +254,7 @@ func _update_contact_attack(delta: float) -> void:
 		_winding_up -= delta
 		sprite.modulate = Color(2.4, 1.7, 1.2)
 		if _winding_up <= 0.0:
-			sprite.modulate = Elements.tint(element)
+			sprite.modulate = _sprite_tint()
 			strike()
 		return
 	_attack_cooldown -= delta
@@ -260,12 +264,17 @@ func _update_contact_attack(delta: float) -> void:
 	_winding_up = attack_windup
 
 
+## 立绘染色：默认按元素染；护法这种自带配色的立绘返回白色（不染）。
+func _sprite_tint() -> Color:
+	return Elements.tint(element) if tint_sprite else Color.WHITE
+
+
 func _flash() -> void:
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
 	sprite.modulate = Color(2.2, 0.7, 0.7)
 	_flash_tween = create_tween()
-	_flash_tween.tween_property(sprite, "modulate", Elements.tint(element), 0.14)
+	_flash_tween.tween_property(sprite, "modulate", _sprite_tint(), 0.14)
 
 
 ## BOSS 登场时调用：小怪退场。
@@ -300,6 +309,8 @@ func _die() -> void:
 func _build_frames() -> void:
 	var frames := SpriteFrames.new()
 	var dir := "res://assets/sprites/monsters/%s" % monster_id
+	if sprite_variant != "":
+		dir += "/" + sprite_variant
 	var has_dir := monster_id != "" and DirAccess.open(dir) != null
 	for action in MONSTER_ACTIONS:
 		var count: int = MONSTER_ACTIONS[action]

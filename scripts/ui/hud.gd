@@ -759,7 +759,7 @@ func _on_temple_reached() -> void:
 
 
 func _on_guardian_reached(name: String) -> void:
-	_show_toast("%s 的祭坛：护法者战斗后续接入" % name)
+	_show_toast("护法现身：%s" % name)
 
 
 func _on_hidden_cache_found(name: String) -> void:

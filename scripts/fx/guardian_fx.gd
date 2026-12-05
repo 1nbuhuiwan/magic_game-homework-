@@ -9,20 +9,39 @@ extends RefCounted
 const FX_DIR := "res://assets/sprites/fx/guardian/"
 
 
-static func _frames(prefix: String, count: int) -> Array:
+## 变体目录：护法交付了 frost / wind 两套特效（缺的图回落到根目录那套）。
+static func _dir(variant: String) -> String:
+	return FX_DIR + (variant + "/" if variant != "" else "")
+
+
+static func _frames(prefix: String, count: int, variant: String = "") -> Array:
 	var out: Array = []
 	for i in count:
-		var p := "%s%s_%02d.png" % [FX_DIR, prefix, i]
+		var p := "%s%s_%02d.png" % [_dir(variant), prefix, i]
+		if not ResourceLoader.exists(p):
+			p = "%s%s_%02d.png" % [FX_DIR, prefix, i]
 		if ResourceLoader.exists(p):
 			out.append(load(p))
 	return out
 
 
-static func _sprite(tex: Texture2D, pixel: float = 0.02) -> Sprite3D:
+## 单张特效图：先找变体目录，再回落根目录。
+static func _tex(name: String, variant: String = "") -> Texture2D:
+	var p := "%s%s.png" % [_dir(variant), name]
+	if not ResourceLoader.exists(p):
+		p = "%s%s.png" % [FX_DIR, name]
+	return load(p) as Texture2D if ResourceLoader.exists(p) else null
+
+
+static func _sprite(tex: Texture2D, pixel: float = 0.02, flat: bool = false) -> Sprite3D:
 	var s := Sprite3D.new()
 	s.texture = tex
 	s.pixel_size = pixel
-	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# flat = 平铺在地面（冲击波环 / 预警圈 / 碎石堆）；
+	# 不 flat 的才面向镜头（尘土）。
+	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED if flat else BaseMaterial3D.BILLBOARD_ENABLED
+	if flat:
+		s.rotation.x = -PI * 0.5
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	s.cast_shadow = 0
@@ -32,10 +51,11 @@ static func _sprite(tex: Texture2D, pixel: float = 0.02) -> Sprite3D:
 
 ## 砸地冲击波：从脚下向外扩的环，12 帧内消失。
 ## radius 是"最终外径"（米）；帧里环画到 82/160 的宽度，按它换算 pixel_size。
-static func shockwave(parent: Node, pos: Vector3, radius: float, tint: Color) -> void:
+static func shockwave(parent: Node, pos: Vector3, radius: float, tint: Color,
+		variant: String = "") -> void:
 	if parent == null:
 		return
-	var frames := _frames("shockwave", 6)
+	var frames := _frames("shockwave", 6, variant)
 	if frames.is_empty():
 		return
 	var s := AnimatedSprite3D.new()
@@ -47,7 +67,9 @@ static func shockwave(parent: Node, pos: Vector3, radius: float, tint: Color) ->
 	af.set_animation_loop("default", false)
 	s.sprite_frames = af
 	s.animation = "default"
-	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# 平铺在地上：这组帧画的是"地面环 + 碎块"，立起来只会看到半圈（2026-12-05 实装）
+	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	s.rotation.x = -PI * 0.5
 	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	s.cast_shadow = 0
@@ -63,13 +85,13 @@ static func shockwave(parent: Node, pos: Vector3, radius: float, tint: Color) ->
 
 
 ## 预警圈：砸地前 0.75 秒贴在地上，提示"这块要炸了"。
-static func slam_warn(parent: Node, pos: Vector3, radius: float) -> void:
+static func slam_warn(parent: Node, pos: Vector3, radius: float, variant: String = "") -> void:
 	if parent == null:
 		return
-	var tex := load(FX_DIR + "slam_warn.png") as Texture2D
+	var tex := _tex("slam_warn", variant)
 	if tex == null:
 		return
-	var s := _sprite(tex, radius / 42.0)
+	var s := _sprite(tex, radius / 42.0, true)
 	s.position = Vector3(pos.x, 0.05, pos.z)
 	s.modulate = Color(1.0, 0.55, 0.45, 0.9)
 	parent.add_child(s)
@@ -79,10 +101,11 @@ static func slam_warn(parent: Node, pos: Vector3, radius: float) -> void:
 
 
 ## 符文法阵：挂在护法头顶，蓄力期间一直转（duration 秒后自毁）。
-static func rune_circle(parent: Node3D, duration: float, tint: Color) -> Node3D:
+static func rune_circle(parent: Node3D, duration: float, tint: Color,
+		variant: String = "") -> Node3D:
 	if parent == null:
 		return null
-	var frames := _frames("rune_circle", 4)
+	var frames := _frames("rune_circle", 4, variant)
 	if frames.is_empty():
 		return null
 	var s := AnimatedSprite3D.new()
@@ -110,11 +133,12 @@ static func rune_circle(parent: Node3D, duration: float, tint: Color) -> Node3D:
 
 
 ## 锥形光束：贴地的四边形，从 from 拉向 to（只用来表现，判定在护法脚本里）。
-static func beam(parent: Node, from: Vector3, to: Vector3, tint: Color) -> void:
+static func beam(parent: Node, from: Vector3, to: Vector3, tint: Color,
+		variant: String = "") -> void:
 	if parent == null:
 		return
-	var core := load(FX_DIR + "beam_core.png") as Texture2D
-	var edge := load(FX_DIR + "beam_edge.png") as Texture2D
+	var core := _tex("beam_core", variant)
+	var edge := _tex("beam_edge", variant)
 	if core == null or edge == null:
 		return
 	var dir := to - from
@@ -153,10 +177,11 @@ static func beam(parent: Node, from: Vector3, to: Vector3, tint: Color) -> void:
 
 
 ## 拳扫的弧光：贴地一小段，0.2 秒淡出。
-static func slash(parent: Node, pos: Vector3, facing: Vector3, tint: Color) -> void:
+static func slash(parent: Node, pos: Vector3, facing: Vector3, tint: Color,
+		variant: String = "") -> void:
 	if parent == null:
 		return
-	var tex := load(FX_DIR + "beam_edge.png") as Texture2D
+	var tex := _tex("beam_edge", variant)
 	if tex == null:
 		return
 	var mi := MeshInstance3D.new()
@@ -182,10 +207,10 @@ static func slash(parent: Node, pos: Vector3, facing: Vector3, tint: Color) -> v
 
 
 ## 出生/受击的尘土。
-static func dust(parent: Node, pos: Vector3) -> void:
+static func dust(parent: Node, pos: Vector3, variant: String = "") -> void:
 	if parent == null:
 		return
-	var tex := load(FX_DIR + "dust.png") as Texture2D
+	var tex := _tex("dust", variant)
 	if tex == null:
 		return
 	var s := _sprite(tex, 0.03)
@@ -200,13 +225,13 @@ static func dust(parent: Node, pos: Vector3) -> void:
 
 
 ## 死亡后留在原地的碎石堆（2 秒后淡出）。
-static func rubble(parent: Node, pos: Vector3) -> void:
+static func rubble(parent: Node, pos: Vector3, variant: String = "") -> void:
 	if parent == null:
 		return
-	var tex := load(FX_DIR + "rubble.png") as Texture2D
+	var tex := _tex("rubble", variant)
 	if tex == null:
 		return
-	var s := _sprite(tex, 0.03)
+	var s := _sprite(tex, 0.03, true)
 	s.position = Vector3(pos.x, 0.04, pos.z)
 	s.modulate = Color(1, 1, 1, 0.95)
 	parent.add_child(s)

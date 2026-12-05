@@ -135,7 +135,27 @@ func _setup() -> void:
 		_check(picked[0] == 1, "选第二个选项回调收到 1（实际 %d）" % picked[0])
 		_check(not (box.get("root") as Control).visible, "选完对话框关掉了")
 
-	# 8) 第二个选项的效果：森林记为已通关
+	# 8) 三套立绘/特效：按元素去 frost / wind 子目录取图（2026-12-05 实装的外部美术）
+	for pair in [[Elements.Kind.ICE, "frost"], [Elements.Kind.WIND, "wind"], [Elements.Kind.FIRE, ""]]:
+		var probe: Node3D = load("res://scenes/enemies/guardian.tscn").instantiate()
+		probe.set("element", pair[0])
+		_level.add_child(probe)
+		await _wait(0.2)
+		var tag: String = pair[1] if pair[1] != "" else "根目录"
+		_check(str(probe.get("sprite_variant")) == str(pair[1]),
+				"%s 护法用 %s 立绘（实际 %s）" % [str(pair[1]), tag, str(probe.get("sprite_variant"))])
+		var tex: Texture2D = probe.sprite.sprite_frames.get_frame_texture("idle", 0)
+		var want_dir := ("frost" if pair[1] == "frost" else ("wind" if pair[1] == "wind" else ""))
+		var ok_dir := tex != null and (tex.resource_path.contains(want_dir) if want_dir != ""
+				else not tex.resource_path.contains("frost") and not tex.resource_path.contains("wind"))
+		_check(ok_dir, "%s 立绘的贴图路径对（%s）" % [tag, tex.resource_path if tex else "无"])
+		probe.queue_free()
+		await _wait(0.1)
+	# 霜系特效也有自己的一套（冲击波 / 法阵 / 光束）
+	_check(GuardianFx._frames("shockwave", 6, "frost").size() == 6, "霜系冲击波特效齐全（6 帧）")
+	_check(GuardianFx._frames("rune_circle", 4, "wind").size() == 4, "风系法阵特效齐全（4 帧）")
+
+	# 9) 第二个选项的效果：森林记为已通关
 	TempleProgress.cleared.clear()
 	TempleProgress.mark_cleared("forest")
 	_check(TempleProgress.is_cleared("forest"), "选「还有些东西没看到」会把森林记为已通关")

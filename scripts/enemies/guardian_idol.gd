@@ -30,14 +30,31 @@ var _phase_two: bool = false
 var _hit_done: int = 0
 var _rune: Node3D = null
 var _tint: Color = Color(1.0, 0.82, 0.45)
+## 交付的三套立绘/特效按元素分目录：火 = 根目录，霜 = frost，风 = wind。
+var _fx_variant: String = ""
 
 
 func _ready() -> void:
+	# ⚠️ 必须在 super() 之前定好：基类 _ready 里要按变体目录建帧。
+	sprite_variant = _variant_for(element)
+	tint_sprite = false          # 立绘自带配色，不要再乘元素色
+	_fx_variant = sprite_variant
 	super()
 	add_to_group("boss")
 	_tint = Elements.tint(element)
 	_play_anim("spawn")
-	GuardianFx.dust(get_parent(), global_position)
+	GuardianFx.dust(get_parent(), global_position, _fx_variant)
+
+
+## 元素 → 立绘/特效子目录。
+func _variant_for(kind: int) -> String:
+	match kind:
+		Elements.Kind.ICE:
+			return "frost"
+		Elements.Kind.WIND:
+			return "wind"
+		_:
+			return ""
 
 
 ## 接触伤害关掉：护法只靠三招打人，贴身蹭到不掉血。
@@ -86,13 +103,13 @@ func _start(state: String) -> void:
 	match state:
 		"sweep":
 			_play_anim("attack")
-			GuardianFx.slash(get_parent(), global_position, _facing_dir(), _tint)
+			GuardianFx.slash(get_parent(), global_position, _facing_dir(), _tint, _fx_variant)
 		"slam":
 			_play_anim("special_slam")
-			GuardianFx.slam_warn(get_parent(), global_position, slam_radius)
+			GuardianFx.slam_warn(get_parent(), global_position, slam_radius, _fx_variant)
 		"beam":
 			_play_anim("special")
-			_rune = GuardianFx.rune_circle(self, BEAM_CHARGE_TIME + 0.5, _tint)
+			_rune = GuardianFx.rune_circle(self, BEAM_CHARGE_TIME + 0.5, _tint, _fx_variant)
 
 
 func _facing_dir() -> Vector3:
@@ -114,7 +131,7 @@ func _tick_attack(delta: float) -> void:
 			if _hit_done == 1 and _t >= 0.45:
 				_hit_done = 2
 				_sweep_hit(1.35)
-				GuardianFx.slash(get_parent(), global_position, -_facing_dir(), _tint)
+				GuardianFx.slash(get_parent(), global_position, -_facing_dir(), _tint, _fx_variant)
 			if _t >= 0.72:
 				_end()
 		"slam":
@@ -150,8 +167,8 @@ func _sweep_hit(mult: float) -> void:
 
 func _slam() -> void:
 	EventBus.camera_shake_requested.emit(0.35, 0.25)
-	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint)
-	GuardianFx.dust(get_parent(), global_position)
+	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint, _fx_variant)
+	GuardianFx.dust(get_parent(), global_position, _fx_variant)
 	var d := player.global_position - global_position
 	d.y = 0.0
 	if d.length() <= slam_radius:
@@ -162,7 +179,7 @@ func _fire_beam() -> void:
 	var from := global_position + Vector3(0.0, 0.4, 0.0)
 	var dir := _facing_dir()
 	var to := from + dir * beam_length
-	GuardianFx.beam(get_parent(), from, to, _tint)
+	GuardianFx.beam(get_parent(), from, to, _tint, _fx_variant)
 	# 贴地一条宽 1.4m 的判定：玩家到线段的距离够近就算中
 	var p := player.global_position
 	p.y = 0.0
@@ -196,10 +213,10 @@ func _enter_phase_two() -> void:
 	_tint = Color(1.0, 0.95, 0.82)
 	sprite.modulate = Color(1.25, 1.12, 0.95)
 	EventBus.camera_shake_requested.emit(0.3, 0.35)
-	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint)
+	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint, _fx_variant)
 
 
 func _die() -> void:
-	GuardianFx.rubble(get_parent(), global_position)
-	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint)
+	GuardianFx.rubble(get_parent(), global_position, _fx_variant)
+	GuardianFx.shockwave(get_parent(), global_position, slam_radius, _tint, _fx_variant)
 	super._die()

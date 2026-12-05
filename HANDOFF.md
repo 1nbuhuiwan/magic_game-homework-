@@ -957,3 +957,16 @@ cd /Users/Admin/Documents/codex_game
   `portrait_fire/ice/wind/arcane.png`；建头像时刷一次，`Mage.loadout_changed` /
   `active_changed` 时跟着换。
 - `forest_level_test` +2 条（头像有贴图、贴图尺寸正常）。
+
+### 2026-12-05 实装护法外部美术（guardian_assets_v1）
+
+用户给了 `guardian_assets_v1.zip`（112×112×40 帧 × 火/霜/风 三套 + 特效三套），替换掉之前脚本生成的那版：
+
+- 资源：`assets/sprites/monsters/guardian/{,frost/,wind/}`、`assets/sprites/fx/guardian/{,frost/,wind/}`；
+  `tools/gen_guardian.py` 删除（避免再跑一次把交付图覆盖掉）。
+- 代码：`EnemyBase` 新增 `sprite_variant` + `tint_sprite`；`GuardianIdol` 按元素设变体、
+  关掉元素染色（交付立绘自带配色）；`GuardianFx` 全部接受 `variant`，缺图回落根目录。
+- 表现修正：冲击波/预警圈/碎石堆改成**平铺**（交付的环是地面环，billboard 立起来只剩半圈）；
+  护法阴影 3.6 → 3.0m；HUD 的护法 toast 从"战斗后续接入"改成"护法现身：XXX"。
+- 自检：`guardian_arena_test` 31 → 39 条（三套立绘目录、霜/风特效齐全）；
+  `monster_contract_test` 365 条照旧全过（帧数/尺寸没变）。
