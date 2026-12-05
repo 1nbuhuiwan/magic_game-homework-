@@ -247,9 +247,8 @@ func _equip_toggle(id: String) -> void:
 	if SpellBook.is_equipped(id):
 		for i in SpellBook.MAX_EQUIP:
 			if SpellBook.equipped[i] == id:
-				SpellBook.equipped[i] = ""
+				SpellBook.unequip(i)
 				break
-		SpellBook.changed.emit()
 		return
 	for i in SpellBook.MAX_EQUIP:
 		if SpellBook.equipped[i] == "":
@@ -258,8 +257,7 @@ func _equip_toggle(id: String) -> void:
 
 
 func _unequip(i: int) -> void:
-	SpellBook.equipped[i] = ""
-	SpellBook.changed.emit()
+	SpellBook.unequip(i)
 
 
 # ── 武器附魔（点法杖打开的二级菜单）───────────────────────────────────

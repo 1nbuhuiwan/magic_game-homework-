@@ -217,7 +217,9 @@ func _process(delta: float) -> void:
 			_tick_shark(delta)
 		"mud":
 			_tick_mud(delta)
-	if Input.is_action_just_pressed("hero_skill"):
+	# 倒下等待结算 / 剧情昏迷时不能放 Q（和 skills.gd 的口径一致，审查 M8）
+	var can_act := not GameState.dead and not GameState.unconscious
+	if can_act and Input.is_action_just_pressed("hero_skill"):
 		match hero_id:
 			"skeleton":
 				cast_decay()
@@ -441,6 +443,7 @@ func note_ranged_shot() -> void:
 	if hero_id != "skeleton":
 		return
 	add("bone_density", -RANGED_DENSITY_COST)
+	changed.emit()
 
 
 ## 击杀吞噬：近处杀死的怪直接吸掉（补泥多），远处只能舔到一点。

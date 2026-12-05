@@ -160,11 +160,14 @@ func _execute(target: Node3D) -> void:
 	if target.has_method("cancel_windup"):
 		target.cancel_windup()
 
-	# 瞬移到目标侧边，留出一点距离不重叠
+	# 瞬移到目标侧边，留出一点距离不重叠。
+	# ⚠️ 必须查地形：随机森林里有河和空气墙，裸写坐标会把人传进水里/墙里（审查 M12）。
 	var away := global_position - target.global_position
 	away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
-	global_position = target.global_position + away * 1.2
+	var spot: Variant = _safe_teleport_spot(target.global_position, away)
+	if spot != null:
+		global_position = spot
 
 	var element := Mage.active_element()
 	var kind: Variant = target.get("element")
@@ -327,3 +330,16 @@ func _dump_suspect_fx() -> void:
 			get_tree().get_nodes_in_group("fx_slash").size(),
 			get_tree().get_nodes_in_group("fx_melee").size()])
 	print("========== FX DUMP END：共 %d 个，其中 >4m 的 %d 个 ==========" % [total, far])
+
+
+## 处决瞬移的落点：从近到远试几个距离，取第一个能站的地方；都不行就不瞬移。
+func _safe_teleport_spot(origin: Vector3, away: Vector3) -> Variant:
+	var level := get_tree().get_first_node_in_group("level")
+	if level == null or not (level.has_method("is_passable") or level.has_method("is_walkable")):
+		return origin + away * 1.2
+	var check: Callable = level.is_passable if level.has_method("is_passable") else level.is_walkable
+	for dist in [1.2, 0.9, 0.6]:
+		var p: Vector3 = origin + away * dist
+		if check.call(p):
+			return p
+	return null

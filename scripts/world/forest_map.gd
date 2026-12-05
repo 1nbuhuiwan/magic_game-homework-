@@ -55,7 +55,7 @@ var quad := Rect2()
 var river_x0 := 0.0
 var river_x1 := 0.0
 var bridges: Array[float] = []
-var bridge_depth := 18.0
+var bridge_depth := 26.0
 
 var halls: Array[Vector3] = []
 var guardians: Array[Vector3] = []
@@ -178,7 +178,9 @@ func _carve_river() -> void:
 		if wx < river_x0 or wx > river_x1:
 			continue
 		for cy in rows:
-			if _kind(cx, cy) == Kind.FOREST:
+			# ⚠️ 路面也要淹：只淹 FOREST 的话，主路会变成"水上旱路"——
+			# 遮罩看是水、格子却是 PATH，玩家能踩着水面走过去（审查 M17）。
+			if _kind(cx, cy) == Kind.FOREST or _kind(cx, cy) == Kind.PATH:
 				_set_kind(cx, cy, Kind.WATER)
 
 	# 桥：路线与河的交叉点

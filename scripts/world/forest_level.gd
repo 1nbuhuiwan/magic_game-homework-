@@ -112,9 +112,6 @@ func _hide_old_props() -> void:
 		var n := parent.get_node_or_null(node_name) as Node3D
 		if n != null:
 			n.visible = false
-	var old_art := get_node_or_null("ForestArt") as Node3D
-	if old_art != null:
-		old_art.visible = false
 
 
 ## 地面：一整块四边形（含留白），着色器按生成的遮罩画草/路/水/桥/林外阴影。

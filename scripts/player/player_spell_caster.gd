@@ -120,7 +120,7 @@ func _process(delta: float) -> void:
 
 
 func _is_forest() -> bool:
-	return Dimensions.current_id == "forest" and not HeroStats.active()
+	return Dimensions.current_id == Dimensions.DEFAULT_ID and not HeroStats.active()
 
 
 func _forest_process() -> void:
@@ -207,14 +207,19 @@ func _melee_sweep(dir: Vector3) -> int:
 			continue
 		if dir.dot(offset / distance) < cos_limit:
 			continue
+		# 尸体不再吃刀，也不该再算"击杀"（审查 S2：连砍会反复回退骨龄）
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
 		var kind: Variant = enemy.get("element")
 		var defender: int = kind if kind != null else -1
+		var before: Variant = enemy.get("health")
+		var was_alive: bool = before == null or float(before) > 0.0
 		var damage := base * power_scale() * PlayerEffects.damage_scale() * MELEE_DAMAGE_MULT \
 				* Elements.effectiveness(element, defender)
 		enemy.take_damage(damage, dir, 3.0, Elements.effectiveness_color(element, defender))
 		# take_damage 当场结算，所以这里读到的 health 就是这一刀之后的结果
 		var left: Variant = enemy.get("health")
-		if left != null and float(left) <= 0.0:
+		if was_alive and left != null and float(left) <= 0.0:
 			HeroStats.note_melee_kill()
 		hits += 1
 	if hits > 0:

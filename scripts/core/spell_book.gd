@@ -114,11 +114,23 @@ const BUFFS := {
 
 func _ready() -> void:
 	_build()
+	reset()
+
+
+## 新开一局：书、卷轴、星级、冷却全部清回初始状态。
+## 以前没有这个函数，`GameState.reset_all()` 也不碰 SpellBook →
+## 「新游戏」会继承上一局撕卷轴攒的永久加成与星级（审查 M3）。
+func reset() -> void:
 	# 祝福卷轴默认就是那 6 张被动卷轴；读档时 from_dict() 会覆盖掉。
 	blessed.clear()
 	for sid in DEFAULT_BLESSED:
 		blessed.append(sid)
 	owned.clear()
+	scroll_bag.clear()
+	stars.clear()
+	cooldowns.clear()
+	active.clear()
+	scroll_bonus.clear()
 	for k in books.keys():
 		var id := str(k)
 		if not is_scroll(id):
@@ -127,6 +139,7 @@ func _ready() -> void:
 			scroll_bag[id] = 1          # 测试阶段每种卷轴给一张
 	equipped.resize(MAX_EQUIP)
 	equipped.fill("")
+	active_slot = 0
 	# 法杖上的卷轴槽（插着不消耗）
 	weapon_scrolls.resize(WEAPON_SLOTS)
 	weapon_scrolls.fill("")
@@ -136,6 +149,7 @@ func _ready() -> void:
 	scroll_bag["insulation"] = 1
 	# 表里已经删掉的书，装备栏里也不能留着
 	discard_unknown_equipped()
+	changed.emit()
 
 
 # ── 书 / 卷轴 的区分 ───────────────────────────────────────────────────
@@ -392,6 +406,16 @@ func equip(slot: int, id: String) -> void:
 
 
 ## 把一张普通卷轴塞进第一个空装备格。放不下（或不是普通卷轴）返回 false。
+## 把某一格清空（UI 用）。别让界面直接写 equipped —— 那样绕过 equip() 的校验。
+func unequip(slot: int) -> void:
+	if slot < 0 or slot >= equipped.size():
+		return
+	if equipped[slot] == "":
+		return
+	equipped[slot] = ""
+	changed.emit()
+
+
 func equip_scroll(id: String) -> bool:
 	if not is_plain_scroll(id) or not books.has(id):
 		return false
@@ -462,7 +486,7 @@ func cast_active() -> bool:
 	if not HeroStats.can_attack():
 		return false
 	# 森林新版：魔法书暂不绑键。
-	if Dimensions.current_id == "forest" and not HeroStats.active():
+	if Dimensions.current_id == Dimensions.DEFAULT_ID and not HeroStats.active():
 		return false
 	var id := active_id()
 	if id == "" or not books.has(id):
@@ -509,6 +533,10 @@ func _staff_bonus(kind: String) -> float:
 ## 从背包里撕开一张。不看冷却，撕开就放，用完这张就没了。
 func use_scroll(id: String) -> bool:
 	if not is_scroll(id) or not books.has(id) or scroll_count(id) <= 0:
+		return false
+	# 需要目标的流派：场上没敌人就别烧（K 键那条路径一直有这层防护，
+	# 背包直接点的那条以前没有 → 清完怪的间隙白烧一张，审查 M1）。
+	if books[id]["arch"] == Arch.PROJECTILE and _nearest_enemy() == null:
 		return false
 	_take_scroll(id)
 	_apply_scroll(id)
@@ -613,6 +641,10 @@ func trigger(id: String) -> bool:
 # ── 内部 ───────────────────────────────────────────────────────────────
 
 func _cast(id: String) -> void:
+	# 小镇等没有玩家的场景：直接把冷却回滚，别空引用崩（审查 M7）。
+	if _player == null or not is_instance_valid(_player):
+		cooldowns.erase(id)
+		return
 	var b: Dictionary = books[id]
 	cooldowns[id] = float(b["cooldown"])
 	var element: int = b["element"]
@@ -704,14 +736,24 @@ func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> 
 				Elements.effectiveness_color(element, defender))
 
 
+## 领域减速：每帧刷新一次**限时**减速，领域结束就自然恢复。
+## 以前直接乘 `move_speed`，领域结算几次就把速度永久压在 0.8（审查 S3）。
+const SLOW_FIELD_HOLD := 0.35
+
+
 func _slow_around(radius: float, factor: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var e := node as Node3D
 		if e == null:
 			continue
-		if e.global_position.distance_to(_player.global_position) <= radius:
-			if "move_speed" in e:
-				e.move_speed = maxf(0.8, float(e.move_speed) * factor)
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		if e.global_position.distance_to(_player.global_position) > radius:
+			continue
+		if e.has_method("apply_slow"):
+			e.apply_slow(factor, SLOW_FIELD_HOLD)
 
 
 func _nearest_enemy() -> Node3D:

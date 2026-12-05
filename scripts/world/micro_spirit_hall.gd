@@ -79,11 +79,10 @@ func interact() -> void:
 	var data := _data()
 	if data == null:
 		return
-	if Mage.acquire(element_index):
-		_taken = true
-		_refresh()
-		EventBus.micro_spirit_acquired.emit(data.display_name)
-	else:
-		_taken = true
-		_refresh()
+	# 以前 if/else 两支一模一样：acquire 失败也当作"获得加护"播提示（审查 M16）。
+	# 殿堂标记为已取，但只有真的拿到才广播。
+	var got := Mage.acquire(element_index)
+	_taken = true
+	_refresh()
+	if got:
 		EventBus.micro_spirit_acquired.emit(data.display_name)

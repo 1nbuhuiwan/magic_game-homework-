@@ -71,7 +71,41 @@ func _ready() -> void:
 	_check(not SaveSystem.load_game(), "版本不匹配的存档读不进来")
 	_check(last_failed[0].contains("版本"), "版本不匹配的报错提到版本（%s）" % last_failed[0])
 
-	# 5) 删档
+	# 5) 维度主角读档：Mage 不能被 posmod(-1) 换成"最后一只微精灵"（审查 S6）
+	Dimensions.select("desert")
+	Mage.set_hero(Dimensions.hero_mage("desert"))
+	var hero_name: String = Mage.primary.display_name if Mage.primary != null else ""
+	Mage.from_dict({"primary_index": -1, "active_index": -1, "acquired": []})
+	_check(Mage.primary != null and Mage.primary.display_name == hero_name,
+			"维度主角读档不会被换成微精灵（仍是 %s）" % hero_name)
+
+	# 6) 读档后生存数值的耐受半宽要按当前等级重算（审查 S7）
+	GameState.level = 10
+	Survival.from_dict({"temperature": 50.0, "humidity": 50.0, "sanity": 50.0})
+	_check(Survival.get_stat("temperature").level() == 10,
+			"温度耐受跟着等级到 10 级（实际 %d）" % Survival.get_stat("temperature").level())
+	_check(Survival.get_stat("temperature").tolerance()
+			> Survival.get_stat("temperature").base_tolerance,
+			"10 级的耐受半宽比 1 级宽（%.1f > %.1f）"
+			% [Survival.get_stat("temperature").tolerance(),
+			Survival.get_stat("temperature").base_tolerance])
+
+	# 7) 圣殿减伤只算一次（审查 S8）：扣血量 = 10 × damage_taken_scale，而不是再平方
+	TempleProgress.in_temple = true
+	TempleProgress.mark_cleared("swamp")          # 污地 -12%
+	var scale: float = PlayerEffects.damage_taken_scale(0)
+	GameState.health = 100.0
+	GameState.invulnerable = false
+	# 敌人路径：调用方（EnemyBase.strike 等）先过 PlayerEffects.damage_taken_scale 再进这里
+	var incoming := 10.0 * scale
+	GameState.damage_player(incoming)
+	var taken := 100.0 - GameState.health
+	_check(scale < 1.0, "圣殿里确实有减伤加成（×%.2f）" % scale)
+	_check(absf(taken - incoming) < 0.05,
+			"圣殿减伤只乘一次（实际扣 %.2f，期望 %.2f）" % [taken, incoming])
+	TempleProgress.in_temple = false
+
+	# 8) 删档
 	SaveSystem.delete_save()
 	_check(not SaveSystem.has_save(), "删档之后 has_save 为假")
 

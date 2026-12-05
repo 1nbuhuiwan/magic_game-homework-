@@ -52,6 +52,11 @@ func is_winding_up() -> bool:
 	return _throw_windup > 0.0
 
 
+## 被处决：投掷计时清零，不能"处决完下一帧照样扔石头"。
+func _on_cancel_windup() -> void:
+	_throw_windup = 0.0
+
+
 func _throw(direction: Vector3) -> void:
 	if rock_scene == null:
 		return

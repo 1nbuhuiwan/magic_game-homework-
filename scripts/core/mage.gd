@@ -162,6 +162,10 @@ func to_dict() -> Dictionary:
 func from_dict(data: Dictionary) -> void:
 	if data.is_empty() or all.is_empty():
 		return
+	# 维度主角走 set_hero()：primary_index = -1，读档时必须保留现场，
+	# 否则 posmod(-1) 会环绕成"最后一只微精灵"，主元素/抗性/法术全错位（审查 S6）。
+	if int(data.get("primary_index", 0)) < 0:
+		return
 	primary_index = posmod(int(data.get("primary_index", 0)), all.size())
 	primary = all[primary_index]
 	acquired = [primary_index]

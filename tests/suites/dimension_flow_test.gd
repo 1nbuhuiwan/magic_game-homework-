@@ -85,6 +85,12 @@ func _process(_d: float) -> void:
 		_check("左下角换成主角的三条（法师那三条藏起来）",
 				hud._hero_gauges.size() == 3 and hud._hero_gauges[0].visible
 				and not hud._survival_gauges[0].visible)
+		# 审查 S5：CLEARED 存档读回后必须把圣殿门补回来，否则是空场软锁
+		var lvl: Node = get_tree().current_scene.get_node_or_null("Level")
+		if lvl != null and lvl.has_method("from_dict"):
+			lvl.from_dict({"phase": 2, "time_left": 0.0, "difficulty": 1.0})
+			_check("CLEARED 存档读回后补刷了圣殿门",
+					get_tree().current_scene.find_child("TempleGate", true, false) != null)
 		Shot.shot(self, "user://test_dim_desert.png")
 		print("[截图] user://_dim_desert.png")
 	elif frames == 44:

@@ -23,6 +23,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# 同一个 PR 连推时取消上一轮，别并行烧分钟数
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   godot-tests:
     runs-on: ubuntu-latest

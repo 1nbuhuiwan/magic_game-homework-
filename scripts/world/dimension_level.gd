@@ -130,6 +130,7 @@ func _clear_arena() -> void:
 func _spawn_temple_gate() -> void:
 	const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
 	var gate := Area3D.new()
+	gate.name = "TempleGate"
 	gate.set_script(GATE_SCRIPT)
 	gate.set("source_dimension", Dimensions.current_id)
 	gate.position = Vector3(0, 0, 0)
@@ -179,4 +180,8 @@ func from_dict(data: Dictionary) -> void:
 	phase = int(data.get("phase", Phase.SURVIVE))
 	time_left = clampf(float(data.get("time_left", SURVIVE_TIME)), 0.0, SURVIVE_TIME)
 	difficulty = clampf(float(data.get("difficulty", 0.0)), 0.0, 1.0)
+	# CLEARED 存档：门是 _clear_arena() 当场刷的，读档要补回来，
+	# 否则读档后是"没怪也没门"的空场，永远进不了圣殿（审查 S5）。
+	if phase == Phase.CLEARED and get_node_or_null("TempleGate") == null:
+		_spawn_temple_gate()
 	_restoring = false

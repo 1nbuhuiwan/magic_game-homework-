@@ -150,6 +150,8 @@ func _build_bottom_left() -> void:
 		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
 		_root.add_child(gauge)
 		_survival_gauges.append(gauge)
+	# 头像框/经验环/头像/血条只建一次；换主角时只重建那三个表盘。
+	_build_portrait_block()
 	# 维度主角的专属数值占**同一个位置**：有专属数值就顶掉法师那三条。
 	_rebuild_hero_gauges()
 	_sync_gauge_mode()
@@ -171,6 +173,10 @@ func _rebuild_hero_gauges() -> void:
 		_hero_gauges.append(gauge)
 		i += 1
 
+## 头像框 / 经验环 / 头像 / 血条 / 蓝条：**只建一次**。
+## 以前它们写在 _rebuild_hero_gauges() 里，换主角（读档）会整套再 add_child 一遍，
+## 旧节点既不 free 也不复用 → 每读一次档 UI 多一层（审查 S10）。
+func _build_portrait_block() -> void:
 	# 头像框 + 经验环
 	var avatar_frame := TextureRect.new()
 	avatar_frame.texture = UITheme.tex("hud/avatar_frame.png")

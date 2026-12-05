@@ -88,6 +88,10 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 死了就彻底停：不追人、不走位、不挨打（蓄力条也不许再走）。
+	# 只留 _process 播死亡动画，等 _die() 里的计时器回收节点。
+	if _dead:
+		return
 	_tick_slow(delta)
 	# 撤退中：背对玩家跑开，边跑边淡出
 	if _retreating:
@@ -130,11 +134,26 @@ func is_winding_up() -> bool:
 	return _winding_up > 0.0
 
 
-## 快速结束蓄势（被处决时调用）。
+## 处决时取消蓄力。**子类必须覆盖 `_on_cancel_windup()` 清自己的状态机**
+## （哥布林的投掷计时、魔兽的蓄力/冲撞）—— 只清基类的 `_winding_up` 不够，
+## 否则处决完下一帧照样出手（2026-12-02 审查 S4）。
 func cancel_windup() -> void:
 	_winding_up = 0.0
 	sprite.modulate = Elements.tint(element)
+	_on_cancel_windup()
 
+
+## 子类覆盖点：默认没有额外状态。
+func _on_cancel_windup() -> void:
+	pass
+
+
+## 死了没有（尸体已退出敌人组，不该再被瞄准/结算击杀）。
+func is_dead() -> bool:
+	return _dead
+
+
+## 快速结束蓄势（被处决时调用）。
 
 ## 被泥沼等拖住：减速到 scale，持续 duration。取最慢的一次，时间不叠加。
 func apply_slow(scale: float, duration: float) -> void:
@@ -223,7 +242,7 @@ func _update_facing() -> void:
 
 
 func _update_contact_attack(delta: float) -> void:
-	if not is_instance_valid(player) or distance_to_player() > attack_range:
+	if _dead or not is_instance_valid(player) or distance_to_player() > attack_range:
 		_winding_up = 0.0
 		return
 	# 蓄势中：给玩家 0.45 秒的预警窗口，这段时间闪避就是处决
@@ -264,6 +283,13 @@ func _die() -> void:
 	if _dead:
 		return
 	_dead = true
+	# 尸体立刻退出「敌人」集合：不再被自动瞄准/范围伤害/
+	# 近战扫击选中，也不撞玩家（否则尸体会继续挡路）。
+	remove_from_group("enemy")
+	collision_layer = 0
+	collision_mask = 0
+	velocity = Vector3.ZERO
+	cancel_windup()
 	EventBus.enemy_died.emit(self, global_position)
 	GameState.add_xp(xp_reward)
 	_play_anim("death")
