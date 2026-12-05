@@ -8,7 +8,8 @@ const EXPECT := {
 	"beast": {"size": Vector2i(96, 96), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
 	"boss_bear": {"size": Vector2i(128, 128), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special_roar": 6}},
 	"boss_mystery": {"size": Vector2i(128, 160), "actions": {"idle": 4, "hover": 6, "special": 6, "spawn": 4}},
-	"guardian": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	# death 只留 2 帧：交付 v2 的 death_02..05 是站立姿势（导出错行），运行时裁掉
+	"guardian": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 2, "spawn": 4, "special_slam": 6, "special": 6}},
 }
 
 var _fails := 0

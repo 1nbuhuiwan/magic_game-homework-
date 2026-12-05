@@ -40,10 +40,22 @@ func _ready() -> void:
 	tint_sprite = false          # 立绘自带配色，不要再乘元素色
 	_fx_variant = sprite_variant
 	super()
+	# v2 交付的 death_02..05 是**站立姿势**（导出错行）：只保留"闪白 → 碎石"两帧，
+	# 否则死亡动画会先塌成一堆、再站起来（2026-12-05 实装发现，已反馈美术）。
+	_trim_death_frames()
 	add_to_group("boss")
 	_tint = Elements.tint(element)
 	_play_anim("spawn")
 	GuardianFx.dust(get_parent(), global_position, _fx_variant)
+
+
+## 死亡帧裁到 2 帧（闪白 → 碎石）。
+func _trim_death_frames() -> void:
+	var f := sprite.sprite_frames
+	if f == null or not f.has_animation("death"):
+		return
+	while f.get_frame_count("death") > 2:
+		f.remove_frame("death", f.get_frame_count("death") - 1)
 
 
 ## 元素 → 立绘/特效子目录。
