@@ -1,10 +1,24 @@
 extends Area3D
 ## 圣殿入口。每个维度终点都能进；进入时记录该维度通关并加载 temple。
 ## 来源维度决定玩家是谁（森林=Sylwen，其他=对应维度主角）。
+##
+## 森林（2026-12-05）：三道护法全部倒下之前门是封着的；开了之后交互给两个选项：
+##   ① 让我来结束这一切吧 → 进圣殿
+##   ② 或许我还有些重要的东西没有看到 → 回选关界面，森林标记为已通关
 
 @export var source_dimension: String = ""
 
 var _used := false
+## 三道护法全部倒下之前，门是封着的。
+var unlocked: bool = false
+var _label: Label3D
+
+
+func unlock() -> void:
+	unlocked = true
+	if _label != null:
+		_label.text = "圣殿 · [F]"
+		_label.modulate = Color(1.0, 0.92, 0.6)
 
 
 func _ready() -> void:
@@ -29,7 +43,8 @@ func _ready() -> void:
 	mesh.material_override = mat
 	add_child(mesh)
 	var label := Label3D.new()
-	label.text = "圣殿 · [F]"
+	_label = label
+	label.text = "圣殿 · [F]" if unlocked else "圣殿"
 	label.font_size = 52
 	label.outline_size = 10
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
@@ -39,12 +54,41 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	return "进入圣殿（已通关 %d 个维度）" % TempleProgress.cleared_count()
+	var left := _guardians_left()
+	if left > 0:
+		return "圣殿之门（还需让 %d 位护法安息）" % left
+	return "进入圣殿"
 
 
 func interact() -> void:
+	var left := _guardians_left()
+	if left > 0:
+		DialogueSystem.say("圣殿之门",
+				"门被符文封着。还有 %d 位护法站在你面前——先让他们安息吧。" % left)
+		return
 	if _used:
 		return
 	_used = true
-	var source := source_dimension if source_dimension != "" else Dimensions.current_id
-	TempleProgress.enter_temple(source)
+	var src := source_dimension if source_dimension != "" else Dimensions.current_id
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	if box != null and box.has_method("show_choices"):
+		box.show_choices("圣殿之门", "门缝里透出的光落在你身上。", [
+			"让我来结束这一切吧",
+			"或许我还有些重要的东西没有看到",
+		], func(i: int) -> void:
+			if i == 0:
+				TempleProgress.enter_temple(src)
+			else:
+				TempleProgress.mark_cleared(src)
+				SceneRouter.go_to("res://scenes/ui/dimension_menu.tscn", 0.5)
+		)
+	else:
+		TempleProgress.enter_temple(src)
+
+
+## 还差几位护法（关卡不在时按 0 算，方便在圣殿/测试里直接用门）。
+func _guardians_left() -> int:
+	var level := get_tree().get_first_node_in_group("level")
+	if level != null and level.has_method("guardians_left"):
+		return int(level.guardians_left())
+	return 0

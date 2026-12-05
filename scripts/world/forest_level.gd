@@ -38,6 +38,11 @@ var time_left: float = 0.0
 var difficulty: float = 0.0
 var _spawn_cd: float = 3.0
 var _rescue_cd: float = 1.0
+## 护法进度：三道神殿，全倒下才开圣殿门（用户 2026-12-05 定的流程）。
+var arenas: Array = []
+var guardians_cleared: int = 0
+var _arena_active: bool = false
+var _gate: Node3D = null
 
 
 func is_new_forest() -> bool:
@@ -87,6 +92,9 @@ func _process(delta: float) -> void:
 	if _rescue_cd <= 0.0:
 		_rescue_cd = 1.0
 		_rescue_stuck_enemies()
+	# 护法战期间不刷小怪：这是"守关"，不是割草时间。
+	if _arena_active:
+		return
 	_spawn_cd -= delta
 	if _spawn_cd > 0.0:
 		return
@@ -244,13 +252,68 @@ func _build_halls() -> void:
 		add_child(hall)
 
 
+## 沿途三道护法祭坛。屏障宽度按该处的林带宽度算，保证整条路都被拦住。
+const GUARDIAN_NAMES := ["石卫·燧", "石卫·霜", "石卫·岚"]
+const GUARDIAN_ELEMENTS := [Elements.Kind.FIRE, Elements.Kind.ICE, Elements.Kind.WIND]
+const GUARDIAN_HEALTH := [320.0, 380.0, 460.0]
+
+
 func _build_guardians() -> void:
+	arenas.clear()
 	for i in map.guardians.size():
-		var shrine := Area3D.new()
-		shrine.set_script(GUARDIAN_SCRIPT)
-		shrine.set("guardian_name", "森林护法者 %d" % (i + 1))
-		shrine.position = map.guardians[i]
-		add_child(shrine)
+		var pos: Vector3 = map.guardians[i]
+		var arena := Area3D.new()
+		arena.set_script(GUARDIAN_SCRIPT)
+		arena.set("index", i)
+		arena.set("guardian_name", GUARDIAN_NAMES[i % GUARDIAN_NAMES.size()])
+		arena.set("element", GUARDIAN_ELEMENTS[i % GUARDIAN_ELEMENTS.size()])
+		arena.set("max_health", GUARDIAN_HEALTH[i % GUARDIAN_HEALTH.size()])
+		arena.set("barrier_half", map.band_half(pos.x) + 10.0)
+		arena.position = pos
+		arena.started.connect(_on_arena_started)
+		arena.cleared.connect(_on_arena_cleared)
+		add_child(arena)
+		arenas.append(arena)
+
+
+## 护法现身：小怪"退到视线之外再消失"，然后停止刷怪。
+func _on_arena_started(index: int) -> void:
+	_arena_active = true
+	for e in enemies.get_children():
+		if e.has_method("retreat"):
+			e.retreat()
+	print("[护法] 第 %d 位现身，小怪退场" % (index + 1))
+
+
+## 护法倒下：这一关放行；三位都倒下 → 开圣殿门。
+func _on_arena_cleared(index: int) -> void:
+	_arena_active = false
+	guardians_cleared += 1
+	print("[护法] 第 %d 位倒下（%d/%d）" % [index + 1, guardians_cleared, arenas.size()])
+	if guardians_cleared >= arenas.size():
+		_open_temple_gate()
+		EventBus.camera_shake_requested.emit(0.4, 0.5)
+
+
+func _open_temple_gate() -> void:
+	if _gate != null and _gate.has_method("unlock"):
+		_gate.unlock()
+		print("[护法] 三道全清，圣殿门开了")
+
+
+## HUD 问这个拿"当前护法"（名字/血条）。
+func current_guardian() -> Node3D:
+	for a in arenas:
+		if a != null and is_instance_valid(a):
+			var g: Node3D = a.get("guardian")
+			if g != null and is_instance_valid(g) and not g.is_dead():
+				return g
+	return null
+
+
+## 圣殿门交互前的状态：还剩几位护法。
+func guardians_left() -> int:
+	return maxi(0, arenas.size() - guardians_cleared)
 
 
 func _build_hidden_cache() -> void:
@@ -262,10 +325,12 @@ func _build_hidden_cache() -> void:
 
 func _build_temple_gate() -> void:
 	var gate := Area3D.new()
+	gate.name = "TempleGate"
 	gate.set_script(GATE_SCRIPT)
 	gate.set("source_dimension", "forest")
 	gate.position = map.goal
 	add_child(gate)
+	_gate = gate
 
 
 # ── 刷怪 ────────────────────────────────────────────────────────────────

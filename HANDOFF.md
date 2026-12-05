@@ -908,3 +908,40 @@ cd /Users/Admin/Documents/codex_game
 工程侧：新增 `tests/suites/combat_regression_test`（15 条，真关卡真帧）；`save_system_test` 26 条、
 `dimension_flow_test` 25 条、`mapgen_test` 24 条；全量 **704 条 / 16 个 Godot 套件 + 1 个 Python 套件**。
 `make check` 全绿（含术语/文档引用/风格/脚本编译）。
+
+---
+
+## 2026-12-05 护法祭坛：活神像守关 + 圣殿门前两个选项
+
+用户要求：沿途设护法的祭坛；进入范围后已刷的怪自动退到视线外消失、护法现身；打完才放行；
+三位护法全打完本关结束；圣殿门前交互给两个选项（进圣殿 / 回选关界面并标记森林已通关）；
+护法要是"活的神像"，并且**出一版完整美术设计（形象 + 攻击特效）**。
+
+**美术**（`docs/护法美术标准.md` + `tools/gen_guardian.py`）：
+- 形象：一块风化的深灰蓝石碑，方正面具 + 两道竖眼缝（元素色）、胸口菱形符文核心、
+  两只悬空石拳（比头大）、脑后残缺石环、没有腿（石裙悬浮）。"活"在：眼缝会眨、符文呼吸、石屑掉落。
+- 112×112 / 12 FPS / 脚底锚点 96 行；idle 4、move 6、attack 6、special_slam 6、special 6、hurt 2、death 6、spawn 4（40 张帧）。
+- 三招分镜（含特效）：① 掌击（两段扇形 + 弧光）② 砸地（预警圈 0.75s → 冲击波环 6 帧）③ 符文射线（法阵 4 帧蓄力 → 贴地锥形光束）。
+  阶段二（HP<50%）：裂纹变亮、出手 -30%、射线两连发。
+- 特效资源 `assets/sprites/fx/guardian/`（14 张）；运行时由 `scripts/fx/guardian_fx.gd` 拼节点，全部贴地 y≤0.1、用完自毁。
+- 帧契约已加进 `monster_contract_test`（guardian 一行，112×112）。
+
+**玩法**：
+- `scripts/enemies/guardian_idol.gd`（+ `scenes/enemies/guardian.tscn`）：extends EnemyBase，
+  重写 `_update_movement` 跑三招状态机，关掉接触伤害；死亡留碎石堆贴花；挂 boss 组（HUD 血条）。
+- `scripts/world/guardian_shrine.gd`：进入范围（layer 2）→ 升符文屏障（横跨林带）→ 召唤护法 → 监听死亡；
+  屏障是 StaticBody3D，平时不挡人不可见。
+- `forest_map.gd` 的 `guardians` 改成**路中间**三处（34%/60%/82%），屏障才拦得住；
+  `forest_level.gd` 加护法进度、护法战期间停刷怪、三道全清 `_gate.unlock()`、`current_guardian()` 给 HUD。
+- `temple_gate.gd`：没清完时提示还差几位；解锁后交互弹两个选项
+  （`DialogueBox.show_choices` 新能力，数字键/鼠标点选）。
+- 选"还有些东西没看到"→ `TempleProgress.mark_cleared("forest")` + 回选关界面；
+  选关界面给已通关的维度挂"已通关"徽记（`dimension_menu.gd`）。
+- HUD：森林里护法战时顶上显示"护法 · 石卫·燧" + 血条。
+
+**自检**：`tests/suites/guardian_arena_test`（31 条：三座祭坛位置/名字/元素、进入范围退怪 + 屏障 + 现身、
+护法战不刷怪、三招有特效且掉血、阶段二、打倒放行、三道全清开门、门前两个选项、选项二标记已通关）。
+`mapgen_test` 25 条、`monster_contract_test` 365 条；全量 **803 条 / 17 个 Godot 套件**，`make check` 全绿。
+
+**已知限制**：森林关卡还没有 to_dict/from_dict，护法进度不进存档——中途 F5 再读档会回到"三位护法都站着"；
+地图种子会保留（同一张图）。

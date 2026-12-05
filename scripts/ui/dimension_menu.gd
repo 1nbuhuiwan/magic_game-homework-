@@ -123,6 +123,22 @@ func _entry(d: Dictionary) -> Button:
 	race_label.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
 	race_label.add_theme_constant_override("outline_size", 4)
 	b.add_child(race_label)
+	# 已经通关这个维度：右上角挂个小徽记（森林打完护法、从圣殿门选"还有些东西没看到"时会出现）
+	if TempleProgress.is_cleared(str(d["id"])):
+		var done := Label.new()
+		done.text = "已通关"
+		done.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		done.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+		done.offset_left = -80.0
+		done.offset_right = -8.0
+		done.offset_top = 6.0
+		done.offset_bottom = 28.0
+		done.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		done.add_theme_font_size_override("font_size", 13)
+		done.add_theme_color_override("font_color", Color(1.0, 0.88, 0.55))
+		done.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.08))
+		done.add_theme_constant_override("outline_size", 4)
+		b.add_child(done)
 	if locked:
 		# 最终 BOSS 的地方，现在进不去
 		b.disabled = true

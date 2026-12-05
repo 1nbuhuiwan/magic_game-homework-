@@ -121,10 +121,16 @@ func _ready() -> void:
 			hall_ok += 1
 	_check(m.halls.size() == 4 and hall_ok == 4, "四座殿堂都落在能站的地方")
 	var guardian_ok := 0
-	for g in m.guardians:
+	var min_gap := 999.0
+	for i in m.guardians.size():
+		var g: Vector3 = m.guardians[i]
 		if m.is_passable(g):
 			guardian_ok += 1
-	_check(m.guardians.size() == 2 and guardian_ok == 2, "两个护法者祭坛都落在能站的地方")
+		if i > 0:
+			min_gap = minf(min_gap, g.distance_to(m.guardians[i - 1]))
+	_check(m.guardians.size() == 3 and guardian_ok == 3,
+			"三座护法祭坛都压在能站的路面上（%d/3）" % guardian_ok)
+	_check(min_gap > 40.0, "三座神殿彼此隔开（最近 %.0f 米）" % min_gap)
 	_check(m.is_passable(m.hidden), "隐藏宝箱落在能站的地方")
 	var tree_out := 0
 	for t in m.tree_spots:

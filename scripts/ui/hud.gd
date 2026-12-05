@@ -554,9 +554,17 @@ func _update_level_banner() -> void:
 		_update_boss_bar()
 		return
 	if _is_new_forest():
-		_level_banner.text = "森林 · 探索"
-		_level_banner.add_theme_color_override("font_color", Color(0.78, 0.95, 0.75))
-		_set_boss_bar(false)
+		# 护法战：顶上换名字 + 血条（护法挂在 boss 组里，_update_boss_bar 自己会找）
+		var g: Node = _level.current_guardian() if _level.has_method("current_guardian") else null
+		if g != null and is_instance_valid(g):
+			_level_banner.text = "护法 · %s" % str(g.get("display_name"))
+			_level_banner.add_theme_color_override("font_color", Color(1.0, 0.80, 0.45))
+			_boss = g
+			_update_boss_bar()
+		else:
+			_level_banner.text = "森林 · 探索"
+			_level_banner.add_theme_color_override("font_color", Color(0.78, 0.95, 0.75))
+			_set_boss_bar(false)
 		return
 	if _level.phase == 1:                      # BOSS
 		_level_banner.text = "BOSS"

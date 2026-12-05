@@ -286,6 +286,7 @@ func _die() -> void:
 	# 尸体立刻退出「敌人」集合：不再被自动瞄准/范围伤害/
 	# 近战扫击选中，也不撞玩家（否则尸体会继续挡路）。
 	remove_from_group("enemy")
+	remove_from_group("boss")
 	collision_layer = 0
 	collision_mask = 0
 	velocity = Vector3.ZERO

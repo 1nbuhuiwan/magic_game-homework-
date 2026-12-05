@@ -4,10 +4,11 @@ combat_regression_test	15
 debug_mode_test	21
 dimension_flow_test	25
 forest_level_test	40
+guardian_arena_test	31
 input_map_test	36
-mapgen_test	24
+mapgen_test	25
 melee_combat_test	14
-monster_contract_test	298
+monster_contract_test	365
 progression_test	4
 projectile_test	5
 py/_feishu_docs_test	28
