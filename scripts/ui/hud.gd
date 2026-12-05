@@ -57,6 +57,7 @@ var _hero_gauges_for: String = ""
 var _toast_tween: Tween = null
 var _level: Node = null
 var _boss: Node = null
+var _boss_name: Label = null
 var _tween: Tween = null
 
 
@@ -375,6 +376,7 @@ func _build_banners() -> void:
 	_root.add_child(_boss_panel)
 	var nm := _label(Vector2(0, 0), Vector2(520, 30), 22,
 			Color(1.0, 0.82, 0.72), HORIZONTAL_ALIGNMENT_CENTER)
+	_boss_name = nm
 	nm.text = "森林巨熊"
 	nm.reparent(_boss_panel)
 	# reparent 默认保持世界变换：名字本来建在 (0,0)，会被倒推成 (-540,-64)，
@@ -601,6 +603,8 @@ func _update_boss_bar() -> void:
 		_set_boss_bar(false)
 		return
 	_set_boss_bar(true)
+	if _boss_name != null:
+		_boss_name.text = _boss_title(_boss)
 	var mx: float = maxf(1.0, _boss.max_health)
 	var ratio := clampf(_boss.health / mx, 0.0, 1.0)
 	_boss_bar.max_value = mx
@@ -808,3 +812,13 @@ func _sync_from_state() -> void:
 func _update_dizzy() -> void:
 	if _dizzy != null:
 		_dizzy.amount = HeroStats.dizzy_amount()
+
+
+## BOSS 血条上方的名字：护法用自己的 display_name，旧竞技场巨熊保留原名。
+func _boss_title(boss: Node) -> String:
+	var dn: Variant = boss.get("display_name")
+	if dn != null and str(dn) != "":
+		return str(dn)
+	if str(boss.get("monster_id")) == "boss_bear":
+		return "森林巨熊"
+	return "BOSS"
