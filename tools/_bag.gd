@@ -30,6 +30,6 @@ func _process(_d: float) -> void:
 		var lib = bu._canvas.get_child(7)
 		print("[诊断] 书库格 size=%s" % str(lib.size))
 	elif frames == 90:
-		get_viewport().get_texture().get_image().save_png("res://docs/bag_case.png")
+		get_viewport().get_texture().get_image().save_png("res://docs/screenshots/bag_case.png")
 		print("[截图] bag_case.png")
 		get_tree().quit()
