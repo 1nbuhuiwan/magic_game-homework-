@@ -32,6 +32,7 @@ HeroStats="*res://scripts/core/hero_stats.gd"
 TempleProgress="*res://scripts/core/temple_progress.gd"
 SceneRouter="*res://scripts/core/scene_router.gd"
 DebugMode="*res://scripts/debug/debug_mode.gd"
+ForestPowers="*res://scripts/core/forest_powers.gd"
 
 [display]
 

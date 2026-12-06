@@ -10,7 +10,7 @@
 差异化玩法是**「每个维度一套生存数值」**：割草类普遍没有资源压力，这里把《饥荒》那套
 状态管理压进了快节奏战斗 —— 你的输出会推动自己的数值，数值出界了会以各种方式罚你。
 森林是温度 / 湿度 / 精神；沙漠是骨密度 / 骨龄 / 重生；海洋是含氧量 / 水温 / 酸碱度；
-污地是泥量 / 湿度 / 养分。设计细节见 [docs/设计说明.md](docs/设计说明.md)。
+污地是泥量 / 湿度 / 养分。设计细节见 [docs/设计说明.md](docs/design/设计说明.md)。
 
 ## 快速开始
 
@@ -108,23 +108,23 @@ docs/                   设计、标准、流程与历史文档（见下方索�
 
 | 想了解 | 看这里 |
 | --- | --- |
-| 怎么玩（一页版） | [docs/玩法教学.md](docs/玩法教学.md) |
-| 完整玩法与系统 | [docs/游戏说明.md](docs/游戏说明.md) |
-| 数值/技能/怪物的设计 | [docs/设计说明.md](docs/设计说明.md) |
-| 关卡与地图设计 | [docs/关卡设计手册.md](docs/关卡设计手册.md) |
-| 每个维度主角的机制 | [docs/精灵与骷髅人机制.md](docs/精灵与骷髅人机制.md) |
-| 魔法书 | [docs/魔法书设计.md](docs/魔法书设计.md) |
+| 怎么玩（一页版） | [docs/玩法教学.md](docs/design/玩法教学.md) |
+| 完整玩法与系统 | [docs/游戏说明.md](docs/design/游戏说明.md) |
+| 数值/技能/怪物的设计 | [docs/设计说明.md](docs/design/设计说明.md) |
+| 关卡与地图设计 | [docs/关卡设计手册.md](docs/design/关卡设计手册.md) |
+| 每个维度主角的机制 | [docs/精灵与骷髅人机制.md](docs/design/精灵与骷髅人机制.md) |
+| 魔法书 | [docs/魔法书设计.md](docs/design/魔法书设计.md) |
 | **给代理的操作手册** | [AGENTS.md](AGENTS.md) |
-| 加功能/加测试的配方 | [docs/开发指南.md](docs/开发指南.md) |
+| 加功能/加测试的配方 | [docs/开发指南.md](docs/tech/开发指南.md) |
 | 术语表（一项工作一种说法 + 旧称对照） | [GLOSSARY.md](GLOSSARY.md) |
-| 写代码前必读的坑 | [docs/技术约定.md](docs/技术约定.md) |
-| 调试模式（F1 场景切换） | [docs/调试模式.md](docs/调试模式.md) |
-| 打包导出 | [docs/打包说明.md](docs/打包说明.md) |
-| 美术标准 | [docs/美术标准.md](docs/美术标准.md)、[docs/UI美术标准.md](docs/UI美术标准.md)、[docs/森林环境美术标准.md](docs/森林环境美术标准.md)、[docs/怪物美术标准.md](docs/怪物美术标准.md)、[docs/AI生图美术规范.md](docs/AI生图美术规范.md) |
-| 还没做的 / 下一步 | [docs/路线图.md](docs/路线图.md) |
-| 架构决策记录（ADR） | [docs/adr/](docs/adr/) |
-| 课程作业用的 skill | [docs/skills/](docs/skills/) |
-| RePPIT 报告（调研/方案/计划/测试） | [docs/reppit/](docs/reppit/) |
+| 写代码前必读的坑 | [docs/技术约定.md](docs/tech/技术约定.md) |
+| 调试模式（F1 场景切换） | [docs/调试模式.md](docs/tech/调试模式.md) |
+| 打包导出 | [docs/打包说明.md](docs/process/打包说明.md) |
+| 美术标准 | [docs/美术标准.md](docs/art/角色美术标准.md)、[docs/UI美术标准.md](docs/art/UI美术标准.md)、[docs/森林环境美术标准.md](docs/art/森林环境美术标准.md)、[docs/怪物美术标准.md](docs/art/怪物美术标准.md)、[docs/AI生图美术规范.md](docs/art/AI生图美术规范.md) |
+| 还没做的 / 下一步 | [docs/路线图.md](docs/design/路线图.md) |
+| 架构决策记录（ADR） | [docs/adr/](docs/tech/adr/) |
+| 课程作业用的 skill | [docs/skills/](docs/tech/skills/) |
+| RePPIT 报告（调研/方案/计划/测试） | [docs/reppit/](docs/design/reppit/) |
 | 全部文档导航 | [docs/README.md](docs/README.md) |
 
 交付/过程文档：《可行性研究报告》《需求规格说明书》《项目规划申报》在 `docs/` 下

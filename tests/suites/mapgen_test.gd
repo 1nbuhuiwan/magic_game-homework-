@@ -128,9 +128,9 @@ func _ready() -> void:
 			guardian_ok += 1
 		if i > 0:
 			min_gap = minf(min_gap, g.distance_to(m.guardians[i - 1]))
-	_check(m.guardians.size() == 3 and guardian_ok == 3,
-			"三座护法祭坛都压在能站的路面上（%d/3）" % guardian_ok)
-	_check(min_gap > 40.0, "三座神殿彼此隔开（最近 %.0f 米）" % min_gap)
+	_check(m.guardians.size() == 4 and guardian_ok == 4,
+			"四座护法祭坛都压在能站的路面上（%d/4）" % guardian_ok)
+	_check(min_gap > 30.0, "四座祭坛彼此隔开（最近 %.0f 米）" % min_gap)
 	_check(m.is_passable(m.hidden), "隐藏宝箱落在能站的地方")
 	var tree_out := 0
 	for t in m.tree_spots:

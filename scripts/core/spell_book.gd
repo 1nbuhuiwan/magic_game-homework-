@@ -95,6 +95,8 @@ var _player: Node3D = null
 var _aura_timer: float = 0.0
 ## 领域类触发后的剩余持续时间（id -> 秒）
 var active: Dictionary = {}
+## 被护法偷走/寄生的法术：id → 剩余秒数（>0 时不能用）。
+var silenced: Dictionary = {}
 
 ## 领域类一次触发持续多久
 const FIELD_DURATION := 6.0
@@ -671,7 +673,37 @@ func _cast(id: String) -> void:
 			SkillRing.spawn(_player.global_position, 3.0, Elements.tint(element))
 
 
+## 随机沉默一张已装备的法术 duration 秒（护法·树木 / 护法·灵魂用）。
+func silence_random(duration: float) -> bool:
+	var pool: Array[String] = []
+	for id in equipped:
+		if id != "" and not silenced.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		return false
+	silenced[pool[randi() % pool.size()]] = duration
+	changed.emit()
+	return true
+
+
+func clear_silence() -> void:
+	silenced.clear()
+	changed.emit()
+
+
+func silenced_count() -> int:
+	return silenced.size()
+
+
+func _tick_silence(delta: float) -> void:
+	for id in silenced.keys():
+		silenced[id] = float(silenced[id]) - delta
+		if float(silenced[id]) <= 0.0:
+			silenced.erase(id)
+
+
 func _tick_fields(delta: float) -> void:
+	_tick_silence(delta)
 	for id in equipped:
 		if id == "" or not books.has(id):
 			continue

@@ -55,16 +55,27 @@ func _ready() -> void:
 
 func get_prompt() -> String:
 	var left := _guardians_left()
+	var powers := _powers_left()
+	if left > 0 and powers > 0:
+		return "圣殿之门（还差 %d 位护法、%d 种自然力量）" % [left, powers]
 	if left > 0:
 		return "圣殿之门（还需让 %d 位护法安息）" % left
+	if powers > 0:
+		return "圣殿之门（还差 %d 种自然力量）" % powers
 	return "进入圣殿"
 
 
 func interact() -> void:
 	var left := _guardians_left()
-	if left > 0:
+	var powers := _powers_left()
+	if left > 0 or powers > 0:
+		var parts: Array[String] = []
+		if left > 0:
+			parts.append("%d 位护法" % left)
+		if powers > 0:
+			parts.append("%d 种自然力量" % powers)
 		DialogueSystem.say("圣殿之门",
-				"门被符文封着。还有 %d 位护法站在你面前——先让他们安息吧。" % left)
+				"门被符文封着。还差 %s——先去补齐吧。" % "、".join(parts))
 		return
 	if _used:
 		return
@@ -92,3 +103,10 @@ func _guardians_left() -> int:
 	if level != null and level.has_method("guardians_left"):
 		return int(level.guardians_left())
 	return 0
+
+
+func _powers_left() -> int:
+	var level := get_tree().get_first_node_in_group("level")
+	if level != null and level.has_method("powers_left"):
+		return int(level.powers_left())
+	return maxi(0, 4 - ForestPowers.count())

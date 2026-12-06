@@ -12,8 +12,17 @@ signal started(index: int)
 signal cleared(index: int)
 
 const GUARDIAN_SCENE := "res://scenes/enemies/guardian.tscn"
+## 四位护法各自的场景（树木 / 高阶魔法 / 灵魂 / 不死）
+const GUARDIAN_SCENES := {
+	"tree": "res://scenes/enemies/guardian_tree.tscn",
+	"archmage": "res://scenes/enemies/guardian_archmage.tscn",
+	"soul": "res://scenes/enemies/guardian_soul.tscn",
+	"undying": "res://scenes/enemies/guardian_undying.tscn",
+}
 
 @export var index: int = 0
+## 护法种类：tree / archmage / soul / undying（空 = 通用石卫）
+@export var guardian_kind: String = ""
 @export var guardian_name: String = "石卫"
 @export var element: int = 0
 @export var max_health: float = 320.0
@@ -27,6 +36,8 @@ var done: bool = false
 var guardian: Node3D = null
 var started_once: bool = false
 
+var _guardian_kind: String = ""
+var _seal_ring: MeshInstance3D
 var _barrier: StaticBody3D
 var _barrier_visual: MeshInstance3D
 var _pedestal: Node3D
@@ -47,6 +58,37 @@ func _ready() -> void:
 	EventBus.enemy_died.connect(_on_enemy_died)
 
 
+func _process(_delta: float) -> void:
+	# 不死护法：玩家和他同时在结界圈里 1.5 秒 → 闭门
+	if _guardian_kind != "undying" or guardian == null or not is_instance_valid(guardian):
+		return
+	if not guardian.has_method("try_seal"):
+		return
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if guardian.try_seal(player):
+		set_process(false)
+
+
+## 结界圈：地上一个金色圆环（平铺）。
+func _build_seal_ring(center: Vector3, radius: float) -> void:
+	_seal_ring = MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(radius * 2.4, radius * 2.4)
+	_seal_ring.mesh = quad
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = load("res://assets/sprites/fx/guardian/rune_circle_00.png")
+	mat.albedo_color = Color(1.0, 0.92, 0.6, 0.75)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_seal_ring.material_override = mat
+	_seal_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_seal_ring)
+	_seal_ring.global_position = Vector3(center.x, 0.06, center.z)
+	_seal_ring.rotation.x = -PI * 0.5
+
+
 ## 玩家踩进范围：升屏障、叫护法。
 func _on_body_entered(body: Node3D) -> void:
 	if started_once or done:
@@ -61,7 +103,8 @@ func _on_body_entered(body: Node3D) -> void:
 
 
 func _spawn_guardian() -> void:
-	var scene: PackedScene = load(GUARDIAN_SCENE)
+	var path: String = str(GUARDIAN_SCENES.get(guardian_kind, GUARDIAN_SCENE))
+	var scene: PackedScene = load(path)
 	if scene == null:
 		return
 	guardian = scene.instantiate() as Node3D
@@ -72,6 +115,12 @@ func _spawn_guardian() -> void:
 	var host := get_parent()
 	host.add_child(guardian)
 	guardian.global_position = position + Vector3(0.0, 0.0, 0.0)
+	# 不死护法：在场地一角摆一个"飞升者住所"的结界圈
+	if guardian_kind == "undying" and guardian.has_method("set_seal"):
+		var seal := position + Vector3(barrier_forward * 0.45, 0.0, 7.0)
+		guardian.set_seal(seal, 3.0)
+		_build_seal_ring(seal, 3.0)
+	_guardian_kind = guardian_kind
 	GuardianFx.shockwave(host, position, 3.2, Elements.tint(element))
 	GuardianFx.dust(host, position)
 

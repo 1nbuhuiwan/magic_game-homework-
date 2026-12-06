@@ -224,7 +224,7 @@ func _place_landmarks() -> void:
 		halls.append(Vector3(x, 0.0, zr + side * off))
 	# 三道护法祭坛：**压在路中间**，屏障才能横着拦住去路；彼此隔开 1/4 张图左右。
 	guardians.clear()
-	for frac in [0.34, 0.60, 0.82]:
+	for frac in [0.26, 0.46, 0.66, 0.86]:
 		var gx: float = lerpf(br.x, br.y, frac)
 		guardians.append(Vector3(gx, 0.0, route_z(gx)))
 	hidden = Vector3(br.x + 26.0, 0.0, route_z(br.x + 26.0) - (ROUTE_HALF + 8.0))

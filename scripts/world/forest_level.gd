@@ -43,6 +43,8 @@ var arenas: Array = []
 var guardians_cleared: int = 0
 var _arena_active: bool = false
 var _gate: Node3D = null
+## 四处魔法殿堂（ForestPowers 的四个 id）
+var halls: Array = []
 
 
 func is_new_forest() -> bool:
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_build_guardians()
 	_build_hidden_cache()
 	_build_temple_gate()
+	ForestPowers.power_granted.connect(func(_id: String) -> void: _try_open_temple_gate())
 	_spawn_enemies()
 
 
@@ -243,19 +246,27 @@ func _place_player() -> void:
 		player.global_position = map.spawn
 
 
+## 四处魔法殿堂：树 / 河 / 动物 / 秘法（顺序固定，位置由生成器给）。
+const HALL_POWERS := ["tree", "river", "beast", "arcane"]
+
+
 func _build_halls() -> void:
-	for i in mini(map.halls.size(), Mage.all.size()):
+	halls.clear()
+	for i in mini(map.halls.size(), HALL_POWERS.size()):
 		var hall := Area3D.new()
 		hall.set_script(HALL_SCRIPT)
-		hall.set("element_index", i)
+		hall.set("power_id", HALL_POWERS[i])
 		hall.position = map.halls[i]
 		add_child(hall)
+		halls.append(hall)
 
 
 ## 沿途三道护法祭坛。屏障宽度按该处的林带宽度算，保证整条路都被拦住。
-const GUARDIAN_NAMES := ["石卫·燧", "石卫·霜", "石卫·岚"]
-const GUARDIAN_ELEMENTS := [Elements.Kind.FIRE, Elements.Kind.ICE, Elements.Kind.WIND]
-const GUARDIAN_HEALTH := [320.0, 380.0, 460.0]
+## 四位护法（对应 docs/art/guardians/ 的四份标准）
+const GUARDIAN_KINDS := ["tree", "archmage", "soul", "undying"]
+const GUARDIAN_NAMES := ["树木护法", "高阶魔法护法", "灵魂护法", "不死护法"]
+const GUARDIAN_ELEMENTS := [Elements.Kind.WIND, Elements.Kind.NONE, Elements.Kind.ICE, Elements.Kind.NONE]
+const GUARDIAN_HEALTH := [320.0, 380.0, 420.0, 520.0]
 
 
 func _build_guardians() -> void:
@@ -266,6 +277,7 @@ func _build_guardians() -> void:
 		arena.set_script(GUARDIAN_SCRIPT)
 		arena.set("index", i)
 		arena.set("guardian_name", GUARDIAN_NAMES[i % GUARDIAN_NAMES.size()])
+		arena.set("guardian_kind", GUARDIAN_KINDS[i % GUARDIAN_KINDS.size()])
 		arena.set("element", GUARDIAN_ELEMENTS[i % GUARDIAN_ELEMENTS.size()])
 		arena.set("max_health", GUARDIAN_HEALTH[i % GUARDIAN_HEALTH.size()])
 		arena.set("barrier_half", map.band_half(pos.x) + 10.0)
@@ -290,9 +302,18 @@ func _on_arena_cleared(index: int) -> void:
 	_arena_active = false
 	guardians_cleared += 1
 	print("[护法] 第 %d 位倒下（%d/%d）" % [index + 1, guardians_cleared, arenas.size()])
-	if guardians_cleared >= arenas.size():
-		_open_temple_gate()
-		EventBus.camera_shake_requested.emit(0.4, 0.5)
+	_try_open_temple_gate()
+
+
+## 开门条件：四位护法全部倒下 + 四种自然力量全部拿到（原文：集齐四力才能进圣殿）。
+func _try_open_temple_gate() -> void:
+	if guardians_cleared < arenas.size():
+		return
+	if not ForestPowers.all_collected():
+		print("[圣殿] 护法已清，但还差 %d 种自然力量" % (4 - ForestPowers.count()))
+		return
+	_open_temple_gate()
+	EventBus.camera_shake_requested.emit(0.4, 0.5)
 
 
 func _open_temple_gate() -> void:
@@ -311,9 +332,13 @@ func current_guardian() -> Node3D:
 	return null
 
 
-## 圣殿门交互前的状态：还剩几位护法。
+## 圣殿门交互前的状态：还剩几位护法 / 还差几种力量。
 func guardians_left() -> int:
 	return maxi(0, arenas.size() - guardians_cleared)
+
+
+func powers_left() -> int:
+	return maxi(0, 4 - ForestPowers.count())
 
 
 func _build_hidden_cache() -> void:
@@ -374,5 +399,11 @@ func _pick_spawn_point() -> Vector3:
 		if player != null and p.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
 			continue
 		return p
-	# 兜底：出生点附近的一块空地（出生点本身一定在地图里）
-	return map.spawn + Vector3(6.0, 0.0, 0.0)
+	# 兜底：出生点附近扫一圈，取第一个"能站且不贴水"的点（别直接 +6m，可能贴河）
+	for r in [4.0, 6.0, 8.0, 10.0]:
+		for k in 8:
+			var a: float = k * TAU / 8.0
+			var q: Vector3 = map.spawn + Vector3(cos(a) * r, 0.0, sin(a) * r)
+			if map.is_walkable(q):
+				return q
+	return map.spawn

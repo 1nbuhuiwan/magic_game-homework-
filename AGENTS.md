@@ -2,7 +2,7 @@
 
 > 一句话：**Godot 4.7.2 + GDScript 的 2.5D 割草游戏**（Mage Odyssey）。
 > 这份是操作手册；领域词汇在 [GLOSSARY.md](GLOSSARY.md)，写代码的硬约定在
-> [docs/技术约定.md](docs/技术约定.md)，"加东西的配方"在 [docs/开发指南.md](docs/开发指南.md)。
+> [docs/tech/技术约定.md](docs/tech/技术约定.md)，"加东西的配方"在 [docs/tech/开发指南.md](docs/tech/开发指南.md)。
 
 ## 0. 先跑这两条
 
@@ -43,9 +43,9 @@ make ci       # = check + test（CI 跑的就是这一条）
 ## 3. 动手之前读什么
 
 1. [GLOSSARY.md](GLOSSARY.md) —— 一个东西只有一个名字；`make terms` 会检查旧称。
-2. [docs/技术约定.md](docs/技术约定.md) —— 广告牌、alpha cut、阴影剔除、桥面高度这些坑。
+2. [docs/tech/技术约定.md](docs/tech/技术约定.md) —— 广告牌、alpha cut、阴影剔除、桥面高度这些坑。
 3. [tests/README.md](tests/README.md) —— **接缝表**：哪个能力归哪个套件、套件不覆盖什么。
-4. [docs/开发指南.md](docs/开发指南.md) —— 加维度/主角/敌人/魔法书/UI/数值/测试的配方。
+4. [docs/tech/开发指南.md](docs/tech/开发指南.md) —— 加维度/主角/敌人/魔法书/UI/数值/测试的配方。
 
 ## 4. 测试怎么写
 
@@ -84,10 +84,10 @@ make ci       # = check + test（CI 跑的就是这一条）
 
 | 我想…… | 去哪 |
 | --- | --- |
-| 加一个维度 / 一位主角 | [docs/开发指南.md](docs/开发指南.md)「加一个维度」 |
+| 加一个维度 / 一位主角 | [docs/tech/开发指南.md](docs/tech/开发指南.md)「加一个维度」 |
 | 加敌人 / 魔法书 / UI 面板 | 同上对应小节 |
 | 改键位 | `tests/suites/input_map_test.gd`（先红）→ `project.godot` → README/玩法教学 |
 | 改存档字段 | `scripts/core/save_system.gd` + `save_system_test` |
-| 改美术/UI 资源 | [docs/skills/godot-pixel-asset-acceptance/](docs/skills/godot-pixel-asset-acceptance/) |
-| 查为什么这么设计 | [docs/adr/](docs/adr/)（ADR）、[docs/技术约定.md](docs/技术约定.md) |
-| 看还没做什么 | [docs/路线图.md](docs/路线图.md) |
+| 改美术/UI 资源 | [docs/tech/skills/godot-pixel-asset-acceptance/](docs/tech/skills/godot-pixel-asset-acceptance/) |
+| 查为什么这么设计 | [docs/tech/adr/](docs/tech/adr/)（ADR）、[docs/tech/技术约定.md](docs/tech/技术约定.md) |
+| 看还没做什么 | [docs/design/路线图.md](docs/design/路线图.md) |

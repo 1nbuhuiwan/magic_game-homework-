@@ -47,10 +47,18 @@ STATE_VERSION = 1
 
 #: 默认要发布的 Markdown（相对仓库根目录）
 DEFAULT_DOCS = (
-    "docs/玩法教学.md",
-    "docs/游戏说明.md",
-    "docs/关卡设计手册.md",
-    "docs/美术标准.md",
+    "docs/design/玩法教学.md",
+    "docs/design/游戏说明.md",
+    "docs/design/关卡设计手册.md",
+    "docs/art/角色美术标准.md",
+    "docs/art/怪物美术标准.md",
+    "docs/art/森林环境美术标准.md",
+    "docs/art/guardians/00-护法总则.md",
+    "docs/art/guardians/01-树木护法.md",
+    "docs/art/guardians/02-高阶魔法护法.md",
+    "docs/art/guardians/03-灵魂护法.md",
+    "docs/art/guardians/04-不死护法.md",
+    "docs/art/halls/魔法殿堂美术标准.md",
     "HANDOFF.md",
 )
 

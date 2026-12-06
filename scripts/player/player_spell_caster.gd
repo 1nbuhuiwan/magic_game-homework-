@@ -61,7 +61,7 @@ func _process(delta: float) -> void:
 
 	# 森林：完全手动。K 普攻；J 单按一次、按住自动按冷却连发。
 	if _is_forest():
-		_forest_process()
+		_forest_process(delta)
 		return
 
 	# K：手动挥骨刀。**不看法术冷却**，只受那个很短的挥刀间隔限制，
@@ -123,7 +123,14 @@ func _is_forest() -> bool:
 	return Dimensions.current_id == Dimensions.DEFAULT_ID and not HeroStats.active()
 
 
-func _forest_process() -> void:
+var _purify_cd: float = 0.0
+
+
+func _forest_process(delta: float) -> void:
+	_purify_cd = maxf(0.0, _purify_cd - delta)
+	# Q：净化咒（清负面 + 照亮灵魂护法 + 解除法术沉默）
+	if Input.is_action_just_pressed("hero_skill") and _purify_cd <= 0.0:
+		_purify()
 	# K：长按自动普通攻击，无元素、不推三数值。
 	if Input.is_action_pressed("scroll_cast") and _basic_cd <= 0.0:
 		_forest_attack(BASIC_SPELL, false, true)
@@ -355,3 +362,17 @@ func _nearest_enemy_in_arc(half_degrees: float, max_distance: float) -> Node3D:
 func _aim_enemy() -> Node3D:
 	var front := _nearest_enemy_in_arc(AIM_CONE_DEGREES, acquire_range)
 	return front if front != null else _nearest_enemy()
+
+
+## 净化咒：清掉自身负面状态、解除被偷/被寄生的法术、把附近的灵魂护法照出来 6 秒。
+## 两分钟一次的说法在森林版里先收成 20 秒冷却（手感优先）。
+func _purify() -> void:
+	_purify_cd = 20.0
+	Statuses.reset()
+	SpellBook.clear_silence()
+	for node in get_tree().get_nodes_in_group("soul_guardian"):
+		if node.has_method("reveal_for"):
+			node.reveal_for(6.0)
+	var p: Node3D = get_parent() as Node3D
+	if p != null:
+		GuardianFx.shockwave(p.get_parent(), p.global_position, 6.0, Color(0.85, 0.75, 1.0))
