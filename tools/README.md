@@ -65,7 +65,7 @@ Godot 工具一律**显式**运行，不进 `make test`，因为它们要写盘�
 - `feishu_sync.example.json`：配置样例；真实配置 `feishu_sync.config.json` 与状态文件
   `feishu_sync.json` 只在本地用（后者已 gitignore）。
 
-用法见 [docs/飞书同步说明.md](../docs/飞书同步说明.md)。
+用法见 [docs/飞书同步说明.md](../docs/process/飞书同步说明.md)。
 
 ## 约定
 
