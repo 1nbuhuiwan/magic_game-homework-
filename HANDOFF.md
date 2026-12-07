@@ -1057,3 +1057,23 @@ docs/screenshots/  所有截图（make shots 写这里）
 新增 `tests/suites/temple_gate_choice_test`（9 条）：用 holder 当 current_scene，
 真跑两遍"集力+清护法 → 按 F → 选①进圣殿 / 选②回选关界面并标记森林已通关"。
 全量 1077 条 / 18 个 Godot 套件，`make check` 全绿。
+
+### 2026-12-07 圣殿门崩溃的真正原因：DialogueSystem.say 不存在
+
+用户复现报错：`Invalid call. Nonexistent function 'say' in base 'Node' (dialogue_system.gd)`。
+`temple_gate.interact()` 在"门还锁着"的分支里调了 `DialogueSystem.say(...)`，但这个单例只有
+`start(dialogue_id)`（台词都在 json 里），根本没有 `say` → 一按 F 就抛错。
+
+- 给 `DialogueSystem` 补了 `say(speaker, text)`：临时一句话，走 `line_shown` → `advance()` → `dialogue_finished`，
+  不用建 json（这类系统提示不该占台词表）。
+- `temple_gate_choice_test` 加 4 条：刚进关卡门锁着 → 提示还差什么 → 按 F 弹提示不崩 → 提示能关掉。
+- 顺手用脚本扫了一遍所有单例的方法调用，确认没有第二个"调不存在的方法"。
+
+### 2026-12-07 补：护法祭坛"开局误触"（森林测试偶发 0 只怪）
+
+调试中发现另一个偶发问题：关卡 `_ready` 期间玩家可能还在默认位置，祭坛 Area3D 会把它当成
+"踩进范围"，于是开局就把 10 只怪全 retreat 掉（测试里表现为"开局就撒了一批怪 实际 0 只"）。
+
+- 祭坛 `_ready` 先 `monitoring = false`，等 0.6s（玩家摆到出生点后）再开；
+- `_on_body_entered` 加距离校验：只在玩家距离祭坛 ≤ trigger_radius × 1.6 时才认。
+

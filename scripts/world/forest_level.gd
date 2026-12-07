@@ -416,4 +416,12 @@ func _pick_spawn_point() -> Vector3:
 			if player != null and q.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
 				continue
 			return q
+	# 最后兜底：沿主路线找一个离玩家 ≥12m 的能站点（保证不会全刷在玩家脚下）
+	for i in range(map.path.size() - 1, -1, -1):
+		var cell: Vector2i = map.path[i]
+		var q2: Vector3 = map.cell_center(cell.x, cell.y)
+		if player != null and q2.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
+			continue
+		if map.is_walkable(q2):
+			return q2
 	return map.spawn

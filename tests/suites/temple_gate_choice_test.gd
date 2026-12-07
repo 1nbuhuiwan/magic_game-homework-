@@ -14,10 +14,40 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	await _case_locked_gate_hint()
 	await _case_enter_temple()
 	await _case_back_to_menu()
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
+
+
+## 门还锁着时按 F：弹一句提示（DialogueSystem.say），不能崩。
+func _case_locked_gate_hint() -> void:
+	GameState.reset_all()
+	ForestPowers.reset()
+	TempleProgress.cleared.clear()
+	Mage.set_loadout(0)
+	Dimensions.select("forest")
+	GameState.map_seed = 20261202
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	var f: Node = load(LEVEL).instantiate()
+	holder.add_child(f)
+	await _wait(0.8)
+	var level: Node = f.get_node("Level")
+	var gate: Node = level.get_node("TempleGate")
+	_check(not bool(gate.get("unlocked")), "刚进关卡门是锁着的")
+	var prompt: String = str(gate.get_prompt())
+	_check(prompt.contains("护法") or prompt.contains("力量"), "锁着时提示还差什么（%s）" % prompt)
+	gate.interact()
+	await _wait(0.1)
+	_check(DialogueSystem.is_active(), "锁着时按 F 弹出一句提示（不崩）")
+	DialogueSystem.advance()
+	await _wait(0.1)
+	_check(not DialogueSystem.is_active(), "提示能正常关掉")
+	holder.queue_free()
+	await _wait(0.2)
 
 
 ## 选「让我来结束这一切吧」→ 进 temple。

@@ -46,13 +46,18 @@ var _pedestal: Node3D
 func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 2          # 玩家身体在 layer 2（交互物件是 16，别搞混）
-	monitoring = true
+	# 先关监听：关卡 _ready 期间玩家可能还在默认位置，会误触
+	monitoring = false
 	var shape := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
 	sphere.radius = trigger_radius
 	shape.shape = sphere
 	add_child(shape)
 	body_entered.connect(_on_body_entered)
+	# 玩家摆好位置再开监听
+	await get_tree().create_timer(0.6).timeout
+	if is_inside_tree():
+		monitoring = true
 	_build_pedestal()
 	_build_barrier()
 	EventBus.enemy_died.connect(_on_enemy_died)
@@ -94,6 +99,9 @@ func _on_body_entered(body: Node3D) -> void:
 	if started_once or done:
 		return
 	if body == null or not body.is_in_group("player"):
+		return
+	# 距离校验：只认"真的站在祭坛附近"的玩家（首帧玩家还在默认位置时可能误触）
+	if body.global_position.distance_to(global_position) > trigger_radius * 1.6:
 		return
 	started_once = true
 	_set_barrier(true)
