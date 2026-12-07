@@ -59,6 +59,8 @@ var bridge_depth := 26.0
 
 var halls: Array[Vector3] = []
 var guardians: Array[Vector3] = []
+## 元素微精灵祭坛（给 Mage.acquire 的加护，和给自然力量的殿堂分开）
+var spirits: Array[Vector3] = []
 var hidden := Vector3.ZERO
 var tree_spots: Array[Dictionary] = []
 
@@ -81,6 +83,7 @@ func generate(p_size: Vector2i = DEFAULT_SIZE, p_seed: int = 1,
 	tree_spots.clear()
 	halls.clear()
 	guardians.clear()
+	spirits.clear()
 	bridges.clear()
 	path.clear()
 	route.clear()
@@ -222,7 +225,13 @@ func _place_landmarks() -> void:
 		var side := 1.0 if (i % 2 == 0) else -1.0
 		var off: float = ROUTE_HALF + 6.0 + float(i % 3) * 3.0
 		halls.append(Vector3(x, 0.0, zr + side * off))
-	# 三道护法祭坛：**压在路中间**，屏障才能横着拦住去路；彼此隔开 1/4 张图左右。
+	# 元素微精灵祭坛：贴着路边摆，和殿堂（18/38/58/78%）与护法（26/46/66/86%）错开
+	for i in 4:
+		var sx: float = lerpf(br.x, br.y, 0.10 + float(i) * 0.20)
+		var s_side: float = 1.0 if i % 2 == 0 else -1.0
+		spirits.append(Vector3(sx, 0.0, route_z(sx) + s_side * (ROUTE_HALF + 4.5)))
+
+	# 四座护法祭坛：**压在路中间**，屏障才能横着拦住去路；彼此隔开 1/4 张图左右。
 	guardians.clear()
 	for frac in [0.26, 0.46, 0.66, 0.86]:
 		var gx: float = lerpf(br.x, br.y, frac)

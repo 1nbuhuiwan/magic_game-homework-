@@ -1076,3 +1076,14 @@ docs/screenshots/  所有截图（make shots 写这里）
 
 - 祭坛 `_ready` 先 `monitoring = false`，等 0.6s（玩家摆到出生点后）再开；
 - `_on_body_entered` 加距离校验：只在玩家距离祭坛 ≤ trigger_radius × 1.6 时才认。
+
+### 2026-12-07 补回元素微精灵祭坛
+
+用户报"获得微精灵加护的交互物不见了"。根因：7b5e89d 把"元素殿堂"改造成"魔法殿堂（自然力量）"时，
+`Mage.acquire()` 那条线被整段换掉，森林里就没有再加元素加护的地方了。
+
+- 新增 `scripts/world/spirit_shrine.gd`（元素微精灵祭坛，原 element hall 的实现），
+  `forest_map.gd` 的 `spirits` 四处（10/30/50/70%，路侧 ±4.5m），`forest_level._build_spirits()` 造出来。
+- 两套交互物分工写进 `docs/design/关卡设计手册.md` 与 `docs/art/森林环境美术标准.md`：
+  殿堂 = 自然力量（ForestPowers），祭坛 = 元素加护（Mage.acquire）。
+- `guardian_arena_test` +6 条：四处祭坛、元素顺序、初始微精灵显示"已获得"、交互 1 号祭坛真的多一个加护、重复交互不加。

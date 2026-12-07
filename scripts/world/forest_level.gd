@@ -15,6 +15,7 @@ const DIRT_TEX := "res://assets/sprites/path.png"
 const TREE_SCENE := preload("res://scenes/props/tree.tscn")
 
 const HALL_SCRIPT := preload("res://scripts/world/micro_spirit_hall.gd")
+const SPIRIT_SCRIPT := preload("res://scripts/world/spirit_shrine.gd")
 const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
 const GUARDIAN_SCRIPT := preload("res://scripts/world/guardian_shrine.gd")
 const HIDDEN_SCRIPT := preload("res://scripts/world/hidden_cache.gd")
@@ -45,6 +46,8 @@ var _arena_active: bool = false
 var _gate: Node3D = null
 ## 四处魔法殿堂（ForestPowers 的四个 id）
 var halls: Array = []
+## 四处元素微精灵祭坛（Mage 的四个元素加护）
+var spirits: Array = []
 
 
 func is_new_forest() -> bool:
@@ -83,6 +86,7 @@ func _ready() -> void:
 	_build_spawn_ring()
 	_place_player()
 	_build_halls()
+	_build_spirits()
 	_build_guardians()
 	_build_hidden_cache()
 	_build_temple_gate()
@@ -267,6 +271,18 @@ const GUARDIAN_KINDS := ["tree", "archmage", "soul", "undying"]
 const GUARDIAN_NAMES := ["树木护法", "高阶魔法护法", "灵魂护法", "不死护法"]
 const GUARDIAN_ELEMENTS := [Elements.Kind.WIND, Elements.Kind.NONE, Elements.Kind.ICE, Elements.Kind.NONE]
 const GUARDIAN_HEALTH := [320.0, 380.0, 420.0, 520.0]
+
+
+## 元素微精灵祭坛：四个元素各一座（Mage.acquire 的加护）。
+func _build_spirits() -> void:
+	spirits.clear()
+	for i in mini(map.spirits.size(), Mage.all.size()):
+		var shrine := Area3D.new()
+		shrine.set_script(SPIRIT_SCRIPT)
+		shrine.set("element_index", i)
+		shrine.position = map.spirits[i]
+		add_child(shrine)
+		spirits.append(shrine)
 
 
 func _build_guardians() -> void:
