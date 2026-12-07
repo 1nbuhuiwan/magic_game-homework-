@@ -144,103 +144,6 @@ def bless_fx(elem: str, i: int) -> Image.Image:
 # ── 魔法殿堂 ───────────────────────────────────────────────────────────
 
 
-def hall_wall(theme: str) -> Image.Image:
-    t = THEMES[theme]
-    big, d = frame(64, 64)
-    d.rectangle((0, 0, 64 * SS, 64 * SS), fill=c(t["wall"]))
-    rnd = random.Random(hash(theme) & 0xFFFF)
-    # 石砖：4 行错缝
-    for row in range(4):
-        y0 = row * 16
-        offset = 0 if row % 2 == 0 else 16
-        for col in range(-1, 5):
-            x0 = col * 32 + offset
-            d.rectangle(((x0 + 1) * SS, (y0 + 1) * SS, (x0 + 31) * SS, (y0 + 15) * SS),
-                        outline=c(t["wall_d"]), width=SS)
-            if rnd.random() < 0.5:
-                d.rectangle(((x0 + 4) * SS, (y0 + 5) * SS, (x0 + 12) * SS, (y0 + 7) * SS),
-                            fill=c(t["wall_d"]))
-    # 主题点缀
-    if theme == "tree":
-        for _ in range(6):
-            x = rnd.randrange(4, 60)
-            y = rnd.randrange(4, 60)
-            d.rectangle((x * SS, y * SS, (x + 3) * SS, (y + 2) * SS), fill=c((110, 130, 70)))
-    elif theme == "river":
-        for _ in range(4):
-            y = rnd.randrange(6, 58)
-            d.line((0, y * SS, 64 * SS, (y + 2) * SS), fill=c(t["acc"], 90), width=2 * SS)
-    elif theme == "beast":
-        for _ in range(3):
-            x = rnd.randrange(6, 50)
-            y = rnd.randrange(6, 50)
-            line(d, [(x, y), (x + 8, y + 4), (x + 4, y + 8)], t["acc"], 1)
-    else:  # arcane
-        for _ in range(3):
-            x = rnd.randrange(6, 54)
-            y = rnd.randrange(6, 54)
-            rrect(d, x, y, x + 6, y + 6, t["acc"], r=1)
-    return big
-
-
-def hall_roof(theme: str) -> Image.Image:
-    t = THEMES[theme]
-    big, d = frame(64, 64)
-    d.rectangle((0, 0, 64 * SS, 64 * SS), fill=c(t["roof"]))
-    # 瓦片：横条 + 竖缝
-    for row in range(4):
-        y0 = row * 16
-        d.line((0, y0 * SS, 64 * SS, y0 * SS), fill=c((0, 0, 0, 60)), width=SS)
-        for col in range(4):
-            x0 = col * 16 + (8 if row % 2 else 0)
-            d.line((x0 * SS, y0 * SS, x0 * SS, (y0 + 16) * SS), fill=c((0, 0, 0, 45)), width=SS)
-            d.line(((x0 + 2) * SS, (y0 + 2) * SS, (x0 + 14) * SS, (y0 + 2) * SS),
-                   fill=c(t["acc"], 70), width=SS)
-    return big
-
-
-def hall_ornament(theme: str) -> Image.Image:
-    t = THEMES[theme]
-    big, d = frame(128, 128)
-    if theme == "tree":
-        # 树冠
-        for (x, y, r) in ((64, 54, 30), (44, 66, 22), (84, 66, 22), (64, 78, 26)):
-            ell(d, x - r, y - r, x + r, y + r, (96, 140, 64))
-        for (x, y, r) in ((60, 46, 16), (76, 60, 12), (48, 62, 10)):
-            ell(d, x - r, y - r, x + r, y + r, (128, 176, 88))
-        for (x, y) in ((64, 54), (44, 66), (84, 66)):
-            d.rectangle((x * SS, y * SS, (x + 3) * SS, (y + 3) * SS), fill=c(t["acc"]))
-    elif theme == "river":
-        # 水柱 + 水花
-        poly(d, [(58, 116), (70, 116), (74, 40), (54, 40)], (90, 170, 220))
-        poly(d, [(61, 116), (67, 116), (69, 46), (59, 46)], (170, 225, 255))
-        for k in range(5):
-            a = k * math.tau / 5
-            x = 64 + math.cos(a) * 20
-            y = 34 + math.sin(a) * 10
-            ell(d, x - 5, y - 5, x + 5, y + 5, (150, 210, 240))
-    elif theme == "beast":
-        # 兽骨图腾：头骨 + 两根角
-        ell(d, 44, 34, 84, 82, (232, 220, 190))
-        ell(d, 50, 44, 62, 58, (60, 54, 44))
-        ell(d, 66, 44, 78, 58, (60, 54, 44))
-        poly(d, [(44, 40), (30, 20), (40, 18), (52, 34)], (232, 220, 190))
-        poly(d, [(84, 40), (98, 20), (88, 18), (76, 34)], (232, 220, 190))
-        poly(d, [(58, 70), (70, 70), (64, 82)], (200, 186, 156))
-    else:
-        # 符文法阵
-        for r in (34, 24, 14):
-            d.ellipse(((64 - r) * SS, (64 - r) * SS, (64 + r) * SS, (64 + r) * SS),
-                      outline=c(t["acc"]), width=SS)
-        for k in range(6):
-            a = k * math.tau / 6
-            x = 64 + math.cos(a) * 30
-            y = 64 + math.sin(a) * 30
-            rrect(d, x - 3, y - 3, x + 3, y + 3, (230, 215, 255), r=1)
-        poly(d, [(64, 44), (76, 64), (64, 84), (52, 64)], (200, 170, 255))
-    return big
-
-
 def power_fx(theme: str, i: int) -> Image.Image:
     """获得力量：光柱升起 + 主题符号环绕 → 收束（6 帧，192×192）。"""
     t = THEMES[theme]
@@ -287,9 +190,6 @@ def main() -> None:
         for i in range(6):
             save(bless_fx(elem, i), FX_SHRINE / ("bless_%s_%02d.png" % (elem, i))); n += 1
     for theme in THEMES:
-        save(hall_wall(theme), HALL_DIR / ("hall_%s_wall.png" % theme)); n += 1
-        save(hall_roof(theme), HALL_DIR / ("hall_%s_roof.png" % theme)); n += 1
-        save(hall_ornament(theme), HALL_DIR / ("hall_%s_ornament.png" % theme)); n += 1
         save(hall_sprite(theme), HALL_DIR / ("hall_%s_2d.png" % theme)); n += 1
         for i in range(6):
             save(power_fx(theme, i), FX_HALL / ("power_%s_%02d.png" % (theme, i))); n += 1
@@ -311,7 +211,7 @@ def hall_sprite(theme: str) -> Image.Image:
     big, d = frame(256, 256)
 
     # 地面阴影
-    ell(d, 40, 228, 216, 248, (18, 20, 24, 60))
+    ell(d, 44, 228, 212, 246, (18, 20, 24, 45))
     # 台基（三级）
     poly(d, [(24, 214), (232, 214), (240, 226), (16, 226)], (74, 70, 64))
     poly(d, [(36, 200), (220, 200), (232, 214), (24, 214)], (108, 102, 92))
@@ -360,7 +260,9 @@ def hall_sprite(theme: str) -> Image.Image:
         rrect(d, x + 2, 122, x + 14, 166, (acc[0], acc[1], acc[2], 120), r=1)
     # 屋顶：两层（檐 + 坡）+ 瓦片
     poly(d, [(30, 96), (226, 96), (204, 72), (52, 72)], roof)
-    poly(d, [(30, 96), (226, 96), (218, 102), (38, 102)], t["wall_d"])
+    # 檐口：比屋顶暗一档，做出厚度
+    poly(d, [(26, 92), (230, 92), (226, 100), (30, 100)], t["wall_d"])
+    poly(d, [(30, 100), (226, 100), (218, 106), (38, 106)], (0, 0, 0, 40))
     for i in range(9):
         x = 40 + i * 22
         line(d, [(x, 74), (x, 96)], (0, 0, 0, 60), 1)

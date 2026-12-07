@@ -56,18 +56,13 @@ func _setup() -> void:
 	_check(ForestPowers.count() == 4, "四处殿堂都拿到力量（%d/4）" % ForestPowers.count())
 	# 殿堂美术：墙面/屋顶贴图 + 顶饰立绘 + 获得力量的演出
 	var hall0: Node3D = _level.halls[0]
-	var has_wall := false
-	var has_orn := false
+	var hall_art := false
 	for child in hall0.get_children():
-		if child is MeshInstance3D:
-			var m = (child as MeshInstance3D).material_override
-			if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
-				has_wall = true
 		if child is Sprite3D and (child as Sprite3D).texture != null:
-			has_orn = true
-	# 两种风格都算合格：2D = 整张立绘；3D = 墙面贴图 + 顶饰
-	var has_art := has_wall or has_orn
-	_check(has_art, "殿堂有自己的美术（2D 立绘或 3D 贴图）")
+			var tex_path: String = (child as Sprite3D).texture.resource_path
+			if tex_path.contains("_2d"):
+				hall_art = true
+	_check(hall_art, "殿堂用的是 2D 整张立绘")
 	_check(not get_tree().get_nodes_in_group("blessing_fx").is_empty(), "拿到力量时有演出特效")
 	_check(not get_tree().get_nodes_in_group("blessing_fx").is_empty(), "拿到力量时有演出特效")
 	_check(ForestPowers.all_collected(), "四种自然力量集齐")
