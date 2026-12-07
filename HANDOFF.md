@@ -1076,4 +1076,3 @@ docs/screenshots/  所有截图（make shots 写这里）
 
 - 祭坛 `_ready` 先 `monitoring = false`，等 0.6s（玩家摆到出生点后）再开；
 - `_on_body_entered` 加距离校验：只在玩家距离祭坛 ≤ trigger_radius × 1.6 时才认。
-
