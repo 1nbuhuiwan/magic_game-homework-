@@ -52,7 +52,22 @@ func _setup() -> void:
 	_check(ForestPowers.count() == 0, "开局一种力量都没有")
 	for h in _level.halls:
 		h.interact()
+	await _wait(0.1)
 	_check(ForestPowers.count() == 4, "四处殿堂都拿到力量（%d/4）" % ForestPowers.count())
+	# 殿堂美术：墙面/屋顶贴图 + 顶饰立绘 + 获得力量的演出
+	var hall0: Node3D = _level.halls[0]
+	var has_wall := false
+	var has_orn := false
+	for child in hall0.get_children():
+		if child is MeshInstance3D:
+			var m = (child as MeshInstance3D).material_override
+			if m is StandardMaterial3D and (m as StandardMaterial3D).albedo_texture != null:
+				has_wall = true
+		if child is Sprite3D and (child as Sprite3D).texture != null:
+			has_orn = true
+	_check(has_wall, "殿堂墙面用了像素贴图")
+	_check(has_orn, "殿堂有顶饰立绘")
+	_check(not get_tree().get_nodes_in_group("blessing_fx").is_empty(), "拿到力量时有演出特效")
 	_check(ForestPowers.all_collected(), "四种自然力量集齐")
 
 	# 1.5) 元素微精灵祭坛（给 Mage 加护，和给自然力量的殿堂分开）
@@ -64,13 +79,20 @@ func _setup() -> void:
 	var acquired_before: int = Mage.acquired.size()
 	# 初始选的是 0 号微精灵 → 0 号祭坛显示"已获得"，拿不到新的；1 号能拿到
 	_check(String(_level.spirits[0].get_prompt()).contains("已获得"), "初始微精灵的祭坛显示已获得")
+	var shrine_sprite := false
+	for child in _level.spirits[1].get_children():
+		if child is Sprite3D and (child as Sprite3D).texture != null:
+			shrine_sprite = true
+	_check(shrine_sprite, "祭坛有自己的立绘")
 	_level.spirits[1].interact()
 	await _wait(0.1)
+	_check(not get_tree().get_nodes_in_group("blessing_fx").is_empty(), "获得加护时有演出特效")
 	_check(Mage.acquired.size() == acquired_before + 1,
 			"交互 1 号祭坛后多一个加护（%d → %d）" % [acquired_before, Mage.acquired.size()])
 	_check(Mage.is_acquired(1), "冰/第二位微精灵真的进了已获得列表")
 	_level.spirits[1].interact()
 	await _wait(0.1)
+	_check(not get_tree().get_nodes_in_group("blessing_fx").is_empty(), "获得加护时有演出特效")
 	_check(Mage.acquired.size() == acquired_before + 1, "重复交互不会重复加")
 
 	# 2) 四位护法：种类 / 名字 / 血量

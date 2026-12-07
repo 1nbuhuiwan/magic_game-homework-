@@ -1087,3 +1087,13 @@ docs/screenshots/  所有截图（make shots 写这里）
 - 两套交互物分工写进 `docs/design/关卡设计手册.md` 与 `docs/art/森林环境美术标准.md`：
   殿堂 = 自然力量（ForestPowers），祭坛 = 元素加护（Mage.acquire）。
 - `guardian_arena_test` +6 条：四处祭坛、元素顺序、初始微精灵显示"已获得"、交互 1 号祭坛真的多一个加护、重复交互不加。
+
+### 2026-12-07 殿堂 / 祭坛美术实装（含交互演出）
+
+- 新生成器 `tools/gen_halls_shrines.py`（Pillow）：4 张祭坛立绘 96×128、4 套殿堂墙/顶/顶饰贴图、
+  两套 6 帧演出（`fx/shrine/bless_*`、`fx/hall/power_<theme>_*`），共 64 个文件。
+- `spirit_shrine.gd`：改用立绘（元素色晶体），获得加护时播 `BlessingFx.shrine_bless()`（祭坛 + 玩家各一次）。
+- `micro_spirit_hall.gd`：改成 3D 低模 + 像素贴图（墙/顶/门/顶饰/内部光），获得力量时播 `BlessingFx.hall_power()`。
+- 新 `scripts/fx/blessing_fx.gd`：6 帧演出播放器（billboard，播完自毁，组 `blessing_fx` 供测试断言）。
+- 文档：`docs/art/halls/` 补实装与演出分镜（§9/§10）；新增 `docs/art/shrines/元素微精灵祭坛美术标准.md`（含演出分镜）。
+- 测试：guardian_arena_test +6 条（殿堂贴图/顶饰/力量演出、祭坛立绘/加护演出）。

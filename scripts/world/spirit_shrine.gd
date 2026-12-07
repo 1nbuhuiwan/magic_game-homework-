@@ -10,7 +10,7 @@ extends Area3D
 
 var _taken := false
 var _label: Label3D
-var _mat: StandardMaterial3D
+var _sprite: Sprite3D
 
 
 func _ready() -> void:
@@ -24,23 +24,21 @@ func _ready() -> void:
 	add_child(shape)
 
 	var data := _data()
-	var color := Elements.ui_color(data.spell.element if data != null and data.spell != null
+	var elem_name := Elements.palette_name(data.spell.element if data != null and data.spell != null
 			else Elements.Kind.NONE)
-	var mesh := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = 0.35
-	cyl.bottom_radius = 1.3
-	cyl.height = 2.6
-	cyl.radial_segments = 6
-	mesh.mesh = cyl
-	mesh.position.y = 1.3
-	_mat = StandardMaterial3D.new()
-	_mat.albedo_color = color.darkened(0.2)
-	_mat.emission_enabled = true
-	_mat.emission = color
-	_mat.emission_energy_multiplier = 1.1
-	mesh.material_override = _mat
-	add_child(mesh)
+	var tex_path := "res://assets/sprites/environment/forest/shrines/shrine_%s.png" % elem_name
+	# 立绘：底座 + 浮空晶体（96×128，脚底锚点在底边）
+	var sprite := Sprite3D.new()
+	if ResourceLoader.exists(tex_path):
+		sprite.texture = load(tex_path)
+	sprite.pixel_size = 0.021
+	sprite.offset = Vector2(0, 64)
+	sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.cast_shadow = 0
+	add_child(sprite)
+	_sprite = sprite
 
 	_label = Label3D.new()
 	_label.font_size = 48
@@ -66,11 +64,13 @@ func _refresh() -> void:
 	if _taken:
 		_label.text = "%s · 已获得" % data.display_name
 		_label.modulate = Color(0.75, 0.85, 0.75)
-		_mat.emission_energy_multiplier = 0.25
+		if _sprite != null:
+			_sprite.modulate = Color(0.62, 0.64, 0.60)
 	else:
 		_label.text = "%s · [F] 获得加护" % data.display_name
 		_label.modulate = Color.WHITE
-		_mat.emission_energy_multiplier = 1.4
+		if _sprite != null:
+			_sprite.modulate = Color.WHITE
 
 
 func get_prompt() -> String:
@@ -89,6 +89,11 @@ func interact() -> void:
 	if data == null:
 		return
 	_taken = true
+	# 演出：祭坛脚下光环爆开 → 玩家身上再爆一次（分镜见美术标准）
+	BlessingFx.shrine_bless(get_parent(), global_position)
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and player.get_parent() != null:
+		BlessingFx.shrine_bless(player.get_parent(), player.global_position)
 	# 只有真拿到才广播（以前 acquire 失败也报"获得加护"，见 M16）
 	if Mage.acquire(element_index):
 		EventBus.micro_spirit_acquired.emit(data.display_name)
