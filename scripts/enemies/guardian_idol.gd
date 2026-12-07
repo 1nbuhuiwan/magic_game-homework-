@@ -12,6 +12,8 @@ class_name GuardianIdol
 ## 重写 `_update_movement()`，把 `_update_contact_attack()` 关掉（接触不伤人，全靠招式）。
 
 @export var display_name: String = "石卫"
+## 专属特效目录（fx/guardian/<fx_theme>/），四位护法各一套
+@export var fx_theme: String = ""
 @export var slam_damage: float = 18.0
 @export var slam_radius: float = 4.5
 @export var beam_damage: float = 12.0
@@ -37,12 +39,18 @@ var _fx_variant: String = ""
 func _ready() -> void:
 	# ⚠️ 必须在 super() 之前定好：基类 _ready 里要按变体目录建帧。
 	sprite_variant = _variant_for(element)
+	# 只有"石卫"那套立绘有 frost/wind 子目录；四护法各自的立绘是独立文件夹
+	if sprite_variant != "":
+		var dir := "res://assets/sprites/monsters/%s/%s" % [monster_id, sprite_variant]
+		if DirAccess.open(dir) == null:
+			sprite_variant = ""
 	tint_sprite = false          # 立绘自带配色，不要再乘元素色
 	_fx_variant = sprite_variant
 	super()
-	# v2 交付的 death_02..05 是**站立姿势**（导出错行）：只保留"闪白 → 碎石"两帧，
-	# 否则死亡动画会先塌成一堆、再站起来（2026-12-05 实装发现，已反馈美术）。
-	_trim_death_frames()
+	# 旧的"石卫"占位立绘 death_02..05 是站立姿势（导出错行），只保留两帧；
+	# 四位护法自己的立绘 death 是完整的 6 帧，不能裁。
+	if monster_id == "guardian":
+		_trim_death_frames()
 	add_to_group("boss")
 	_tint = Elements.tint(element)
 	_play_anim("spawn")

@@ -238,3 +238,39 @@ static func rubble(parent: Node, pos: Vector3, variant: String = "") -> void:
 	var tw := s.create_tween()
 	tw.tween_property(s, "modulate:a", 0.0, 1.0).set_delay(2.0)
 	tw.tween_callback(s.queue_free)
+
+
+## 播放四护法各自的专属特效（资源在 fx/guardian/<variant>/<name>_NN.png）。
+## flat = 平铺在地面（环 / 裂痕 / 法阵），false = 面向镜头（飞出的面具 / 烟雾）。
+static func themed(name: String, parent: Node, pos: Vector3, variant: String,
+		pixel: float = 0.02, flat: bool = true, tint: Color = Color.WHITE) -> void:
+	if parent == null or variant == "":
+		return
+	var frames := _frames(name, 12, variant)
+	if frames.is_empty():
+		return
+	var s := AnimatedSprite3D.new()
+	var af := SpriteFrames.new()
+	af.add_animation("default")
+	for f in frames:
+		af.add_frame("default", f)
+	af.set_animation_speed("default", 14.0)
+	af.set_animation_loop("default", false)
+	s.sprite_frames = af
+	s.animation = "default"
+	s.billboard = BaseMaterial3D.BILLBOARD_DISABLED if flat else BaseMaterial3D.BILLBOARD_ENABLED
+	if flat:
+		s.rotation.x = -PI * 0.5
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.cast_shadow = 0
+	s.pixel_size = pixel
+	s.modulate = tint
+	s.add_to_group("guardian_fx")
+	parent.add_child(s)
+	s.global_position = Vector3(pos.x, 0.07, pos.z)
+	s.play("default")
+	var life := 0.12 + float(frames.size()) / 14.0
+	var tw := s.create_tween()
+	tw.tween_property(s, "modulate:a", 0.0, 0.3).set_delay(maxf(0.05, life - 0.3))
+	tw.tween_callback(s.queue_free)

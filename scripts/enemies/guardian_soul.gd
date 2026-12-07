@@ -24,6 +24,8 @@ func reveal_for(seconds: float) -> void:
 	revealed_left = maxf(revealed_left, seconds)
 	visible = true
 	GuardianFx.shockwave(get_parent(), global_position, 3.0, Color(0.78, 0.62, 1.0))
+	GuardianFx.themed("purify_burst", get_parent(), global_position, fx_theme, 0.02, true,
+			Color(0.9, 0.8, 1.0))
 
 
 func is_revealed() -> bool:

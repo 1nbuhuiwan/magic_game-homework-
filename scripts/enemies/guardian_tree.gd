@@ -32,6 +32,8 @@ func _steal_spell() -> void:
 	SpellBook.silence_random(3.0)
 	steals += 1
 	GuardianFx.shockwave(get_parent(), global_position, 2.2, Color(0.85, 0.72, 0.35))
+	GuardianFx.themed("steal_beam", get_parent(), global_position, fx_theme, 0.02, false,
+			Color(1.0, 0.9, 0.55))
 	if steals >= 3 and withered_left <= 0.0:
 		_wither()
 
@@ -40,6 +42,7 @@ func _steal_spell() -> void:
 func _wither() -> void:
 	withered_left = 8.0
 	sprite.modulate = Color(0.72, 0.70, 0.62)
+	GuardianFx.themed("wither_leaves", get_parent(), global_position, fx_theme, 0.02, true)
 	EventBus.camera_shake_requested.emit(0.3, 0.3)
 
 

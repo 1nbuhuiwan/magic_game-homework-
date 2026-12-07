@@ -30,6 +30,8 @@ func _end() -> void:
 	super()
 	mana_gap_left = MANA_GAP_TIME
 	sprite.modulate = Color(0.62, 0.62, 0.66)
+	GuardianFx.themed("mana_gap_ring", get_parent(), global_position, fx_theme, 0.02, true,
+			Color(1.0, 0.92, 0.6))
 
 
 func in_mana_gap() -> bool:

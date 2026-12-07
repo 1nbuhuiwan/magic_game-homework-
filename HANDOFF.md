@@ -1029,3 +1029,13 @@ docs/screenshots/  所有截图（make shots 写这里）
 - 美术：四护法/四殿堂的**标准已出**，实机暂用石卫立绘占位（元素色区分），等美术按标准交付。
 
 **自检**：`guardian_arena_test` 重写为四殿堂 + 四护法（30 条）；`mapgen_test` 四祭坛；全量 **800 条 / 17 套件**；`make check` 全绿。
+
+### 2026-12-07 四位护法美术实装（guardians4_assets_v1）
+
+交付包 = 四套 112×112×40 帧 + 四套专属特效（tree/archmage/soul/undying），和四份美术标准的资源清单一一对应。
+
+- 资源：`assets/sprites/monsters/guardian_{tree,archmage,soul,undying}/`、`assets/sprites/fx/guardian/{tree,archmage,soul,undying}/`。
+- 场景：四个护法场景的 `monster_id` 改成各自的立绘目录；`GuardianIdol` 只对旧"石卫"套用 frost/wind 变体与 death 裁剪。
+- 特效：`GuardianFx.themed()` 新接口，按 `fx_theme` 播专属特效 —— 树木（steal_beam / wither_leaves）、
+  高阶魔法（mana_gap_ring）、灵魂（purify_burst）、不死（regrow / seal_ring / door_close）。
+- 契约：`monster_contract_test` 加四行（112×112、8 个动作），全量 629 条。

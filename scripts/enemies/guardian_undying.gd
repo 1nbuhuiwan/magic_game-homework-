@@ -46,6 +46,10 @@ func _seal() -> void:
 	if is_dead():
 		return
 	GuardianFx.shockwave(get_parent(), seal_center, seal_radius + 1.0, Color(0.95, 0.88, 0.6))
+	GuardianFx.themed("seal_ring", get_parent(), seal_center, fx_theme, 0.02, true,
+			Color(1.0, 0.95, 0.7))
+	GuardianFx.themed("door_close", get_parent(), seal_center, fx_theme, 0.02, false,
+			Color(1.0, 0.95, 0.7))
 	sealed.emit()
 	force_death()
 
@@ -83,3 +87,5 @@ func _regrow() -> void:
 	var tw := create_tween()
 	tw.tween_property(sprite, "modulate", Color.WHITE, 0.4)
 	GuardianFx.shockwave(get_parent(), global_position, 3.4, Color(0.55, 0.30, 0.85))
+	GuardianFx.themed("regrow", get_parent(), global_position, fx_theme, 0.02, true,
+			Color(0.8, 0.6, 1.0))
