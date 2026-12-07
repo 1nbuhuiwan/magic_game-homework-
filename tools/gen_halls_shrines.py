@@ -290,9 +290,108 @@ def main() -> None:
         save(hall_wall(theme), HALL_DIR / ("hall_%s_wall.png" % theme)); n += 1
         save(hall_roof(theme), HALL_DIR / ("hall_%s_roof.png" % theme)); n += 1
         save(hall_ornament(theme), HALL_DIR / ("hall_%s_ornament.png" % theme)); n += 1
+        save(hall_sprite(theme), HALL_DIR / ("hall_%s_2d.png" % theme)); n += 1
         for i in range(6):
             save(power_fx(theme, i), FX_HALL / ("power_%s_%02d.png" % (theme, i))); n += 1
     print("halls+shrines: %d files" % n)
+
+
+
+
+# ── 殿堂 · 2D 版本（整张立绘，给"2.5D 立绘建筑"对比用）──────────────────
+
+
+def hall_sprite(theme: str) -> Image.Image:
+    """256×256 正面立绘：台基 + 墙 + 门 + 屋顶 + 顶饰，四主题换色。"""
+    t = THEMES[theme]
+    wall = t["wall"]
+    wall_d = t["wall_d"]
+    roof = t["roof"]
+    acc = t["acc"]
+    big, d = frame(256, 256)
+
+    # 地面阴影
+    ell(d, 40, 228, 216, 248, (18, 20, 24, 60))
+    # 台基（三级）
+    poly(d, [(24, 214), (232, 214), (240, 226), (16, 226)], (74, 70, 64))
+    poly(d, [(36, 200), (220, 200), (232, 214), (24, 214)], (108, 102, 92))
+    poly(d, [(36, 200), (70, 200), (54, 214), (24, 214)], (140, 132, 118))
+    # 墙体
+    poly(d, [(52, 96), (204, 96), (220, 200), (36, 200)], wall_d)
+    poly(d, [(52, 96), (204, 96), (210, 200), (46, 200)], wall)
+    # 墙面砖缝（横 6 行 + 错缝竖线）
+    for row in range(6):
+        y = 104 + row * 16
+        line(d, [(46 + row * 1.6, y), (210 - row * 1.6, y)], wall_d, 1)
+        for col in range(6):
+            x = 52 + col * 28 + (14 if row % 2 else 0) + row * 1.6
+            if 52 <= x <= 202:
+                line(d, [(x, y), (x, y + 16)], wall_d, 1)
+    # 主题点缀
+    rnd = random.Random(hash(theme) & 0xFFFF)
+    if theme == "tree":
+        for _ in range(10):
+            x = rnd.randrange(56, 200)
+            y = rnd.randrange(100, 196)
+            d.rectangle((x * SS, y * SS, (x + 4) * SS, (y + 3) * SS), fill=c((110, 140, 74)))
+    elif theme == "river":
+        for _ in range(6):
+            y = rnd.randrange(100, 196)
+            line(d, [(52, y), (206, y + 3)], acc, 1)
+    elif theme == "beast":
+        for _ in range(5):
+            x = rnd.randrange(60, 190)
+            y = rnd.randrange(104, 190)
+            line(d, [(x, y), (x + 10, y + 5), (x + 5, y + 10)], acc, 1)
+    else:
+        for _ in range(6):
+            x = rnd.randrange(60, 190)
+            y = rnd.randrange(104, 190)
+            rrect(d, x, y, x + 7, y + 7, acc, r=1)
+    # 门（拱形）+ 门内光
+    poly(d, [(108, 200), (108, 152), (128, 138), (148, 152), (148, 200)], (44, 40, 36))
+    poly(d, [(112, 198), (112, 154), (128, 143), (144, 154), (144, 198)],
+         (acc[0], acc[1], acc[2], 150))
+    poly(d, [(118, 198), (118, 158), (128, 150), (138, 158), (138, 198)],
+         (255, 255, 255, 120))
+    # 两侧窄窗
+    for x in (64, 176):
+        rrect(d, x, 120, x + 16, 168, (52, 48, 44), r=2)
+        rrect(d, x + 2, 122, x + 14, 166, (acc[0], acc[1], acc[2], 120), r=1)
+    # 屋顶：两层（檐 + 坡）+ 瓦片
+    poly(d, [(30, 96), (226, 96), (204, 72), (52, 72)], roof)
+    poly(d, [(30, 96), (226, 96), (218, 102), (38, 102)], t["wall_d"])
+    for i in range(9):
+        x = 40 + i * 22
+        line(d, [(x, 74), (x, 96)], (0, 0, 0, 60), 1)
+    poly(d, [(52, 72), (204, 72), (128, 26)], roof)
+    for i in range(7):
+        x = 58 + i * 22
+        line(d, [(x, 70), (128 + (x - 128) * 0.2, 30)], (0, 0, 0, 55), 1)
+    # 屋脊高光
+    line(d, [(128, 26), (52, 72)], acc, 1)
+    line(d, [(128, 26), (204, 72)], acc, 1)
+    # 顶饰
+    if theme == "tree":
+        for (x, y, r) in ((128, 16, 12), (112, 22, 9), (144, 22, 9)):
+            ell(d, x - r, y - r, x + r, y + r, (110, 160, 74))
+        ell(d, 122, 8, 134, 18, (150, 196, 100))
+    elif theme == "river":
+        poly(d, [(120, 20), (136, 20), (140, 4), (116, 4)], (150, 210, 240))
+        poly(d, [(124, 20), (132, 20), (134, 8), (122, 8)], (222, 244, 255))
+    elif theme == "beast":
+        ell(d, 112, 2, 144, 26, (232, 220, 190))
+        ell(d, 118, 8, 126, 18, (60, 54, 44))
+        ell(d, 130, 8, 138, 18, (60, 54, 44))
+        poly(d, [(114, 6), (104, -6), (112, -8), (120, 4)], (232, 220, 190))
+        poly(d, [(142, 6), (152, -6), (144, -8), (136, 4)], (232, 220, 190))
+    else:
+        for r in (14, 9):
+            d.ellipse(((128 - r) * SS, (14 - r) * SS, (128 + r) * SS, (14 + r) * SS),
+                      outline=c(acc), width=SS)
+        poly(d, [(128, 4), (136, 14), (128, 24), (120, 14)], (222, 205, 255))
+    # 外描边（整体一圈暗边，像素画收边）
+    return big
 
 
 if __name__ == "__main__":

@@ -1097,3 +1097,13 @@ docs/screenshots/  所有截图（make shots 写这里）
 - 新 `scripts/fx/blessing_fx.gd`：6 帧演出播放器（billboard，播完自毁，组 `blessing_fx` 供测试断言）。
 - 文档：`docs/art/halls/` 补实装与演出分镜（§9/§10）；新增 `docs/art/shrines/元素微精灵祭坛美术标准.md`（含演出分镜）。
 - 测试：guardian_arena_test +6 条（殿堂贴图/顶饰/力量演出、祭坛立绘/加护演出）。
+
+### 2026-12-07 殿堂再出一版 2D（可切换）
+
+用户要求"再做一版 2D 的试试"。殿堂现在两种美术风格共存：
+
+- `hall_<theme>_2d.png` 256×256 整张像素立绘（台基/砖墙/拱门/两窗/两层屋顶/顶饰），
+  `micro_spirit_hall.gd` 新增 `@export var style := "2d"`，`"3d"` 保留原来的低模+贴图搭法。
+- 两版交互、演出（`BlessingFx.hall_power`）完全一致；`_refresh` 对 2D 用整体提亮、对 3D 用门/墙/灯。
+- 测试改成"2D 立绘或 3D 贴图都算有美术"，`guardian_arena_test` 42 条仍全过。
+- 文档：殿堂标准新增 §11（两版对比、结构图、切换方式）。
