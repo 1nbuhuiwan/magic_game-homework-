@@ -285,7 +285,7 @@ def main() -> None:
     for elem in ELEMENTS:
         save(shrine(elem), SHRINE_DIR / ("shrine_%s.png" % elem)); n += 1
         for i in range(6):
-            save(bless_fx(elem, i), FX_SHRINE / ("bless_%02d.png" % i)); n += 1
+            save(bless_fx(elem, i), FX_SHRINE / ("bless_%s_%02d.png" % (elem, i))); n += 1
     for theme in THEMES:
         save(hall_wall(theme), HALL_DIR / ("hall_%s_wall.png" % theme)); n += 1
         save(hall_roof(theme), HALL_DIR / ("hall_%s_roof.png" % theme)); n += 1

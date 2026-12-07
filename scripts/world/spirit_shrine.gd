@@ -51,6 +51,12 @@ func _ready() -> void:
 	_refresh()
 
 
+func _element_name() -> String:
+	var d := _data()
+	return Elements.palette_name(d.spell.element if d != null and d.spell != null
+			else Elements.Kind.NONE)
+
+
 func _data() -> MageData:
 	if element_index < 0 or element_index >= Mage.all.size():
 		return null
@@ -90,10 +96,10 @@ func interact() -> void:
 		return
 	_taken = true
 	# 演出：祭坛脚下光环爆开 → 玩家身上再爆一次（分镜见美术标准）
-	BlessingFx.shrine_bless(get_parent(), global_position)
+	BlessingFx.shrine_bless(get_parent(), global_position, _element_name())
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null and player.get_parent() != null:
-		BlessingFx.shrine_bless(player.get_parent(), player.global_position)
+		BlessingFx.shrine_bless(player.get_parent(), player.global_position, _element_name())
 	# 只有真拿到才广播（以前 acquire 失败也报"获得加护"，见 M16）
 	if Mage.acquire(element_index):
 		EventBus.micro_spirit_acquired.emit(data.display_name)

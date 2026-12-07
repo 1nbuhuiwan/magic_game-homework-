@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://0teocy2m6tsb"
-path="res://.godot/imported/bless_01.png-57ae29c564ff567ddf1fac661460fcd1.ctex"
+uid="uid://bp80nctot125x"
+path="res://.godot/imported/bless_ice_01.png-fb8edb7516b4e49b6c05ccd6d34dda0f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fx/shrine/bless_01.png"
-dest_files=["res://.godot/imported/bless_01.png-57ae29c564ff567ddf1fac661460fcd1.ctex"]
+source_file="res://assets/sprites/fx/shrine/bless_ice_01.png"
+dest_files=["res://.godot/imported/bless_ice_01.png-fb8edb7516b4e49b6c05ccd6d34dda0f.ctex"]
 
 [params]
 

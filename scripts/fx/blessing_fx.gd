@@ -51,9 +51,9 @@ static func play(parent: Node, pos: Vector3, frames: Array, pixel: float = 0.03)
 	return s
 
 
-## 元素祭坛的演出（bless_00..05）。
-static func shrine_bless(parent: Node, pos: Vector3) -> void:
-	play(parent, pos, _frames(SHRINE_DIR + "bless", 6), 0.032)
+## 元素祭坛的演出（bless_<element>_00..05，四元素各一套）。
+static func shrine_bless(parent: Node, pos: Vector3, element: String = "arcane") -> void:
+	play(parent, pos, _frames(SHRINE_DIR + "bless_" + element, 6), 0.032)
 
 
 ## 魔法殿堂的演出（power_<theme>_00..05）。

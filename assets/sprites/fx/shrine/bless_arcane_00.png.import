@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3fp087farao1"
-path="res://.godot/imported/bless_05.png-0af5b5f873ca4bde00654100c6e76ab2.ctex"
+uid="uid://cvwhlydw1dm87"
+path="res://.godot/imported/bless_arcane_00.png-c02986ac93859533bdfaf09831097659.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fx/shrine/bless_05.png"
-dest_files=["res://.godot/imported/bless_05.png-0af5b5f873ca4bde00654100c6e76ab2.ctex"]
+source_file="res://assets/sprites/fx/shrine/bless_arcane_00.png"
+dest_files=["res://.godot/imported/bless_arcane_00.png-c02986ac93859533bdfaf09831097659.ctex"]
 
 [params]
 

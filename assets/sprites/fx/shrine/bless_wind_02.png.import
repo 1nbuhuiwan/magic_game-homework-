@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bbcnweqdcxt0c"
-path="res://.godot/imported/bless_00.png-f678448b8a59c04a8a5a75c65755ddc0.ctex"
+uid="uid://bgqtaxju4c4w6"
+path="res://.godot/imported/bless_wind_02.png-1add791203b728e5ff8a1dcb5a48e1b1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/fx/shrine/bless_00.png"
-dest_files=["res://.godot/imported/bless_00.png-f678448b8a59c04a8a5a75c65755ddc0.ctex"]
+source_file="res://assets/sprites/fx/shrine/bless_wind_02.png"
+dest_files=["res://.godot/imported/bless_wind_02.png-1add791203b728e5ff8a1dcb5a48e1b1.ctex"]
 
 [params]
 
