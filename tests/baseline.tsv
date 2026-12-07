@@ -11,7 +11,8 @@ melee_combat_test	14
 monster_contract_test	629
 progression_test	4
 projectile_test	5
-py/_feishu_docs_test	28
+py/_feishu_docs_test	29
+py/_feishu_sync_test	2
 save_system_test	26
 shark_test	42
 shop_enchant_test	20

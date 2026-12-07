@@ -244,6 +244,14 @@ class FeishuDocsTest(unittest.TestCase):
             fs.resolve_docs(args, {})
         self.assertIn("没匹配到", str(ctx.exception))
 
+    def test_rejects_non_https_token_endpoint(self):
+        """安全审查 S2：动态 URL 只允许 https，file:// / http:// 一律拒绝。"""
+        fs = load_module()
+        for bad in ("file:///etc/passwd", "http://open.feishu.cn/x", "ftp://x/y"):
+            with self.assertRaises(fs.ToolError) as ctx:
+                fs.fetch_tenant_access_token("id", "secret", endpoint=bad)
+            self.assertIn("https", str(ctx.exception))
+
     # ---- 2. dry-run ----------------------------------------------------- #
 
     def test_dry_run_needs_no_credentials_and_never_calls_cli(self):

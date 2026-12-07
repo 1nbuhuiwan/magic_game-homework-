@@ -293,6 +293,9 @@ def fetch_tenant_access_token(app_id, app_secret, endpoint=None, timeout=20.0):
     换 token 的地址可用 FEISHU_TOKEN_ENDPOINT 覆盖（Lark 国际版 / 私有化部署 / 自检）。
     """
     url = endpoint or os.environ.get("FEISHU_TOKEN_ENDPOINT") or TOKEN_ENDPOINT_DEFAULT
+    # 安全审查 S2：动态 URL 只允许 https（urllib 支持 file://，被注入会变成读本地文件）
+    if not url.startswith("https://"):
+        raise ToolError("只允许 https:// 的 token 端点：%s" % url)
     now = time.time()
     cached = _TAT_CACHE.get((app_id, url))
     if cached and cached[1] - 60 > now:

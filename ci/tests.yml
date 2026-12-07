@@ -34,7 +34,9 @@ jobs:
     env:
       GODOT_VERSION: "4.7.2"
     steps:
-      - uses: actions/checkout@v4
+      # 供应链：action 一律 pin 到 commit SHA（tag/分支可被作者重指向）。
+      # 升级时手动换 SHA，并同步注释里的版本号。
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # v4.2.2
 
       - name: 安装 Godot ${{ env.GODOT_VERSION }}（headless）
         run: |
@@ -48,7 +50,7 @@ jobs:
           echo "GODOT_BIN=$HOME/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64" >> "$GITHUB_ENV"
 
       - name: 缓存 Godot 导入产物
-        uses: actions/cache@v4
+        uses: actions/cache@6849a6489940f00c2f30c0fb92c6274307ccb58a  # v4.2.0
         with:
           path: .godot
           key: godot-import-${{ runner.os }}-${{ env.GODOT_VERSION }}-${{ hashFiles('project.godot', 'assets/**/*.import') }}
@@ -66,7 +68,7 @@ jobs:
 
       - name: 失败时上传日志
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: test-logs
           path: tests/.artifacts/

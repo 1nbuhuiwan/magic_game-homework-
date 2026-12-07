@@ -80,6 +80,7 @@
 | --- | --- |
 | [代码审查报告-2026-12-02.md](reviews/代码审查报告-2026-12-02.md) | 外部代码审查 + 修复台账（已修 / 误判 / 暂缓） |
 | [2026-11-23-monster-ui-review.md](reviews/2026-11-23-monster-ui-review.md) | 怪物与 UI 专项评审 |
+| [安全审查报告-2026-12-07.md](reviews/安全审查报告-2026-12-07.md) | Semgrep 安全审查 + 修复台账（action pin / 动态 URL / 依赖清单） |
 
 ## 截图（screenshots/）
 

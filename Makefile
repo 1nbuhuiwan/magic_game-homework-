@@ -44,7 +44,10 @@ style:           ## 代码与文档风格检查（BOM/CRLF/行尾空白/末尾�
 lint-scripts:    ## 编译检查：工程里每个 .gd 都真编译一遍
 	$(GODOT) --headless --path . res://tools/check_scripts.tscn
 
-check: terms docs-check style lint-scripts  ## 全部静态检查，一条命令
+ci-pins:         ## CI 的 action 必须 pin 到 commit SHA（安全审查 S1）
+	python3 tools/check_ci_pins.py
+
+check: terms docs-check style lint-scripts ci-pins  ## 全部静态检查，一条命令
 
 ci: check test   ## CI 入口：静态检查 + 全量测试
 
