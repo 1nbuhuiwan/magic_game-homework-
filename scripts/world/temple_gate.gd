@@ -83,18 +83,27 @@ func interact() -> void:
 	var src := source_dimension if source_dimension != "" else Dimensions.current_id
 	var box := get_tree().get_first_node_in_group("dialogue_box")
 	if box != null and box.has_method("show_choices"):
+		_choice_src = src
 		box.show_choices("圣殿之门", "门缝里透出的光落在你身上。", [
 			"让我来结束这一切吧",
 			"或许我还有些重要的东西没有看到",
-		], func(i: int) -> void:
-			if i == 0:
-				TempleProgress.enter_temple(src)
-			else:
-				TempleProgress.mark_cleared(src)
-				SceneRouter.go_to("res://scenes/ui/dimension_menu.tscn", 0.5)
-		)
+		], _on_choice)
 	else:
 		TempleProgress.enter_temple(src)
+
+
+var _choice_src: String = ""
+
+
+## 选完之后的去向。**不在按钮的 pressed 信号里直接换场景**：
+## 先等一帧（按钮/对话框正在被释放），再切，避免"对象已释放"崩溃。
+func _on_choice(index: int) -> void:
+	var src := _choice_src if _choice_src != "" else source_dimension
+	if index == 0:
+		TempleProgress.enter_temple.call_deferred(src)
+	else:
+		TempleProgress.mark_cleared(src)
+		SceneRouter.go_to.call_deferred("res://scenes/ui/dimension_menu.tscn", 0.5)
 
 
 ## 还差几位护法（关卡不在时按 0 算，方便在圣殿/测试里直接用门）。

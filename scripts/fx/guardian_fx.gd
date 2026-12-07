@@ -60,7 +60,8 @@ static func shockwave(parent: Node, pos: Vector3, radius: float, tint: Color,
 		return
 	var s := AnimatedSprite3D.new()
 	var af := SpriteFrames.new()
-	af.add_animation("default")
+	if not af.has_animation("default"):
+		af.add_animation("default")
 	for f in frames:
 		af.add_frame("default", f)
 	af.set_animation_speed("default", 18.0)
@@ -110,7 +111,8 @@ static func rune_circle(parent: Node3D, duration: float, tint: Color,
 		return null
 	var s := AnimatedSprite3D.new()
 	var af := SpriteFrames.new()
-	af.add_animation("default")
+	if not af.has_animation("default"):
+		af.add_animation("default")
 	for f in frames:
 		af.add_frame("default", f)
 	af.set_animation_speed("default", 10.0)
@@ -251,7 +253,8 @@ static func themed(name: String, parent: Node, pos: Vector3, variant: String,
 		return
 	var s := AnimatedSprite3D.new()
 	var af := SpriteFrames.new()
-	af.add_animation("default")
+	if not af.has_animation("default"):
+		af.add_animation("default")
 	for f in frames:
 		af.add_frame("default", f)
 	af.set_animation_speed("default", 14.0)

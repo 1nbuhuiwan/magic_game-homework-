@@ -1039,3 +1039,21 @@ docs/screenshots/  所有截图（make shots 写这里）
 - 特效：`GuardianFx.themed()` 新接口，按 `fx_theme` 播专属特效 —— 树木（steal_beam / wither_leaves）、
   高阶魔法（mana_gap_ring）、灵魂（purify_burst）、不死（regrow / seal_ring / door_close）。
 - 契约：`monster_contract_test` 加四行（112×112、8 个动作），全量 629 条。
+
+### 2026-12-07 修：圣殿门交互崩溃（加固 + 测试）
+
+用户报"打完之后与圣殿门交互会崩溃"。本地在 headless/窗口两种模式下都没能复现崩溃，
+但顺藤摸到三处真实隐患并修掉：
+
+- `GuardianFx` 里 `SpriteFrames.new()` 在 Godot 4.7 自带 `default` 动画，`add_animation("default")`
+  会刷 `ERROR: SpriteFrames already has animation 'default'`（冲击波/法阵/主题特效每次触发都刷）；
+  改成先 `has_animation` 判断。
+- 门选项回调从匿名 lambda 改成命名方法 `_on_choice()`，并用 `call_deferred` 切场景 ——
+  不在被释放的按钮 `pressed` 信号里直接换场景（这是最常见的"对象已释放"崩溃）。
+- `DialogueBox._pick()` 加连点保护：数字键 + 鼠标同时触发只认第一次（否则会切两次场景）。
+- 顺手修了刷怪兜底：某些随机种子下 64 次采样失败会落到"出生点 +6m"，10 只怪全刷脸上；
+  现在兜底按 12/16/20/26/32m 绕圈找，且必须离玩家 ≥ 12m。
+
+新增 `tests/suites/temple_gate_choice_test`（9 条）：用 holder 当 current_scene，
+真跑两遍"集力+清护法 → 按 F → 选①进圣殿 / 选②回选关界面并标记森林已通关"。
+全量 1077 条 / 18 个 Godot 套件，`make check` 全绿。

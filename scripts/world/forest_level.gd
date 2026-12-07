@@ -399,11 +399,21 @@ func _pick_spawn_point() -> Vector3:
 		if player != null and p.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
 			continue
 		return p
-	# 兜底：出生点附近扫一圈，取第一个"能站且不贴水"的点（别直接 +6m，可能贴河）
-	for r in [4.0, 6.0, 8.0, 10.0]:
-		for k in 8:
-			var a: float = k * TAU / 8.0
-			var q: Vector3 = map.spawn + Vector3(cos(a) * r, 0.0, sin(a) * r)
-			if map.is_walkable(q):
-				return q
+	# 兜底：出生点周围扫几圈，取第一个"能站、不贴水、且离玩家 ≥ 12m"的点。
+	# （以前直接 +6m，会在某些随机种子下把 10 只怪全刷在玩家脸上）
+	var anchor: Vector3 = map.spawn
+	if player != null:
+		anchor = player.global_position
+	var b2: Rect2 = map.inside_bounds
+	for r in [12.0, 16.0, 20.0, 26.0, 32.0]:
+		for k in 16:
+			var a: float = k * TAU / 16.0
+			var q := Vector3(anchor.x + cos(a) * r, 0.0, anchor.z + sin(a) * r)
+			if not b2.has_point(Vector2(q.x, q.z)):
+				continue
+			if not map.is_walkable(q):
+				continue
+			if player != null and q.distance_to(player.global_position) < SPAWN_MIN_DISTANCE:
+				continue
+			return q
 	return map.spawn

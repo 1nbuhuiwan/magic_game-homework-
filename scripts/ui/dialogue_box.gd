@@ -85,11 +85,18 @@ func show_choices(speaker: String, prompt: String, options: Array, on_pick: Call
 	$Root/Panel/Margin/Lines.add_child(_choices)
 
 
+var _picking: bool = false
+
+
 func _pick(index: int) -> void:
-	if _choice_cb.is_valid():
-		var cb := _choice_cb
-		_close_choices()
-		cb.call(index)
+	# 连点两下 / 数字键 + 鼠标同时触发时只认第一次（否则场景会被切两次）
+	if _picking or not _choice_cb.is_valid():
+		return
+	_picking = true
+	var cb := _choice_cb
+	_close_choices()
+	_picking = false
+	cb.call(index)
 
 
 func _close_choices() -> void:
