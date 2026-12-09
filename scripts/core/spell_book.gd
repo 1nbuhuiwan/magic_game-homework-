@@ -702,6 +702,11 @@ func _tick_silence(delta: float) -> void:
 			silenced.erase(id)
 
 
+## 光环类法术的圈：以前每帧都 spawn 一个 SkillRing，割草时一分钟堆几百个节点；
+## 现在每个光环 0.9 秒最多画一次圈（看起来像呼吸）。
+var _aura_ring_cd: Dictionary = {}
+
+
 func _tick_fields(delta: float) -> void:
 	_tick_silence(delta)
 	for id in equipped:
@@ -714,7 +719,10 @@ func _tick_fields(delta: float) -> void:
 			Arch.AURA:
 				var r := float(b.get("radius", 3.5))
 				_area_damage(r, power_of(id) * delta, b["element"], 0.0)
-				SkillRing.spawn(_player.global_position, r, Elements.tint(b["element"]))
+				_aura_ring_cd[id] = maxf(0.0, float(_aura_ring_cd.get(id, 0.0)) - delta)
+				if float(_aura_ring_cd.get(id, 0.0)) <= 0.0:
+					_aura_ring_cd[id] = 1.6
+					SkillRing.spawn(_player.global_position, r, Elements.tint(b["element"]))
 			Arch.SLOW_FIELD:
 				_slow_around(float(b.get("radius", 4.0)), 0.45)
 

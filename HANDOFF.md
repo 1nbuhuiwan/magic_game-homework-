@@ -1142,3 +1142,12 @@ docs/screenshots/  所有截图（make shots 写这里）
   中心 + 四角 + 边中点共 9 个点是否 `is_walkable()`。
 - 殿堂（9×7）、元素祭坛（3.6m）、隐藏宝箱都改走这个函数。
 - `mapgen_test` 加 1 条：连续 12 个种子生成的殿堂/祭坛/宝箱，占地全在陆地上。
+
+### 2026-12-09 实装技能特效资产包 v1
+
+- 美术交付 `skillfx_assets_v1.zip`（54 帧）与《技能特效美术规范》完全一致，直接覆盖
+  `assets/sprites/fx/hits/`（6 元素 × 6 帧 64×64）与 `assets/sprites/fx/skills/`（3 技能 × 6 帧 96×96），
+  代码零改动；交付 README 留档到 `docs/art/fx/技能特效资产包-v1-说明.md`。
+- `tools/gen_skill_fx.py` 降级为占位生成器（重跑会覆盖交付素材，交付后别跑）。
+- 顺手修：`Arch.AURA` 的光环圈以前每帧 spawn 一个 SkillRing（一分钟几百个节点），
+  改成每个光环 1.6 秒最多一个。
