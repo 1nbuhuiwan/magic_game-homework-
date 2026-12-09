@@ -1119,3 +1119,15 @@ docs/screenshots/  所有截图（make shots 写这里）
   并在 §7 记下"殿堂允许整张立绘"的约定例外与理由。
 - 2D 打磨：地面阴影 alpha 60→45、屋顶加檐口暗带、门灯呼吸。
 - 测试改成"殿堂必须是 `_2d` 立绘"；全量 1096 条 0 FAIL。
+
+### 2026-12-09 技能特效重构：属性命中粒子 + 团队技能演出
+
+- 新 `tools/gen_skill_fx.py`：6 属性命中粒子（fire/ice/wind/water/dark/arcane × 6 帧 64×64）+
+  3 个技能演出（heal/berserk/burst × 6 帧 96×96）。
+- 新 `scripts/fx/hit_fx.gd`：`HitFx.spawn()` 在命中点播对应元素的粒子，组 `hit_fx`，播完自毁；
+  接进 `magic_projectile._hit_body()`（弹体）和 `spell_book._area_damage()`（范围法术，每个被命中敌人一次）。
+- 新 `scripts/fx/skill_fx.gd`：`SkillFx.spawn()` 播 heal/berserk/burst；
+  `skills.activate()` 里牧师/战士激活时播 heal/berserk，勇者 `_cast_hero()` 播 burst（与 SkillRing 分工：圈给人看范围，演出给人看状态）。
+- 新 `docs/art/fx/技能特效美术规范.md`：帧契约、六属性配色/粒子形状表、三技能分镜、资源清单、接线、禁止事项。
+- 新 `tests/suites/skill_fx_test`（19 条）：四属性弹命中生成对应粒子、三技能激活生成对应演出。
+- 全量 1115 条 / 19 Godot + 2 Python 套件 0 FAIL。

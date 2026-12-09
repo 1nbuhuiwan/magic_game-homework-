@@ -57,6 +57,7 @@ func activate(id: String) -> bool:
 	match id:
 		PRIEST, WARRIOR:
 			slot["_active"] = slot["duration"]
+			_skill_fx("heal" if id == PRIEST else "berserk")
 		HERO:
 			_cast_hero()
 		MAGE:
@@ -119,8 +120,16 @@ func _cast_hero() -> void:
 		var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
 		enemy.take_damage(HERO_DAMAGE * Elements.effectiveness(element, defender_kind),
 				push, 3.5, Elements.effectiveness_color(element, defender_kind))
+	_skill_fx("burst")
 	SkillRing.spawn(player.global_position, HERO_RADIUS)
 	EventBus.camera_shake_requested.emit(0.35, 0.25)
+
+
+## 技能演出放在玩家身上（和 SkillRing 的地面圈配合）。
+func _skill_fx(id: String) -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player != null and player.get_parent() != null:
+		SkillFx.spawn(player.get_parent(), player.global_position, id)
 
 
 func _add(id: String, action: String, key: String, cooldown: float, duration: float,

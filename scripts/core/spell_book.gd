@@ -766,6 +766,7 @@ func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> 
 		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
 		e.take_damage(dmg * mult, push, knockback,
 				Elements.effectiveness_color(element, defender))
+		HitFx.spawn(e.get_parent(), e.global_position, element)
 
 
 ## 领域减速：每帧刷新一次**限时**减速，领域结束就自然恢复。

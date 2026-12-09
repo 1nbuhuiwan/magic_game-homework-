@@ -121,4 +121,7 @@ func _hit_body(body: Node3D) -> void:
 		body.take_damage(damage * multiplier, direction, knockback,
 				Elements.effectiveness_color(element, defender_kind))
 		EventBus.damage_dealt.emit(body, damage * multiplier, global_position)
+		# 属性命中粒子：火/冰/风/水/暗/秘法各一套（美术规范 §2）
+		HitFx.spawn(get_parent(), global_position, element,
+				1.0 + float(body.get("radius") if body.get("radius") != null else 0.0))
 	queue_free()
