@@ -1,14 +1,14 @@
 class_name SkillFx
 extends RefCounted
-## 团队技能的施放特效：恢复（牧师 X）、狂战士（战士 C）、勇者爆发（V）。
+## 技能施放特效：团队技能（恢复 X / 狂战士 C / 勇者爆发 V）+ 主角绝技（I）。
 ##
-## 素材：assets/sprites/fx/skills/{heal,berserk,burst}_00..05.png（96×96）
+## 素材：assets/sprites/fx/skills/<id>_00..05.png（96×96）
 ## 分镜见 docs/art/fx/技能特效美术规范.md §3。
 ## 和 SkillRing 的分工：SkillRing 画"范围圈"（半径准确），这里画"人身上的演出"。
 
 const DIR := "res://assets/sprites/fx/skills/"
 const FRAMES := 6
-const IDS := ["heal", "berserk", "burst"]
+const IDS := ["heal", "berserk", "burst", "purify", "decay", "oxygenate", "mud_feast"]
 
 
 static func _frames(id: String) -> Array:

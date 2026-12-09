@@ -376,3 +376,4 @@ func _purify() -> void:
 	var p: Node3D = get_parent() as Node3D
 	if p != null:
 		GuardianFx.shockwave(p.get_parent(), p.global_position, 6.0, Color(0.85, 0.75, 1.0))
+		SkillFx.spawn(p.get_parent(), p.global_position, "purify")

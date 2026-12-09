@@ -382,6 +382,9 @@ func cast_oxygenate() -> bool:
 	_decay_cd = OXY_Q_COOLDOWN
 	add("oxygen", OXY_Q_GAIN)
 	add("ph", PH_Q_PUSH)
+	var oxy_player := get_tree().get_first_node_in_group("player") as Node3D
+	if oxy_player != null:
+		SkillFx.spawn(oxy_player.get_parent(), oxy_player.global_position, "oxygenate")
 	EventBus.camera_shake_requested.emit(0.12, 0.14)
 	changed.emit()
 	return true
@@ -402,6 +405,7 @@ func cast_mud_feast() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		var element := Mage.primary_element()
+		SkillFx.spawn(player.get_parent(), player.global_position, "mud_feast")
 		var hits := 0
 		for node in get_tree().get_nodes_in_group("enemy"):
 			var enemy := node as Node3D
@@ -614,6 +618,7 @@ func cast_decay() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		SkillRing.spawn(player.global_position, DECAY_RADIUS, Color(0.46, 0.72, 0.38))
+		SkillFx.spawn(player.get_parent(), player.global_position, "decay")
 		# 顺手腐化一圈 —— 伤害很低，纯粹是"压场"
 		for node in get_tree().get_nodes_in_group("enemy"):
 			var enemy := node as Node3D

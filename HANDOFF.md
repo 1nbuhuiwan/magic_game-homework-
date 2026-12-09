@@ -1158,3 +1158,15 @@ docs/screenshots/  所有截图（make shots 写这里）
   判定理由：命中点大环容易和技能范围圈（SkillRing）混淆，视觉噪音大。
 - 54 帧直接覆盖，代码零改动；交付 README 存档 `docs/art/fx/技能特效资产包-v2-说明.md`（v1 说明删除）。
 - 规范 §2 的分镜表同步改成 v2（去掉环的描述），并记录了"为什么去掉环"。
+
+### 2026-12-09 补：主角绝技（I）的特效与规范
+
+用户问"i 技能是没给美术标准吗，怎么没有新特效"——确实漏了：之前只覆盖了属性攻击命中、
+X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有画面。
+
+- 新增 4 套演出（96×96 × 6 帧）：`purify`（森林净化）、`decay`（骨头人骨化衰败）、
+  `oxygenate`（鲨鱼人氧合）、`mud_feast`（泥人泥沼吞噬），生成器 `gen_skill_fx.py`。
+- `SkillFx.IDS` 扩到 7 个；接进 `_purify()`、`cast_decay()`、`cast_oxygenate()`、`cast_mud_feast()`；
+  范围圈（SkillRing / GuardianFx.shockwave）保留，两者分工不变。
+- 规范新增 §8「主角绝技（I 键）」：四位主角的配色、分镜、接线、与范围圈的分工。
+- `skill_fx_test` 扩到 24 条：四个 id 素材各 6 帧、森林按 I 净化真的播 purify。

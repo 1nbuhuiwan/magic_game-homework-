@@ -77,6 +77,29 @@ func _test_skill_casts() -> void:
 	await _wait(0.05)
 	_check(_skill_fx_name(_last_in_group("skill_fx")) == "burst", "勇者爆发的演出是 burst 套")
 
+	# 主角绝技（I）：四个 id 都要有 6 帧素材，净化要真的播出来
+	for id in ["purify", "decay", "oxygenate", "mud_feast"]:
+		var frames := 0
+		for i in 6:
+			if ResourceLoader.exists("res://assets/sprites/fx/skills/%s_%02d.png" % [id, i]):
+				frames += 1
+		_check(frames == 6, "%s 演出素材有 6 帧（%d）" % [id, frames])
+	_forget("skill_fx")
+	await get_tree().process_frame
+	player.queue_free()
+	await get_tree().process_frame
+	var level: Node = load("res://scenes/forest/forest_level.tscn").instantiate()
+	add_child(level)
+	await _wait(0.7)
+	var lp: Node = level.find_child("Player", true, false)
+	var caster := lp.get_node_or_null("SpellCaster") if lp != null else null
+	if caster != null:
+		caster.call("_purify")
+		await _wait(0.05)
+		_check(_skill_fx_name(_last_in_group("skill_fx")) == "purify", "森林按 I 净化有 purify 演出")
+	else:
+		_check(false, "找得到玩家的 SpellCaster（净化入口）")
+
 
 func _make_dummy(at: Vector3) -> Dummy:
 	var dummy := Dummy.new()
@@ -119,13 +142,8 @@ func _first_frame_path(fx: Node) -> String:
 
 func _skill_fx_name(fx: Node) -> String:
 	var path := _first_frame_path(fx)
-	if path.contains("heal"):
-		return "heal"
-	if path.contains("berserk"):
-		return "berserk"
-	if path.contains("burst"):
-		return "burst"
-	return ""
+	var base := path.get_file().get_basename()   # 例如 purify_00
+	return base.get_slice("_", 0) if base != "" else ""
 
 
 func _wait(sec: float) -> void:

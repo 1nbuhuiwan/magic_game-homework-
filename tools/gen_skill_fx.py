@@ -32,9 +32,14 @@ ELEMENTS = {
     "dark": {"c": (120, 80, 170), "l": (190, 160, 240), "d": (50, 30, 80), "shape": "wisp"},
 }
 SKILLS = {
-    "heal": {"c": (120, 220, 140), "l": (225, 255, 225), "d": (40, 120, 64)},
-    "berserk": {"c": (232, 84, 64), "l": (255, 190, 140), "d": (120, 30, 20)},
-    "burst": {"c": (240, 200, 90), "l": (255, 245, 200), "d": (150, 110, 30)},
+    "heal": {"c": (120, 220, 140), "l": (225, 255, 225), "d": (40, 120, 64), "shape": "rise"},
+    "berserk": {"c": (232, 84, 64), "l": (255, 190, 140), "d": (120, 30, 20), "shape": "rise"},
+    "burst": {"c": (240, 200, 90), "l": (255, 245, 200), "d": (150, 110, 30), "shape": "burst"},
+    # 主角绝技（I）：森林净化 + 骨头/鲨鱼/泥人三位主角的 Q
+    "purify": {"c": (238, 232, 200), "l": (255, 255, 245), "d": (160, 150, 110), "shape": "rise"},
+    "decay": {"c": (118, 184, 96), "l": (206, 230, 180), "d": (52, 78, 40), "shape": "decay"},
+    "oxygenate": {"c": (96, 196, 214), "l": (204, 244, 250), "d": (34, 96, 110), "shape": "bubble"},
+    "mud_feast": {"c": (146, 112, 70), "l": (206, 176, 124), "d": (70, 50, 30), "shape": "mud"},
 }
 
 
@@ -123,8 +128,40 @@ def skill(kind: str, i: int) -> Image.Image:
             y1 = cy + math.sin(a) * (10 + t * 34) * 0.4
             line(d, [(x0, y0), (x1, y1)], (s["l"][0], s["l"][1], s["l"][2], alpha), 1)
         ell(d, cx - 4, cy - 4, cx + 4, cy + 4, (255, 255, 255, alpha))
+    elif s["shape"] == "bubble":
+        # 氧气：一串上浮的水泡
+        for k in range(7):
+            a = k * math.tau / 7 + t
+            bx = cx + math.cos(a) * (8 + t * 12)
+            by = cy + math.sin(a) * (4 + t * 6) - t * 34 - (k % 3) * 6
+            r2 = 2.0 + (1.0 - t) * 1.5
+            d.ellipse(((bx - r2) * SS, (by - r2) * SS, (bx + r2) * SS, (by + r2) * SS),
+                      outline=(s["l"][0], s["l"][1], s["l"][2], alpha), width=SS)
+    elif s["shape"] == "mud":
+        # 泥宴：向四周溅开的泥点 + 泥环加粗
+        for k in range(9):
+            a = k * math.tau / 9 + 0.3
+            dist = 8 + t * 30
+            mx = cx + math.cos(a) * dist
+            my = cy + math.sin(a) * dist * 0.4 - t * 6
+            r2 = 2.5 + (1.0 - t) * 2.0
+            col = s["l"] if k % 2 == 0 else s["c"]
+            ell(d, mx - r2, my - r2, mx + r2, my + r2, (col[0], col[1], col[2], alpha))
+    elif s["shape"] == "decay":
+        # 骨化衰败：向下沉的腐绿雾 + 骨白碎屑
+        for k in range(7):
+            a = k * math.tau / 7 + t
+            dx = cx + math.cos(a) * (10 + t * 20)
+            dy = cy + math.sin(a) * (4 + t * 6) + t * 8
+            col = s["l"] if k % 3 == 0 else s["c"]
+            r2 = 2.5 + (1.0 - t) * 2.0
+            ell(d, dx - r2, dy - r2, dx + r2, dy + r2, (col[0], col[1], col[2], alpha // 2))
+        for k in range(4):
+            sx = cx + (k - 1.5) * 12
+            poly(d, [(sx, cy + 4), (sx + 3, cy + 8), (sx, cy + 12), (sx - 3, cy + 8)],
+                 (s["l"][0], s["l"][1], s["l"][2], alpha))
     else:
-        # 恢复 / 狂战士：上浮光点
+        # 恢复 / 狂战士 / 净化：上浮光点
         count = 6 if kind == "heal" else 8
         for k in range(count):
             a = k * math.tau / count + t * 1.2
