@@ -221,22 +221,22 @@ func _place_landmarks() -> void:
 	var fracs := [0.18, 0.38, 0.58, 0.78]
 	for i in fracs.size():
 		var x: float = lerpf(br.x, br.y, fracs[i])
-		var zr := route_z(x)
 		var side := 1.0 if (i % 2 == 0) else -1.0
 		var off: float = ROUTE_HALF + 6.0 + float(i % 3) * 3.0
-		halls.append(Vector3(x, 0.0, zr + side * off))
+		# 殿堂 9×7：整块地都得是陆地，不能一半泡在河里
+		halls.append(_roadside_spot(x, off, side, 4.6, 3.6))
 	# 元素微精灵祭坛：贴着路边摆，和殿堂（18/38/58/78%）与护法（26/46/66/86%）错开
 	for i in 4:
 		var sx: float = lerpf(br.x, br.y, 0.10 + float(i) * 0.20)
 		var s_side: float = 1.0 if i % 2 == 0 else -1.0
-		spirits.append(Vector3(sx, 0.0, route_z(sx) + s_side * (ROUTE_HALF + 4.5)))
+		spirits.append(_roadside_spot(sx, ROUTE_HALF + 4.5, s_side, 1.8, 1.8))
 
 	# 四座护法祭坛：**压在路中间**，屏障才能横着拦住去路；彼此隔开 1/4 张图左右。
 	guardians.clear()
 	for frac in [0.26, 0.46, 0.66, 0.86]:
 		var gx: float = lerpf(br.x, br.y, frac)
 		guardians.append(Vector3(gx, 0.0, route_z(gx)))
-	hidden = Vector3(br.x + 26.0, 0.0, route_z(br.x + 26.0) - (ROUTE_HALF + 8.0))
+	hidden = _roadside_spot(br.x + 26.0, ROUTE_HALF + 8.0, -1.0, 1.6, 1.6)
 
 
 # ── 树林 ────────────────────────────────────────────────────────────────
@@ -364,6 +364,32 @@ func is_passable(p: Vector3) -> bool:
 
 ## 能不能在这儿刷怪：要能站，并且前后左右一个格子也不能是水/地图外
 ## （挡墙是按格子生成的，贴边刷出来的怪会卡在墙里）。
+## 路边找一块"整块都是陆地"的地方：先按原侧/原偏移，不行就缩偏移、换侧、沿路前后挪。
+## 2026-12-09 修：殿堂曾经按固定偏移直接摆，结果整座泡进河里（用户截图）。
+func _roadside_spot(x_in: float, off_in: float, side_in: float,
+		half_x: float, half_z: float) -> Vector3:
+	var br := _band_range()
+	for dx in [0.0, -6.0, 6.0, -12.0, 12.0, -20.0, 20.0, -32.0, 32.0]:
+		var x: float = clampf(x_in + dx, br.x + 4.0, br.y - 4.0)
+		var zr := route_z(x)
+		for side in [side_in, -side_in]:
+			for off in [off_in, off_in - 4.0, off_in + 4.0, ROUTE_HALF + 2.0]:
+				var p := Vector3(x, 0.0, zr + side * maxf(off, 1.0))
+				if _fits(p, half_x, half_z):
+					return p
+	# 兜底：就摆回主路上（主路一定是陆地）
+	return Vector3(x_in, 0.0, route_z(x_in))
+
+
+## 占地是否全是陆地：中心 + 四角 + 边中点，用 is_walkable 逐个查。
+func _fits(p: Vector3, half_x: float, half_z: float) -> bool:
+	for dx in [-half_x, 0.0, half_x]:
+		for dz in [-half_z, 0.0, half_z]:
+			if not is_walkable(Vector3(p.x + dx, 0.0, p.z + dz)):
+				return false
+	return true
+
+
 func is_walkable(p: Vector3) -> bool:
 	for d in [Vector2.ZERO, Vector2(-CELL, 0), Vector2(CELL, 0), Vector2(0, -CELL), Vector2(0, CELL)]:
 		var k := kind_at_world(Vector3(p.x + d.x, 0.0, p.z + d.y))

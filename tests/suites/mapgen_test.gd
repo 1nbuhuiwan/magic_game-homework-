@@ -145,6 +145,21 @@ func _ready() -> void:
 			"地图比旧版大（%.0f×%.0f）" % [m.inside_bounds.size.x, m.inside_bounds.size.y])
 	_check(m.quad.size.x > SIZE.x + 40.0, "地面比地图大一圈，留了看不见边缘的余量")
 
+	# 殿堂 / 祭坛 / 宝箱：整块占地都必须落在陆地上（2026-12-09 用户截图：殿堂泡进河里）
+	var wet := 0
+	for i in range(12):
+		var fm: RefCounted = GEN.new()
+		fm.generate(SIZE, 5000 + i)
+		for h in fm.halls:
+			if not fm._fits(h, 4.6, 3.6):
+				wet += 1
+		for sp in fm.spirits:
+			if not fm._fits(sp, 1.8, 1.8):
+				wet += 1
+		if not fm._fits(fm.hidden, 1.6, 1.6):
+			wet += 1
+	_check(wet == 0, "12 张图的殿堂/祭坛/宝箱都不泡在水里（越界 %d 处）" % wet)
+
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 
