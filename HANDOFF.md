@@ -1170,3 +1170,10 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
   范围圈（SkillRing / GuardianFx.shockwave）保留，两者分工不变。
 - 规范新增 §8「主角绝技（I 键）」：四位主角的配色、分镜、接线、与范围圈的分工。
 - `skill_fx_test` 扩到 24 条：四个 id 素材各 6 帧、森林按 I 净化真的播 purify。
+
+### 2026-12-10 实装主角绝技特效增量包 v3
+
+- 美术交付 `skillfx_v3_hero_incremental.zip`：purify / decay / oxygenate / mud_feast 各 6 帧（96×96），
+  与规范 §8 逐项一致，直接覆盖之前的占位生成版，代码零改动。
+- 交付说明存档 `docs/art/fx/技能特效资产包-v3-主角绝技-说明.md`；规范 §8 补实装记录。
+- `gen_skill_fx.py` 里这四套仍是占位（重跑会覆盖交付素材）。
