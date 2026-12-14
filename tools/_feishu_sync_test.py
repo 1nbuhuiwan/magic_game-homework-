@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""tools/feishu_sync.py 的离线自检：只要"动态 URL 必须 https"这一条守卫（安全审查 S2）。
+"""tools/feishu_transport.py 的离线自检：只要"动态 URL 必须 https"这一条守卫（安全审查 S2）。
 
 不联网：只测非 https 会被拒，以及 https 会真的进到 urlopen（用打桩替换 opener）。
 """
@@ -11,7 +11,7 @@ import unittest
 import urllib.request
 
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
-TOOL = os.path.join(TOOLS_DIR, "feishu_sync.py")
+TOOL = os.path.join(TOOLS_DIR, "feishu_transport.py")
 
 
 def load_module():

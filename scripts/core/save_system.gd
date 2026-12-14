@@ -85,11 +85,11 @@ func load_game(slot: int = 1) -> bool:
 	var raw := file.get_as_text()
 	file.close()
 
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parser := JSON.new()
+	if parser.parse(raw) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		load_failed.emit("存档内容不是合法 JSON。")
 		return false
-	var data: Dictionary = parsed
+	var data: Dictionary = parser.data
 	if int(data.get("version", 0)) != SAVE_VERSION:
 		load_failed.emit("存档版本不匹配（需要 %d）。" % SAVE_VERSION)
 		return false
@@ -129,10 +129,10 @@ func checkpoint_level(slot: int = 1) -> int:
 		return -1
 	var raw := file.get_as_text()
 	file.close()
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parser := JSON.new()
+	if parser.parse(raw) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return -1
-	var state: Variant = (parsed as Dictionary).get("state", {})
+	var state: Variant = (parser.data as Dictionary).get("state", {})
 	if typeof(state) != TYPE_DICTIONARY:
 		return -1
 	return int((state as Dictionary).get("level", -1))

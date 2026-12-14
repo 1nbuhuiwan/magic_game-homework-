@@ -61,7 +61,7 @@ func _s1_corpse_cannot_attack() -> void:
 	await _wait_frames(45)
 	_check(is_equal_approx(GameState.health, hp_before),
 			"S1 贴着尸体的 0.75 秒里一滴血没掉（%.0f）" % (hp_before - GameState.health))
-	_check(e.has_method("is_dead") and e.is_dead() and not e.is_in_group("enemy"),
+	_check(not is_instance_valid(e) or (e.is_dead() and not e.is_in_group("enemy")),
 			"S1 尸体没有复活/回组")
 
 
@@ -69,12 +69,12 @@ func _s1_corpse_cannot_attack() -> void:
 func _s2_corpse_not_counted_as_kill() -> void:
 	await _clear_enemies()
 	HeroStats.setup("skeleton")
-	HeroStats.stats["bone_age"].value = 50.0
+	HeroStats.add("bone_age", 50.0 - HeroStats.value("bone_age"))
 	var e: Node3D = _spawn(SLIME, _player.global_position + Vector3(2.0, 0, 0), {})
 	e.take_damage(9999.0)
 	await _wait_frames(3)
 	var age_before: float = HeroStats.value("bone_age")
-	var hits: int = _caster._melee_sweep(Vector3(1, 0, 0))
+	var hits: int = _caster.melee_sweep(Vector3(1, 0, 0))
 	_check(hits == 0, "S2 扫击跳过尸体（命中 %d）" % hits)
 	_check(is_equal_approx(HeroStats.value("bone_age"), age_before),
 			"S2 对着尸体挥刀不回退骨龄（%.1f → %.1f）" % [age_before, HeroStats.value("bone_age")])
@@ -132,7 +132,8 @@ func _spawn(scene: String, at: Vector3, props: Dictionary) -> Node3D:
 	e.global_position = at
 	for k in props:
 		e.set(k, props[k])
-	e.set("move_speed", 0.0)
+	if not props.has("move_speed"):
+		e.set("move_speed", 0.0)
 	return e
 
 

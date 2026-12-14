@@ -188,9 +188,10 @@ run_godot() {
 		fail=1
 		echo "  ✗ ${name}：没有输出任何 TEST 行（场景没跑起来？看 ${log}）" >&2
 	fi
-	if [ "${code}" -ne 0 ] && [ "${fail}" -eq 0 ]; then
-		# 退出码非 0 但没有断言失败：通常是场景自己崩了
-		grep -E 'SCRIPT ERROR|ERROR:' "${log}" | head -3 >&2
+	if [ "${code}" -ne 0 ] || grep -q "SCRIPT ERROR:" "${log}"; then
+		echo "  ✗ ${name}：引擎退出码 ${code} 或脚本运行错误" >&2
+		fail=$((fail + 1))
+		grep -A1 -E 'SCRIPT ERROR:' "${log}" | head -12 >&2
 	fi
 
 	total_pass=$((total_pass + pass))
@@ -268,7 +269,7 @@ for p in "${py_suites[@]}"; do
 done
 
 echo ""
-if [ "${UPDATE}" = "1" ]; then
+if [ "${UPDATE}" = "1" ] && [ "${total_fail}" -eq 0 ]; then
 	{
 		echo "# 每个套件期望的断言条数。"
 		echo "# 改了测试就重跑: tests/run.sh --update-baseline"

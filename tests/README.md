@@ -39,6 +39,7 @@ tests/
 | `monster_contract_test` | 怪物动画契约 | 6 种怪的帧数/画布/帧率/offset/pixel_size | 动画美术质量 |
 | `debug_mode_test` | 调试模式 | 开关、面板、场景切换、暂停恢复 | — |
 | `save_system_test` | `SaveSystem` 公开接口 | 存/读往返、坏档、版本不匹配、checkpoint_level、删档 | 关卡里的位置还原（需要真关卡） |
+| `tools/_feishu_sync_test.py` | 飞书共用的 HTTP 传输层 | 离线验证请求协议 | 飞书服务 |
 | `tools/_feishu_docs_test.py` | `tools/feishu_docs.py`（Python） | 假 CLI 下的创建/更新/URL 稳定/状态文件 | 真实飞书 API |
 
 > 为什么 Python 套件留在 `tools/`：它用 `importlib` 按**同目录**加载被测模块，
@@ -71,6 +72,8 @@ tests/
 `tests/baseline.tsv` 记着每个套件**应该**有多少条断言。没有它，"测试全绿"可能只是
 "测试根本没跑起来"——历史上真出过：某个 hero 的 tick 没接到 `_process`，而测试直接调私有
 函数，于是全绿却功能失效。条数对不上时 `run.sh` 以退出码 2 结束，提醒你确认。
+
+运行器遇到 Godot 脚本报错或进程异常退出会判失败，失败时保留原有基线。
 
 - 有意增删断言：`make baseline`
 - 只是本地试验：`bash tests/run.sh <套件>`（单跑不比对基线）

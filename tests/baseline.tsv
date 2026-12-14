@@ -1,6 +1,6 @@
 # 每个套件期望的断言条数。
 # 改了测试就重跑: tests/run.sh --update-baseline
-combat_regression_test	15
+combat_regression_test	18
 debug_mode_test	21
 dimension_flow_test	25
 forest_level_test	42

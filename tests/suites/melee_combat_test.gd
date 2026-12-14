@@ -168,7 +168,7 @@ func _process(_d: float) -> void:
 		_scan_strays()
 	elif frames == 265:
 		_side_hp = _side.health
-		_caster._melee_sweep(Vector3(1, 0, 0))
+		_caster.melee_sweep(Vector3(1, 0, 0))
 		_check("B 侧面（90°）那只被扫到（%.0f → %.0f）" % [_side_hp, _side.health],
 				_side.health < _side_hp)
 		_drop(_side)
@@ -182,7 +182,7 @@ func _process(_d: float) -> void:
 		_scan_strays()
 	elif frames == 365:
 		_back_hp = _back.health
-		_caster._melee_sweep(Vector3(1, 0, 0))
+		_caster.melee_sweep(Vector3(1, 0, 0))
 		_check("C 正后方的怪没被扫到（%.0f → %.0f）" % [_back_hp, _back.health],
 				is_equal_approx(_back.health, _back_hp))
 		_drop(_back)

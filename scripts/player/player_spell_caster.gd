@@ -176,7 +176,7 @@ func _melee_swing() -> void:
 	var rig := get_parent().get_node_or_null("Rig")
 	if rig != null and rig.has_method("play_attack"):
 		rig.play_attack()
-	_melee_sweep(dir)
+	melee_sweep(dir)
 	# 表现：一道贴在主角身下的扇形短弧（锚死；约束见 scripts/fx/melee_sweep.gd）
 	var element := Mage.active_element()
 	var tint := Elements.tint(element) if element != Elements.Kind.NONE else Color(0.96, 0.94, 0.86)
@@ -197,7 +197,7 @@ func _has_melee_target() -> bool:
 ## 扇形扫击：以主角为圆心、朝 dir、半径 MELEE_RANGE、半角 MELEE_ARC_HALF_DEGREES，
 ## 范围内的敌人全部吃一刀，返回砍到几个。
 ## **这里不生成任何特效节点** —— 只有挥臂动作 / 受击闪白 / 飘字 / 震屏。
-func _melee_sweep(dir: Vector3) -> int:
+func melee_sweep(dir: Vector3) -> int:
 	var spell := current_spell()
 	var base := spell.damage if spell != null else 10.0
 	var element := Mage.active_element()
