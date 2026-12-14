@@ -9,6 +9,16 @@ extends CharacterBody3D
 ##
 ## 属性相克在这里落地：挨打时按"攻击方属性 vs 自己属性"算倍率。
 
+const Orb := preload("res://scripts/world/xp_orb.gd")
+const Sound := preload("res://scripts/fx/combat_sound.gd")
+const HIT_PAUSE := 0.033
+const RECOIL_TIME := 0.115
+const RECOIL_COOLDOWN := 0.26
+
+var _impact_left := 0.0
+var _impact_cd := 0.0
+var _recoil := Vector3.ZERO
+
 @export_group("属性")
 @export var element: Elements.Kind = Elements.Kind.NONE
 ## 每次命中推动玩家数值的基准量（推哪条、往哪边，由 element 决定）。
@@ -108,6 +118,15 @@ func _physics_process(delta: float) -> void:
 	_apply_gravity(delta)
 	if not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player") as Node3D
+	_impact_cd = maxf(0.0, _impact_cd - delta)
+	if _impact_left > 0.0:
+		# 停顿只影响被击中的普通怪，保持重力和墙体碰撞。
+		var speed := 0.0 if _impact_left > RECOIL_TIME else _impact_left / RECOIL_TIME
+		velocity.x = _recoil.x * speed
+		velocity.z = _recoil.z * speed
+		_impact_left = maxf(0.0, _impact_left - delta)
+		move_and_slide()
+		return
 	_update_movement(delta)
 	_apply_slow()
 	move_and_slide()
@@ -209,9 +228,10 @@ func strike() -> void:
 ## amount 已经算进过属性相克了，这里只管扣血和表现。
 func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		knockback: float = 2.5, hit_color: Variant = null) -> void:
-	if health <= 0.0:
+	if health <= 0.0 or amount <= 0.0:
 		return
 	health -= amount
+	Sound.play(get_tree().current_scene, Sound.HIT)
 	var color: Color = hit_color if hit_color != null else Color(1.0, 0.95, 0.85)
 	DamageNumber.spawn(get_tree().current_scene,
 			global_position + Vector3.UP * 1.5, amount, color)
@@ -221,8 +241,11 @@ func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		_play_anim("hurt")
 
 	var push := Vector3(from_direction.x, 0.0, from_direction.z)
-	if push.length_squared() > 0.0001:
-		velocity += push.normalized() * knockback * (1.0 - clampf(knockback_resistance, 0.0, 1.0))
+	var impulse_speed := knockback * (1.0 - clampf(knockback_resistance, 0.0, 1.0))
+	if impulse_speed > 0.0 and not push.is_zero_approx() and _impact_cd <= 0.0 and not is_in_group("boss"):
+		_recoil = push.normalized() * minf(13.0, impulse_speed * 5.0)
+		_impact_left = HIT_PAUSE + RECOIL_TIME
+		_impact_cd = RECOIL_COOLDOWN
 
 	if health <= 0.0:
 		_die()
@@ -295,16 +318,27 @@ func _die() -> void:
 	# 尸体立刻退出「敌人」集合：不再被自动瞄准/范围伤害/
 	# 近战扫击选中，也不撞玩家（否则尸体会继续挡路）。
 	remove_from_group("enemy")
+	var boss := is_in_group("boss")
 	remove_from_group("boss")
 	collision_layer = 0
 	collision_mask = 0
 	velocity = Vector3.ZERO
 	cancel_windup()
+	# 首领死亡信号可能立即触发存档或切场景，须先结算。
+	if boss:
+		GameState.add_xp(xp_reward)
+	elif xp_reward > 0.0:
+		var orb := Orb.new()
+		orb.reward = xp_reward
+		orb.target = player
+		get_tree().current_scene.add_child(orb)
+		orb.global_position = global_position
 	EventBus.enemy_died.emit(self, global_position)
-	GameState.add_xp(xp_reward)
 	_play_anim("death")
-	await get_tree().create_timer(6.0 / frame_fps + 0.1).timeout
-	queue_free()
+	var cleanup := create_tween()
+	cleanup.tween_interval(6.0 / frame_fps + 0.1)
+	cleanup.tween_callback(queue_free)
+
 
 func _build_frames() -> void:
 	var frames := SpriteFrames.new()
