@@ -1,10 +1,10 @@
 extends Node
 ## 勇者团队的四个技能。
 ##
-## 键位对应界面上从上到下的四个圆：X 牧师、C 战士、V 勇者、E 魔法师。
+## 键位对应界面上从上到下的四个圆：N 牧师、M 战士、I 勇者、E 魔法师。
 ## 冷却和持续状态都在这里管，HUD 只读状态、不自己算时间。
 ##
-## 魔法师那一格按"先不做"处理：槽位和图标在，效果空着，HUD 画成灰的。
+## E 交给魔法书系统处理。
 
 const PRIEST := "priest"
 const WARRIOR := "warrior"
@@ -24,9 +24,9 @@ var slots: Dictionary = {}
 
 
 func _ready() -> void:
-	_add(PRIEST, "skill_priest", "X", 14.0, 6.0)
-	_add(WARRIOR, "skill_warrior", "C", 18.0, 10.0)
-	_add(HERO, "skill_hero", "V", 10.0, 0.0)
+	_add(PRIEST, "skill_priest", "N", 14.0, 6.0)
+	_add(WARRIOR, "skill_warrior", "M", 18.0, 10.0)
+	_add(HERO, "skill_hero", "I", 10.0, 0.0)
 	# 魔法师：E = 放出战魔法书的法术（法器上插了祝福卷轴就先放卷轴）。
 	_add(MAGE, "skill_mage", "E", 0.0, 0.0, true)
 

@@ -1,6 +1,6 @@
 class_name SkillFx
 extends RefCounted
-## 技能施放特效：团队技能（恢复 X / 狂战士 C / 勇者爆发 V）+ 主角绝技（I）。
+## 技能施放特效：团队技能（恢复 N / 狂战士 M / 勇者爆发 I）+ 主角绝技（Q）。
 ##
 ## 素材：assets/sprites/fx/skills/<id>_00..05.png（96×96）
 ## 分镜见 docs/art/fx/技能特效美术规范.md §3。

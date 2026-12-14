@@ -1,26 +1,16 @@
 extends CanvasLayer
 ## 抬头显示。整套界面在代码里搭 —— 布局改动频繁，写场景文件反而更难维护。
 ##
-## 布局（按 2026-10-08 定的稿）：
-##   左下 · 三只橙色弧形表盘（温度/湿度/精神）+ 头像（外圈绿环＝经验）+ 红血条 + 蓝条
-##   底部中间 · 四个技能格（X 牧师 / C 战士 / V 勇者 / E 出战魔法书）
-##   右下 · 魔法书转盘：出战那本摊开、其余合上
-##   右上 · 小地图
-##   顶部中间 · 关卡横幅（存活倒计时 / BOSS / ？？？）+ BOSS 血条
-
+## 左上显示生命与法力，左下保留三表盘，技能栏位于底部中央。
 const UI_DIR := "res://assets/sprites/ui"
-const BOOK_DIR := "res://assets/sprites/ui/books"
-const SCROLL_DIR := "res://assets/sprites/ui/scrolls"
 const SKILL_KEYS := ["N", "M", "I", "E"]
-const SKILL_SIZE := Vector2(48, 48)
-const BOOK_SLOT_H := 44.0
+const ART := "res://assets/ui/astrolabe/"
+const GAUGE_Y := 748.0
+const GAUGE_STEP := 124.0
+const BOOK_STEP := 48.0
 const MINIMAP_SIZE := 168.0
 ## 小地图相机的正交视野（世界单位）。关卡更小时会按地图尺寸收窄。
 const MINIMAP_VIEW := 92.0
-
-# 底部左上的数值表盘
-const GAUGE_Y := 674.0
-const PORTRAIT_Y := 766.0
 
 ## 缺氧时的屏幕扭曲层（只有海洋主角用得上）。
 var _dizzy: DizzyOverlay = null
@@ -34,17 +24,21 @@ var _boss_bar: UIBar
 var _hp: UIBar
 var _mp: UIBar
 var _portrait: TextureRect
-var _xp_ring: Control
+var _level_tag: Label
+var _skill_timers: Array[Label] = []
+var _banner_frame: TextureRect
 var _xp_fill: TextureProgressBar
 var _xp_levelup: TextureRect
 var _xp_flash_left: float = 0.0
+var _last_skill_path := ""
 var _skill_icons: Array[TextureRect] = []
 var _skill_tags: Array[Label] = []
 var _book_icons: Array[TextureRect] = []
-var _book_names: Array[Label] = []
+var _book_name: Label
+var _selected: TextureRect
 var _book_holder: Control
 var _minimap_rect: TextureRect
-var _minimap_dot: ColorRect
+var _minimap_dot: TextureRect
 var _minimap_cam: Camera3D
 var _screen_tint: ColorRect
 ## 左下角那排表盘：法师跑温度/湿度/精神，维度主角跑自己的三条。
@@ -78,7 +72,6 @@ func _ready() -> void:
 	SaveSystem.load_failed.connect(_on_load_failed)
 	EventBus.checkpoint_saved.connect(_on_checkpoint_saved)
 	SpellBook.changed.connect(_refresh_books)
-	SpellBook.rotated.connect(func(): _refresh_books(true))
 
 	_root = Control.new()
 	_root.anchor_right = 1.0
@@ -96,7 +89,7 @@ func _ready() -> void:
 	_dizzy = DizzyOverlay.new()
 	add_child(_dizzy)
 
-	_refresh_books(false)
+	_refresh_books()
 	_sync_from_state()
 
 
@@ -104,6 +97,7 @@ func _process(delta: float) -> void:
 	_update_screen_tint()
 	_update_status_line()
 	_update_level_banner()
+	_banner_frame.visible = not _level_banner.text.is_empty()
 	_update_skills()
 	_update_minimap()
 	_sync_gauge_mode()
@@ -141,16 +135,19 @@ func _build_tint() -> void:
 	_root.add_child(_screen_tint)
 
 
-## 左下：表盘 + 头像（外圈经验环）+ 血条蓝条
+## 左下三表盘，状态提示单独排在上方。
 func _build_bottom_left() -> void:
-	_status_line = _label(Vector2(20, GAUGE_Y - 26), Vector2(430, 24), 14,
+	_status_line = _label(Vector2(26, GAUGE_Y - 58), Vector2(470, 54), 16,
 			Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_LEFT)
 
+	_status_line.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_status_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for i in 3:
 		var gauge: Control = load("res://scenes/ui/stat_gauge.tscn").instantiate()
 		gauge.stat_id = ["temperature", "humidity", "sanity"][i]
 		gauge.title = ["温度", "湿度", "精神"][i]
-		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
+		gauge.name = "Dial_" + gauge.stat_id
+		gauge.position = Vector2(22 + i * GAUGE_STEP, GAUGE_Y)
 		_root.add_child(gauge)
 		_survival_gauges.append(gauge)
 	# 头像框/经验环/头像/血条只建一次；换主角时只重建那三个表盘。
@@ -170,154 +167,111 @@ func _rebuild_hero_gauges() -> void:
 		var gauge: Control = load("res://scenes/ui/hero_gauge.tscn").instantiate()
 		gauge.stat_id = str(id)
 		gauge.title = str(HeroStats.defs[id]["label"])
-		gauge.position = Vector2(20 + i * 76, GAUGE_Y)
+		gauge.name = "Dial_" + gauge.stat_id
+		gauge.position = Vector2(22 + i * GAUGE_STEP, GAUGE_Y)
 		gauge.visible = false
 		_root.add_child(gauge)
 		_hero_gauges.append(gauge)
 		i += 1
 
-## 头像框 / 经验环 / 头像 / 血条 / 蓝条：**只建一次**。
-## 以前它们写在 _rebuild_hero_gauges() 里，换主角（读档）会整套再 add_child 一遍，
-## 旧节点既不 free 也不复用 → 每读一次档 UI 多一层（审查 S10）。
-func _build_portrait_block() -> void:
-	# 头像框 + 经验环
-	var avatar_frame := TextureRect.new()
-	avatar_frame.texture = UITheme.tex("hud/avatar_frame.png")
-	avatar_frame.position = Vector2(14, PORTRAIT_Y - 6)
-	avatar_frame.size = Vector2(96, 96)
-	avatar_frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	avatar_frame.stretch_mode = TextureRect.STRETCH_SCALE
-	avatar_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	avatar_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(avatar_frame)
-	_xp_ring = Control.new()
-	_xp_ring.position = Vector2(14, PORTRAIT_Y - 6)
-	_xp_ring.size = Vector2(96, 96)
-	_xp_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(_xp_ring)
-	_xp_fill = TextureProgressBar.new()
-	_xp_fill.texture_under = UITheme.tex("hud/xp_ring_track_96.png")
-	_xp_fill.texture_progress = UITheme.tex("hud/xp_ring_fill_96.png")
-	_xp_fill.fill_mode = TextureProgressBar.FILL_CLOCKWISE
-	_xp_fill.radial_initial_angle = 270.0
-	_xp_fill.nine_patch_stretch = false
-	_xp_fill.size = Vector2(96, 96)
-	_xp_fill.max_value = 100.0
-	_xp_fill.value = 0.0
-	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_ring.add_child(_xp_fill)
-	_xp_levelup = TextureRect.new()
-	_xp_levelup.texture = UITheme.tex("hud/xp_ring_levelup_96.png")
-	_xp_levelup.size = Vector2(96, 96)
-	_xp_levelup.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_xp_levelup.stretch_mode = TextureRect.STRETCH_SCALE
-	_xp_levelup.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_xp_levelup.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_xp_levelup.visible = false
-	_xp_ring.add_child(_xp_levelup)
 
+func _art(id: String, pos: Vector2, parent: Control) -> TextureRect:
+	var art := TextureRect.new()
+	art.texture = load(ART + id + ".png")
+	art.position = pos
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	art.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(art)
+	return art
+
+
+func _build_portrait_block() -> void:
+	_hp = _bar(Vector2(108, 37), Vector2(256, 28), "hp")
+	_mp = _bar(Vector2(108, 69), Vector2(256, 28), "mp")
+	_hp.name = "Health"
+	_mp.name = "Mana"
+	var frame := _art("portrait", Vector2(20, 18), _root)
+	_xp_fill = TextureProgressBar.new()
+	_xp_fill.texture_progress = preload("res://assets/ui/astrolabe/xp.png")
+	_xp_fill.fill_mode = TextureProgressBar.FILL_CLOCKWISE
+	_xp_fill.name = "Experience"
+	_xp_fill.step = 0
+	_xp_fill.size = Vector2(104, 104)
+	_xp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_xp_fill)
+	_xp_levelup = _art("levelup", Vector2.ZERO, frame)
+	_xp_levelup.visible = false
 	_portrait = TextureRect.new()
-	_portrait.position = Vector2(26, PORTRAIT_Y + 6)
-	_portrait.size = Vector2(72, 72)
+	_portrait.position = Vector2(18, 18)
+	_portrait.size = Vector2(68, 68)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_root.add_child(_portrait)
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	frame.add_child(_portrait)
 	_refresh_portrait()
+	_art("level", Vector2(42, 104), _root)
+	_level_tag = _label(Vector2(42, 104), Vector2(60, 24), 14, Color("#ffe198"), HORIZONTAL_ALIGNMENT_CENTER)
 
-	_hp = _bar(Vector2(116, PORTRAIT_Y + 14), Vector2(238, 16), "hp")
-	_mp = _bar(Vector2(116, PORTRAIT_Y + 36), Vector2(238, 16), "mp")
 
-
-## 底部中间：四个技能格
+## 技能图标与冷却共用中心，按键始终留在底部铭牌。
 func _build_skills() -> void:
-	var total := SKILL_SIZE.x * 4 + 8 * 3
-	var x := (1600.0 - total) * 0.5
-	# 前三格的图标是固定的团队技能；第四格（E）换成出战魔法书，见 _update_skills()
-	var fixed := ["priest", "warrior", "hero"]
 	for i in 4:
-		var pad := Panel.new()
-		pad.position = Vector2(x + i * (SKILL_SIZE.x + 8), 900.0 - SKILL_SIZE.y - 26)
-		pad.size = SKILL_SIZE
-		pad.add_theme_stylebox_override("panel", UITheme.slot())
-		_root.add_child(pad)
+		var pos := Vector2(649 + i * 78, 794)
+		var pad := _art("slot", pos, _root)
 		var icon := TextureRect.new()
-		icon.position = Vector2(4, 3)
-		icon.size = Vector2(SKILL_SIZE.x - 8, SKILL_SIZE.y - 10)
+		icon.position = Vector2(10, 8)
+		icon.size = Vector2(48, 48)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if i < 3:
-			icon.texture = UITheme.tex("icons/skill/skill_%s.png" % ["n", "m", "i"][i])
+			icon.texture = load(ART + "skill_%s.png" % SKILL_KEYS[i].to_lower())
 		pad.add_child(icon)
 		_skill_icons.append(icon)
-		var tag := Label.new()
-		tag.anchor_right = 1.0
-		tag.offset_top = SKILL_SIZE.y - 15
-		tag.offset_bottom = SKILL_SIZE.y - 1
-		tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tag.add_theme_font_size_override("font_size", 12)
-		tag.add_theme_color_override("font_color", Color(0.94, 0.92, 1.0))
-		tag.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
-		tag.add_theme_constant_override("outline_size", 5)
-		pad.add_child(tag)
+		var tag := _label(pos + Vector2(0, 56), Vector2(68, 26), 16, Color("#ffe7a5"), HORIZONTAL_ALIGNMENT_CENTER)
+		tag.name = "Key%d" % i
 		_skill_tags.append(tag)
-		_skill_tags[i].text = SKILL_KEYS[i]
+		var timer := _label(pos, Vector2(68, 64), 25, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER)
+		timer.name = "Cooldown%d" % i
+		_skill_timers.append(timer)
 
 
-## 右下：魔法书转盘。出战那本摊开、往外挪；其余合上、暗一点。
+## 右下六个固定书位，切换时移动选中框，空装备栏整体隐藏。
 func _build_books() -> void:
 	_book_holder = Control.new()
-	_book_holder.anchor_left = 1.0
-	_book_holder.anchor_right = 1.0
-	_book_holder.anchor_top = 1.0
-	_book_holder.anchor_bottom = 1.0
-	_book_holder.offset_left = -268.0
-	_book_holder.offset_right = -14.0
-	_book_holder.offset_top = -320.0
-	_book_holder.offset_bottom = -14.0
+	_book_holder.name = "Books"
+	_book_holder.position = Vector2(1268, 782)
+	_book_holder.size = Vector2(308, 94)
 	_book_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_book_holder)
-	var wheel := TextureRect.new()
-	wheel.texture = UITheme.tex("hud/wheel_base.png")
-	wheel.custom_minimum_size = Vector2(254, 306)
-	wheel.size = Vector2(254, 306)
-	wheel.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	wheel.stretch_mode = TextureRect.STRETCH_SCALE
-	wheel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	wheel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_book_holder.add_child(wheel)
-
+	_art("books", Vector2(0, 32), _book_holder)
+	_selected = _art("selected", Vector2(8, 32), _book_holder)
+	_book_name = _label(Vector2.ZERO, Vector2(308, 30), 18, Color("#ffde96"), HORIZONTAL_ALIGNMENT_CENTER)
+	_book_name.name = "Current"
+	_book_name.reparent(_book_holder, false)
 	for i in SpellBook.MAX_EQUIP:
 		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(56, 56)
-		icon.size = Vector2(56, 56)
+		icon.size = Vector2(44, 44)
+		icon.position = Vector2(12 + i * BOOK_STEP, 41)
+		icon.pivot_offset = Vector2(22, 22)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_book_holder.add_child(icon)
 		_book_icons.append(icon)
-		var nm := Label.new()
-		nm.size = Vector2(120, 18)
-		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		nm.add_theme_font_size_override("font_size", 13)
-		nm.add_theme_color_override("font_color", Color(0.94, 0.92, 1.0))
-		nm.add_theme_color_override("font_outline_color", Color(0.06, 0.05, 0.1))
-		nm.add_theme_constant_override("outline_size", 5)
-		_book_holder.add_child(nm)
-		_book_names.append(nm)
 
 
 ## 右上：小地图。一个俯视的正交相机渲染到 SubViewport，再贴到角上。
 func _build_minimap() -> void:
-	var frame := Panel.new()
+	var frame := Control.new()
 	frame.anchor_left = 1.0
 	frame.anchor_right = 1.0
 	frame.offset_left = -MINIMAP_SIZE - 22.0
 	frame.offset_right = -22.0
 	frame.offset_top = 22.0
 	frame.offset_bottom = MINIMAP_SIZE + 22.0
-	frame.add_theme_stylebox_override("panel", UITheme.minimap())
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(frame)
 
 	var vp := SubViewport.new()
@@ -342,30 +296,16 @@ func _build_minimap() -> void:
 	_minimap_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_minimap_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(_minimap_rect)
-	var frame_art := TextureRect.new()
-	frame_art.texture = UITheme.tex("hud/minimap_frame_clear.png")
-	frame_art.position = Vector2.ZERO
-	frame_art.size = Vector2(MINIMAP_SIZE, MINIMAP_SIZE)
-	frame_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	frame_art.stretch_mode = TextureRect.STRETCH_SCALE
-	frame_art.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(frame_art)
-
-	# 玩家点会按相机夹取后的位置偏移，不再永远钉在中心
-	_minimap_dot = ColorRect.new()
-	_minimap_dot.position = Vector2(MINIMAP_SIZE * 0.5 - 3, MINIMAP_SIZE * 0.5 - 3)
-	_minimap_dot.size = Vector2(6, 6)
-	_minimap_dot.color = Color(1.0, 0.92, 0.5)
-	_minimap_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(_minimap_dot)
+	_art("map", Vector2(-10, -10), frame)
+	_minimap_dot = _art("marker", Vector2.ZERO, frame)
 
 
 ## 顶部横幅、BOSS 血条、提示、飘字
 func _build_banners() -> void:
 	# 基准分辨率固定 1600x900（canvas_items 拉伸），所以这里直接把坐标写死，
 	# 不用锚点 —— 先给 position 再改 anchor_right 会把矩形拉成两倍宽，文字直接飞出屏幕。
-	_level_banner = _label(Vector2(0, 18), Vector2(1600, 44), 30,
+	_banner_frame = _art("banner", Vector2(630, 13), _root)
+	_level_banner = _label(Vector2(0, 18), Vector2(1600, 44), 22,
 			Color(1.0, 0.94, 0.75), HORIZONTAL_ALIGNMENT_CENTER)
 
 	_boss_panel = Control.new()
@@ -392,11 +332,11 @@ func _build_banners() -> void:
 
 	_prompt = _label(Vector2(0, 0), Vector2(1600, 30), 18,
 			Color(0.96, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER)
-	_prompt.position = Vector2(0, 768)
+	_prompt.position = Vector2(0, 746)
 	_prompt.size = Vector2(1600, 30)
 	_toast = _label(Vector2(0, 0), Vector2(1600, 30), 22,
 			Color(1.0, 0.96, 0.8), HORIZONTAL_ALIGNMENT_CENTER)
-	_toast.position = Vector2(0, 728)
+	_toast.position = Vector2(0, 708)
 	_toast.size = Vector2(1600, 30)
 
 
@@ -429,63 +369,43 @@ func _bar(pos: Vector2, box: Vector2, kind: String) -> UIBar:
 	return bar
 
 
-func _box_style(bg: Color, border: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_color = border
-	s.set_border_width_all(2)
-	s.set_corner_radius_all(5)
-	return s
-
-
-## 头像外面那圈绿环＝经验值；v11 用轨道/填充/升级三张图。
 func _draw_xp_ring() -> void:
 	if _xp_fill == null:
 		return
 	var ratio := clampf(GameState.xp / maxf(GameState.xp_to_next, 0.001), 0.0, 1.0)
 	_xp_fill.value = ratio * 100.0
+	_level_tag.text = "Lv.%d" % GameState.level
 
 
 # ── 魔法书转盘 ─────────────────────────────────────────────────────────
 
 
 ## 重排六本书。`animate` = 转动一格时带过渡。
-func _refresh_books(animate: bool = false) -> void:
+func _refresh_books() -> void:
 	if _book_holder == null:
 		return
+	var animate := _selected.visible and _book_holder.visible
+	_book_holder.visible = SpellBook.equipped.any(func(id: String) -> bool: return not id.is_empty())
 	if _tween != null and _tween.is_valid():
 		_tween.kill()
-	if animate:
+	var current := SpellBook.active_id()
+	_book_name.text = str(SpellBook.books[current]["name"]) if current != "" else ""
+	_selected.visible = current != ""
+	var target := Vector2(8 + SpellBook.active_slot * BOOK_STEP, 32)
+	if animate and _selected.position != target:
 		_tween = create_tween()
-		_tween.set_parallel(true)
+		_tween.tween_property(_selected, "position", target, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		_selected.position = target
 	for i in SpellBook.MAX_EQUIP:
 		var id: String = SpellBook.equipped[i]
 		var icon := _book_icons[i]
-		var nm := _book_names[i]
-		if id == "":
-			icon.visible = false
-			nm.visible = false
-			continue
-		icon.visible = true
-		nm.visible = true
-		var active := i == SpellBook.active_slot
-		icon.texture = load(_icon_path(id, active))
-		icon.pivot_offset = Vector2(28, 28)
-		var target_pos := Vector2(30.0 if active else 132.0, 26.0 + i * BOOK_SLOT_H)
-		var target_scale := Vector2(1.45, 1.45) if active else Vector2.ONE
-		var target_alpha := Color(1, 1, 1, 1) if active else Color(0.60, 0.60, 0.70, 0.85)
-		nm.text = str(SpellBook.books[id]["name"]) if active else ""
-		nm.position = Vector2(60.0, target_pos.y + 14.0)
-		if animate and icon.has_meta("placed"):
-			_tween.tween_property(icon, "position", target_pos, 0.24) \
-					.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			_tween.tween_property(icon, "scale", target_scale, 0.24)
-			_tween.tween_property(icon, "modulate", target_alpha, 0.24)
-		else:
-			icon.position = target_pos
-			icon.scale = target_scale
-			icon.modulate = target_alpha
-		icon.set_meta("placed", true)
+		icon.visible = not id.is_empty()
+		if icon.visible:
+			var active := i == SpellBook.active_slot
+			icon.texture = load(_icon_path(id, active))
+			icon.scale = Vector2.ONE if active else Vector2(0.8, 0.8)
+			icon.modulate = Color.WHITE if active else Color(0.75, 0.75, 0.86)
 
 
 ## 出战格里可能是魔法书，也可能是普通卷轴 —— 图标各在各的目录，
@@ -493,6 +413,9 @@ func _refresh_books(animate: bool = false) -> void:
 func _icon_path(id: String, active: bool) -> String:
 	if SpellBook.is_scroll(id):
 		return "res://assets/ui/icons/scroll/scroll_%s.png" % ("blessed" if SpellBook.is_blessed(id) else "normal")
+	var cover := "%s/books/%s%s.png" % [UI_DIR, "open/" if active else "", id]
+	if ResourceLoader.exists(cover):
+		return cover
 	return "res://assets/ui/icons/book/book_%s.png" % ("open" if active else "closed")
 
 
@@ -511,6 +434,12 @@ func _is_forest_controls() -> bool:
 	return TempleProgress.in_temple and TempleProgress.source_dimension == "forest"
 
 
+func _update_fourth_icon(path: String) -> void:
+	if _last_skill_path != path:
+		_last_skill_path = path
+		_skill_icons[3].texture = load(path) if path != "" else null
+
+
 func _update_skills() -> void:
 	var ids := [Skills.PRIEST, Skills.WARRIOR, Skills.HERO, Skills.MAGE]
 	var forest := _is_forest_controls()
@@ -521,27 +450,26 @@ func _update_skills() -> void:
 		if forest and i == 3:
 			# 森林新版：第四格是 J 元素攻击；E 魔法书暂不绑键。
 			var palette := Elements.palette_name(Mage.active_element())
-			_skill_icons[3].texture = load("res://assets/sprites/proj_%s.png" % palette)
+			_update_fourth_icon(ART + "skill_%s.png" % palette)
 			_skill_tags[3].text = "J"
+			_skill_timers[3].text = ""
 			_skill_icons[3].modulate = Color(1, 1, 1, 1)
 			continue
 		if i == 3:
 			# E 放出战格的魔法书；那一格要是装的是普通卷轴，就改成 K 手动放。
 			var aid := SpellBook.active_id()
-			_skill_icons[3].texture = load(_icon_path(aid, false)) if aid != "" else null
+			_update_fourth_icon(_icon_path(aid, false) if aid != "" else "")
 			if SpellBook.is_scroll(aid):
 				key = "K"
 				cd = 0.0
 			else:
 				cd = float(SpellBook.cooldowns.get(aid, 0.0))
-		if cd > 0.05:
-			_skill_tags[i].text = "%.0f" % ceilf(cd)
-		else:
-			_skill_tags[i].text = key
+		_skill_tags[i].text = key
+		_skill_timers[i].text = str(ceili(cd)) if cd > 0.05 else ""
 		if Skills.is_active(id):
 			_skill_icons[i].modulate = Color(1.35, 1.28, 0.92)
 		elif cd > 0.05:
-			_skill_icons[i].modulate = Color(0.55, 0.55, 0.62)
+			_skill_icons[i].modulate = Color(0.42, 0.42, 0.55)
 		else:
 			_skill_icons[i].modulate = Color(1, 1, 1, 1)
 
@@ -609,13 +537,8 @@ func _update_boss_bar() -> void:
 	if _boss_name != null:
 		_boss_name.text = _boss_title(_boss)
 	var mx: float = maxf(1.0, _boss.max_health)
-	var ratio := clampf(_boss.health / mx, 0.0, 1.0)
 	_boss_bar.max_value = mx
 	_boss_bar.value = _boss.health
-	var f := StyleBoxFlat.new()
-	f.bg_color = Color(0.80, 0.14, 0.18).lerp(Color(1.0, 0.62, 0.16), 1.0 - ratio)
-	f.set_corner_radius_all(4)
-	_boss_bar.add_theme_stylebox_override("fill", f)
 
 
 ## 小地图相机跟主角，但夹在地图边界内；玩家点按相对位置偏移。
@@ -651,8 +574,8 @@ func _update_minimap() -> void:
 		var inner := MINIMAP_SIZE
 		var scale := inner / _minimap_cam.size
 		_minimap_dot.position = Vector2(
-				MINIMAP_SIZE * 0.5 + (p.global_position.x - cam_x) * scale - 3.0,
-				MINIMAP_SIZE * 0.5 + (p.global_position.z - cam_z) * scale - 3.0)
+				MINIMAP_SIZE * 0.5 + (p.global_position.x - cam_x) * scale - 8.0,
+				MINIMAP_SIZE * 0.5 + (p.global_position.z - cam_z) * scale - 8.0)
 
 
 ## 出界时整屏染色。三条数值里最严重的那个决定颜色。
@@ -807,7 +730,7 @@ func _sync_from_state() -> void:
 	_on_health_changed(GameState.health, GameState.max_health)
 	_on_mana_changed(GameState.mana, GameState.max_mana)
 	_on_xp_changed(GameState.xp, GameState.xp_to_next)
-	_refresh_books(false)
+	_refresh_books()
 
 
 

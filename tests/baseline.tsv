@@ -5,6 +5,7 @@ debug_mode_test	21
 dimension_flow_test	25
 forest_level_test	46
 guardian_arena_test	42
+hud_test	15
 impact_test	9
 input_map_test	36
 mapgen_test	27

@@ -87,6 +87,8 @@
 
 ## 截图（screenshots/）
 
+战斗界面 · [常态](screenshots/hud_forest.png) · [越界与冷却](screenshots/hud_alert.png) · [三表盘动态演示](screenshots/hud_dials.gif)
+
 [森林地面与植被实机图](screenshots/forest_terrain.png)（原版 Sylwen）
 
 实机图、UI 线框、参考包截图都在这里；`make shots` 会往这里写。
