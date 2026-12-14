@@ -10,9 +10,9 @@ extends Node3D
 
 const MAP_GEN := preload("res://scripts/world/forest_map.gd")
 const GROUND_SHADER := "res://assets/shaders/forest_ground.gdshader"
-const GRASS_TEX := "res://assets/sprites/ground.png"
-const DIRT_TEX := "res://assets/sprites/path.png"
-const TREE_SCENE := preload("res://scenes/props/tree.tscn")
+const GRASS_TEX := "res://assets/sprites/moonwood/grass.png"
+const DIRT_TEX := "res://assets/sprites/moonwood/trail.png"
+const Moonwood := preload("res://scripts/world/moonwood.gd")
 
 const HALL_SCRIPT := preload("res://scripts/world/micro_spirit_hall.gd")
 const SPIRIT_SCRIPT := preload("res://scripts/world/spirit_shrine.gd")
@@ -80,7 +80,7 @@ func _ready() -> void:
 
 	_hide_old_props()
 	_build_ground()
-	_build_forest_trees()
+	Moonwood.decorate(self, map)
 	_build_ground_collision()
 	_build_air_walls()
 	_build_spawn_ring()
@@ -156,20 +156,6 @@ func _build_ground() -> void:
 	mat.set_shader_parameter("dirt_tex", load(DIRT_TEX))
 	mi.material_override = mat
 	add_child(mi)
-
-
-## 树：生成器给位置与缩放（边界两圈更密，形成"树墙"）。
-func _build_forest_trees() -> void:
-	for spot in map.tree_spots:
-		var tree: Node3D = TREE_SCENE.instantiate() as Node3D
-		# 森林树只做视觉；碰撞全部交给空气墙，避免卡在树干。
-		if tree is StaticBody3D:
-			(tree as StaticBody3D).collision_layer = 0
-			(tree as StaticBody3D).collision_mask = 0
-		tree.position = spot["pos"]
-		var s: float = spot["scale"]
-		tree.scale = Vector3(s, s, s)
-		add_child(tree)
 
 
 func _build_ground_collision() -> void:
@@ -335,7 +321,7 @@ func _try_open_temple_gate() -> void:
 func _open_temple_gate() -> void:
 	if _gate != null and _gate.has_method("unlock"):
 		_gate.unlock()
-		print("[护法] 三道全清，圣殿门开了")
+		print("[护法] 四位全清，圣殿门开了")
 
 
 ## HUD 问这个拿"当前护法"（名字/血条）。

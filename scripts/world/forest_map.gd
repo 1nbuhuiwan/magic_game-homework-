@@ -311,7 +311,8 @@ func _build_mask() -> void:
 		var slope := _slope(wx)
 		var norm := sqrt(1.0 + slope * slope)
 		var bh := band_half(wx) * norm
-		var rh := ROUTE_HALF * norm
+		# 保留 22 米通行带，只在中央画出踩实的土路。
+		var rh := (3.6 + 0.55 * sin(wx * 0.72) + 0.3 * sin(wx * 1.7)) * norm
 		var y_band0 := _py_for(zr - bh, step, mh)
 		var y_band1 := _py_for(zr + bh, step, mh)
 		var y_road0 := _py_for(zr - rh, step, mh)
@@ -377,12 +378,22 @@ func _roadside_spot(x_in: float, off_in: float, side_in: float,
 				var p := Vector3(x, 0.0, zr + side * maxf(off, 1.0))
 				if _fits(p, half_x, half_z):
 					return p
-	# 兜底：就摆回主路上（主路一定是陆地）
-	return Vector3(x_in, 0.0, route_z(x_in))
+	# 沿主路找最近的可用陆地，避免退回河中央的桥面。
+	for i in cols:
+		for direction in [-1, 1]:
+			var x: float = x_in + direction * i * CELL
+			if x >= br.x and x <= br.y:
+				var p := Vector3(x, 0.0, route_z(x))
+				if _fits(p, half_x, half_z):
+					return p
+	return spawn
 
 
 ## 占地是否全是陆地：中心 + 四角 + 边中点，用 is_walkable 逐个查。
 func _fits(p: Vector3, half_x: float, half_z: float) -> bool:
+	# 桥可通行，但不放建筑。按河道实际边界为画面预留一格。
+	if p.x + half_x >= river_x0 - CELL and p.x - half_x <= river_x1 + CELL:
+		return false
 	for dx in [-half_x, 0.0, half_x]:
 		for dz in [-half_z, 0.0, half_z]:
 			if not is_walkable(Vector3(p.x + dx, 0.0, p.z + dz)):

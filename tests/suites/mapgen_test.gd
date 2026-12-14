@@ -147,9 +147,13 @@ func _ready() -> void:
 
 	# 殿堂 / 祭坛 / 宝箱：整块占地都必须落在陆地上（2026-12-09 用户截图：殿堂泡进河里）
 	var wet := 0
-	for i in range(12):
+	var on_bridge := 0
+	for i in range(13):
 		var fm: RefCounted = GEN.new()
-		fm.generate(SIZE, 5000 + i)
+		fm.generate(SIZE, 5000 + i if i < 12 else 20261202)
+		for spot in fm.spirits + fm.halls + [fm.hidden]:
+			if fm.kind_at_world(spot) == GEN.Kind.BRIDGE:
+				on_bridge += 1
 		for h in fm.halls:
 			if not fm._fits(h, 4.6, 3.6):
 				wet += 1
@@ -158,8 +162,9 @@ func _ready() -> void:
 				wet += 1
 		if not fm._fits(fm.hidden, 1.6, 1.6):
 			wet += 1
-	_check(wet == 0, "12 张图的殿堂/祭坛/宝箱都不泡在水里（越界 %d 处）" % wet)
+	_check(wet == 0, "13 张图的殿堂/祭坛/宝箱都不泡在水里（越界 %d 处）" % wet)
 
+	_check(on_bridge == 0, "桥面没有殿堂、元素祭坛或宝箱")
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 

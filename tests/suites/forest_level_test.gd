@@ -27,6 +27,7 @@ func _setup() -> void:
 	_check(player != null, "新森林生成玩家")
 	if player != null:
 		var rig = player.get_node("Rig")
+		_check(rig.actor_id() == "sylwen_player", "森林保留原版 Sylwen")
 		rig.set_motion(1.0, true)
 		_check(rig._sprite.flip_h == true, "向左移动时翻转朝左")
 		rig.set_motion(1.0, false)
@@ -72,13 +73,34 @@ func _setup() -> void:
 	var lvl = forest.get_node_or_null("Level")
 	_check(lvl != null, "森林有 Level 节点")
 	if lvl != null:
+		var ground := lvl.get_node("Ground") as MeshInstance3D
+		var mat := ground.material_override as ShaderMaterial
+		var folder := "res://assets/sprites/moonwood/"
+		_check(mat.get_shader_parameter("grass_tex").resource_path == folder + "grass.png"
+				and mat.get_shader_parameter("dirt_tex").resource_path == folder + "trail.png",
+				"森林地面使用新草地与土路")
+		var trees := 0
+		var plants := 0
+		for child in lvl.get_children():
+			if child is Sprite3D and child.texture:
+				var path: String = child.texture.resource_path
+				if path.begins_with(folder + "tree"):
+					trees += 1
+				if path.begins_with(folder + "under"):
+					plants += 1
+		_check(trees > 0 and plants > 0, "森林生成新树和路边草簇")
 		var bad_spots := 0
 		var holder0 = lvl.get_node_or_null("Enemies")
 		if holder0 != null:
+			var originals := {}
 			for e in holder0.get_children():
+				var tex: Texture2D = e.get_node("Sprite").sprite_frames.get_frame_texture("idle", 0)
+				if tex.resource_path == "res://assets/sprites/monsters/%s/idle_00.png" % e.monster_id:
+					originals[e.monster_id] = true
 				# 只看脚下这一格：怪追人时会贴着河岸站，那是正常的
 				if not lvl.is_passable((e as Node3D).position):
 					bad_spots += 1
+			_check(originals.size() == 3, "三种森林普通怪保留原版逐帧素材")
 		_check(holder0 != null and holder0.get_child_count() >= 8,
 				"开局就撒了一批怪（实际 %d 只）" % (holder0.get_child_count() if holder0 else 0))
 		_check(bad_spots == 0, "开局的怪都站在能站的地方（踩水里 %d 只）" % bad_spots)

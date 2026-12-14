@@ -87,5 +87,7 @@
 
 ## 截图（screenshots/）
 
+[森林地面与植被实机图](screenshots/forest_terrain.png)（原版 Sylwen）
+
 实机图、UI 线框、参考包截图都在这里；`make shots` 会往这里写。
 引用的写法：`![说明](screenshots/xxx.png)`（从 docs/ 下的文档看）。
