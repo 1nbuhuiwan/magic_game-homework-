@@ -41,7 +41,7 @@
 | [角色美术标准.md](art/角色美术标准.md) | 全身帧动画 15 FPS（当前主线） |
 | [怪物美术标准.md](art/怪物美术标准.md) | 怪物帧契约：帧数、画布、帧率、offset |
 | [森林环境美术标准.md](art/森林环境美术标准.md) | 森林地形、水面、桥面、摆件、空气墙 |
-| [UI美术标准.md](art/UI美术标准.md) | UI Kit、配色、9-slice、状态、线框 |
+| [UI美术标准.md](art/UI美术标准.md) | UI Kit、配色、9-slice、状态、线框，以及[背包](screenshots/bag_case.png)与[武器附魔](screenshots/weapon_enchant.png)实机图 |
 | [AI生图美术规范.md](art/AI生图美术规范.md) | 给 AI 出图的提示词与验收清单 |
 | [全身帧生产流程.md](art/全身帧生产流程.md) | 从参考图到入库的流程 |
 | [guardians/](art/guardians/) | **四位护法**：总则 + 树木 / 高阶魔法 / 灵魂 / 不死，各一份 |
