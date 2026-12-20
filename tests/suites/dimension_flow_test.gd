@@ -63,8 +63,8 @@ func _process(_d: float) -> void:
 		print("[分流] 沙漠 → 直接进游戏")
 		_menu._enter("desert")
 	elif frames == 38:
-		_check("沙漠进的是维度关卡（现在=%s）" % get_tree().current_scene.name,
-				get_tree().current_scene.name == "DimensionLevel")
+		_check("沙漠进的是沙漠关卡（现在=%s）" % get_tree().current_scene.name,
+				get_tree().current_scene.name == "DesertLevel")
 		_check("主角是骷髅人（实际 %s）" % str(Mage.primary.display_name),
 				Mage.primary != null and Mage.primary.display_name == "骷髅人")
 		var rig := get_tree().get_first_node_in_group("player").get_node("Rig")

@@ -1,0 +1,52 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/boss_robot.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/robot_shell.tscn" id="3_shell"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 1.4
+height = 2.8
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+size = Vector2(5.2, 5.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_shadow")
+
+[node name="Bossrobot" type="CharacterBody3D" groups=["enemy", "boss"]]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_script")
+monster_id = "boss_robot"
+display_name = "铁骸巨像"
+move_speed = 2.6
+max_health = 1100.0
+contact_damage = 18.0
+attack_interval = 1.5
+attack_range = 3.4
+knockback_resistance = 0.95
+impulse = 8.0
+xp_reward = 300.0
+element = 1
+shell_scene = ExtResource("3_shell")
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("Mat_shadow")
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+texture_filter = 0
+cast_shadow = 0
+billboard = 1
+alpha_cut = 1
+pixel_size = 0.036
+offset = Vector2(0, 72)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+shape = SubResource("CapsuleShape3D_body")

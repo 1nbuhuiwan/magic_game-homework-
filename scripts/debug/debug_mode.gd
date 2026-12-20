@@ -19,7 +19,7 @@ const SCENES := [
 	{"id": "dimension_menu", "name": "维度选择", "path": "res://scenes/ui/dimension_menu.tscn", "kind": "menu"},
 	{"id": "forest", "name": "森林 · 新版", "path": "res://scenes/forest/forest_level.tscn", "kind": "forest"},
 	{"id": "arena", "name": "旧竞技场（教学）", "path": "res://scenes/main.tscn", "kind": "forest"},
-	{"id": "desert", "name": "沙漠 · 骷髅人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "desert"},
+	{"id": "desert", "name": "沙漠 · 骷髅人", "path": "res://scenes/world/desert_level.tscn", "kind": "dimension", "dimension": "desert"},
 	{"id": "ocean", "name": "海洋 · 鲨鱼娘", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "ocean"},
 	{"id": "swamp", "name": "污地 · 泥人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "swamp"},
 	{"id": "volcano", "name": "火山 · 火焰人", "path": "res://scenes/world/dimension_level.tscn", "kind": "dimension", "dimension": "volcano"},

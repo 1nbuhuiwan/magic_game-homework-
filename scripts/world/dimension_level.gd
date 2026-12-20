@@ -21,6 +21,8 @@ const WALL_SEGMENTS := 30
 @export var difficulty_power_max: float = 0.9
 
 var phase: int = Phase.SURVIVE
+## 关卡时长。沙漠是 3 分钟，其它维度沿用 SURVIVE_TIME（2 分钟）。
+var survive_time: float = SURVIVE_TIME
 var time_left: float = SURVIVE_TIME
 var difficulty: float = 0.0
 var arena_radius: float = BASE_RADIUS
@@ -104,7 +106,7 @@ func _process(delta: float) -> void:
 		return
 	time_left = maxf(0.0, time_left - delta)
 	_spawn_timer -= delta
-	var progress := 1.0 - time_left / SURVIVE_TIME
+	var progress := 1.0 - time_left / survive_time
 	difficulty = clampf(progress, 0.0, 1.0)
 	if _spawn_timer <= 0.0 and _alive_count() < max_enemies:
 		_spawn_timer = lerpf(spawn_interval_start, spawn_interval_end, progress)
@@ -178,7 +180,7 @@ func from_dict(data: Dictionary) -> void:
 		return
 	_restoring = true
 	phase = int(data.get("phase", Phase.SURVIVE))
-	time_left = clampf(float(data.get("time_left", SURVIVE_TIME)), 0.0, SURVIVE_TIME)
+	time_left = clampf(float(data.get("time_left", survive_time)), 0.0, survive_time)
 	difficulty = clampf(float(data.get("difficulty", 0.0)), 0.0, 1.0)
 	# CLEARED 存档：门是 _clear_arena() 当场刷的，读档要补回来，
 	# 否则读档后是"没怪也没门"的空场，永远进不了圣殿（审查 S5）。

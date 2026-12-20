@@ -15,7 +15,14 @@ const EXPECT := {
 	"guardian_archmage": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 	"guardian_soul": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 	"guardian_undying": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	# 沙漠机器人（2026-12-20）：四位精英 112×112 · 大 BOSS 144×144，各 8 个动作
+	"robot_shield": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	"robot_cannon": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	"robot_blade": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	"robot_bomb": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	"boss_robot": {"size": Vector2i(144, 144), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 }
+
 
 var _fails := 0
 

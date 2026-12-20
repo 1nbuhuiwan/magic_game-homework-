@@ -499,6 +499,9 @@ func _update_level_banner() -> void:
 			_level_banner.add_theme_color_override("font_color", Color(0.78, 0.95, 0.75))
 			_set_boss_bar(false)
 		return
+	if _level.has_method("current_elite"):
+		_update_desert_banner()
+		return
 	if _level.phase == 1:                      # BOSS
 		_level_banner.text = "BOSS"
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
@@ -520,6 +523,34 @@ func _update_level_banner() -> void:
 		_level_banner.text = "%s存活 %d:%02d" % [head, int(t) / 60, int(t) % 60]
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
 		_set_boss_bar(false)
+
+
+## 沙漠：有活着的精英就先报「精英 · 名字」+ 血条；BOSS 阶段报 BOSS；其余走通用文案。
+func _update_desert_banner() -> void:
+	var e: Node = _level.current_elite() if _level.has_method("current_elite") else null
+	if e != null and is_instance_valid(e):
+		_level_banner.text = "精英 · %s" % str(e.get("display_name"))
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.78, 0.42))
+		_boss = e
+		_update_boss_bar()
+		return
+	var b: Node = _level.current_boss() if _level.has_method("current_boss") else null
+	if b != null and is_instance_valid(b):
+		_level_banner.text = "BOSS · %s" % str(b.get("display_name"))
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))
+		_boss = b
+		_update_boss_bar()
+		return
+	_boss = null
+	_set_boss_bar(false)
+	if _level.phase == 2:
+		_level_banner.text = "%s · 清空" % str(Dimensions.current().get("name", "维度"))
+		_level_banner.add_theme_color_override("font_color", Color(0.65, 1.0, 0.7))
+	else:
+		var t: float = _level.time_left
+		_level_banner.text = "%s · 存活 %d:%02d" % [
+				str(Dimensions.current().get("name", "")), int(t) / 60, int(t) % 60]
+		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.94, 0.75))
 
 
 func _set_boss_bar(show_it: bool) -> void:

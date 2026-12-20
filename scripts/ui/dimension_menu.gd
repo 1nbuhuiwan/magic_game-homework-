@@ -165,7 +165,7 @@ func _enter(id: String) -> void:
 		Mage.set_loadout(0)
 	GameState.reset_all()
 	SaveSystem.delete_save()
-	get_tree().change_scene_to_file("res://scenes/world/dimension_level.tscn")
+	get_tree().change_scene_to_file(Dimensions.level_scene())
 
 
 func _continue() -> void:

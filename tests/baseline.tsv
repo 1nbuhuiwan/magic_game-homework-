@@ -2,6 +2,7 @@
 # 改了测试就重跑: tests/run.sh --update-baseline
 combat_regression_test	18
 debug_mode_test	21
+desert_test	54
 dimension_flow_test	25
 forest_level_test	46
 guardian_arena_test	42
@@ -10,7 +11,7 @@ impact_test	9
 input_map_test	36
 mapgen_test	27
 melee_combat_test	14
-monster_contract_test	629
+monster_contract_test	964
 progression_test	4
 projectile_test	5
 py/_feishu_docs_test	29

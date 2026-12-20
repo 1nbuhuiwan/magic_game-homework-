@@ -1193,3 +1193,22 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - README / 玩法教学 / 游戏说明 / UI 美术标准 §3.8/§3.9 / GLOSSARY 同步；重拍
   `docs/screenshots/bag_case.png`、`weapon_enchant.png`；
 - 全量 1217 条 / 21 个 Godot 套件 + 2 个 Python 套件 0 FAIL；`make check` 全绿。
+
+### 2026-12-20 沙漠维度：3 分钟 + 机器人精英 + 大 BOSS「铁骸巨像」
+
+用户要求：沙漠的精英怪做成机器人（类似森林护法），地图用旧的，机制沿用原版，一局 3 分钟，
+每 30 秒一只精英，最后来一个大 BOSS（不用熊）。
+
+- 新关卡脚本 `scripts/world/desert_level.gd`（extends dimension_level，`scenes/world/desert_level.tscn` 复制旧场景）：
+  180 秒；第 30/60/90/120/150 秒各一只精英（盾卫→重炮→割裂→爆裂→强化盾卫，power_scale 1.0→1.6）；
+  3:00 小怪与未死精英退场，BOSS 登场；BOSS 死 → 清空 + 圣殿门 + 通关标记；存档多记 elite_index / elite_timer / boss_health。
+- 四位机器人精英（各有杀法）：`robot_shield`（正面 25%，绕侧背；盾撞后硬直）、`robot_cannon`（平时 35%，蓄力 220%）、
+  `robot_blade`（过热 240%）、`robot_bomb`（引信烧完前打掉就不炸）；大 BOSS `boss_robot`「铁骸巨像」
+  （重踏 / 炮幕 / 冲锋，半血二阶段）。新基类 `robot_elite.gd`。
+- 新美术：`tools/gen_desert_robots.py` 生成 4 精英 × 40 帧（112×112）+ BOSS × 40 帧（144×144）+ 炮弹 `robot_shell.png`；
+  标准 `docs/art/robots/沙漠机器人美术标准.md`。
+- HUD：沙漠有活着的精英时顶部显示「精英 · 名字」+ 血条，BOSS 阶段显示「BOSS · 铁骸巨像」+ 血条；
+  `dimensions.gd` 的 `level_scene()` 把沙漠指向新关卡；维度菜单统一走 `level_scene()`；DebugMode 同步。
+- 测试：新 `desert_test`（54 条：时长/精英节奏与顺序/强度/不贴脸/四种杀法倍率/自爆不炸/BOSS 流程/存档）+
+  `monster_contract_test` 加 5 行（964 条）+ `dimension_flow_test` 沙漠场景断言改 DesertLevel。
+- 全量 1606 条 / 22 Godot + 2 Python 套件 0 FAIL。
