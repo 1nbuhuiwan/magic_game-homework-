@@ -26,6 +26,7 @@ enum Arch {
 
 const MAX_EQUIP := 6
 const MAX_STAR := 3
+const HitBurst := preload("res://scripts/fx/hit_burst.gd")
 
 ## 一件东西要么是魔法书（可反复放、有冷却），要么是魔法卷轴（一次性）。
 enum Kind { BOOK, SCROLL }
@@ -772,9 +773,14 @@ func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> 
 		var defender: int = kind if kind != null else -1
 		var mult := Elements.effectiveness(element, defender)
 		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-		e.take_damage(dmg * mult, push, knockback,
-				Elements.effectiveness_color(element, defender))
-		HitFx.spawn(e.get_parent(), e.global_position, element)
+		var hit_color: Variant = Elements.effectiveness_color(element, defender)
+		if e.has_method("take_hit"):
+			# 范围法术同样走 EnemyBase 胸口锚点：受击粒子 + 缩小后的属性 HitFx。
+			e.call("take_hit", dmg * mult, push, knockback, hit_color,
+					HitBurst.STYLE_RANGED, element)
+		else:
+			e.take_damage(dmg * mult, push, knockback, hit_color)
+			HitFx.spawn(e.get_parent(), e.global_position, element)
 
 
 ## 领域减速：每帧刷新一次**限时**减速，领域结束就自然恢复。

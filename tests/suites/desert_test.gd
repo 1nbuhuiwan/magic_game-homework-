@@ -38,7 +38,7 @@ func _setup_level() -> void:
 	GameState.reset_all()
 	TempleProgress.cleared.clear()
 	_root = load(LEVEL).instantiate()
-	add_child(_root)
+	get_tree().root.add_child(_root)
 	get_tree().current_scene = _root
 	await get_tree().create_timer(0.6).timeout
 	_level = _root.get_node("Level")
@@ -207,7 +207,23 @@ func _test_boss_flow() -> void:
 		await get_tree().process_frame
 	_check(_level.phase == 2, "打死 BOSS 后清空")
 	_check(TempleProgress.is_cleared("desert"), "沙漠标记为已通关")
-	_check(_level.get_node_or_null("TempleGate") != null, "场地中央放了圣殿入口")
+	var gate: Node = _level.get_node_or_null("TempleGate")
+	_check(gate != null, "场地中央放了圣殿入口")
+	if gate != null:
+		_check(bool(gate.get("unlocked")), "沙漠的门直接是可用的（不需要森林的四力/四护法）")
+		_check(String(gate.get_prompt()) == "进入圣殿", "门的提示是「进入圣殿」（%s）" % gate.get_prompt())
+		gate.call("interact")
+		await get_tree().process_frame
+		var box := get_tree().get_first_node_in_group("dialogue_box")
+		var choices: Node = box.get("_choices") if box != null else null
+		_check(choices != null and choices.get_child_count() == 2, "交互弹出两个选项")
+		if choices != null and choices.get_child_count() == 2:
+			var t0 := _button_text(choices.get_child(0) as Button)
+			var t1 := _button_text(choices.get_child(1) as Button)
+			_check(t0 == "1. 让我来结束这一切吧", "选项①和森林一样（%s）" % t0)
+			_check(t1 == "2. 或许我还有些重要的东西没有看到", "选项②和森林一样（%s）" % t1)
+		if box != null and box.has_method("_close_choices"):
+			box.call("_close_choices")
 
 
 func _test_save_dict() -> void:
@@ -232,6 +248,16 @@ func _test_save_dict() -> void:
 	_check(lv2.current_boss() != null and is_equal_approx(float(lv2.current_boss().get("health")), 600.0),
 			"读档后 BOSS 血量 = 存档里的 600")
 	root2.queue_free()
+
+
+## 按钮文字：新主题会把 Button.text 搬进子节点 UILabel（见 UITheme.apply_button）。
+func _button_text(b: Button) -> String:
+	if b == null:
+		return ""
+	if b.text != "":
+		return b.text
+	var label := b.get_node_or_null("UILabel") as Label
+	return label.text if label != null else ""
 
 
 func _check(ok: bool, label: String) -> void:

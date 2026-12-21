@@ -26,7 +26,7 @@
 | --- | --- |
 | [设计说明.md](design/设计说明.md) | 生存数值、团队技能、元素/精神状态、出战组合、怪物属性 |
 | [关卡设计手册.md](design/关卡设计手册.md) | 七个维度的关卡规则、节奏、难度旋钮 |
-| [精灵与骷髅人机制.md](design/精灵与骷髅人机制.md) | 每个维度主角的机制（精灵/骷髅人/鲨鱼娘/泥人） |
+| [精灵与骷髅人机制.md](design/精灵与骷髅人机制.md) | 维度主角机制，含骷髅人的骨刀和手动骨刺 |
 | [魔法书设计.md](design/魔法书设计.md) | 27 本魔法书与卷轴的设计 |
 | [路线图.md](design/路线图.md) | 还没做的、故意没做的、下一步顺序 |
 | [reppit/](design/reppit/) | RePPIT 四份报告：调研 / 方案 / 计划 / 测试 |
@@ -47,8 +47,8 @@
 | [guardians/](art/guardians/) | **四位护法**：总则 + 树木 / 高阶魔法 / 灵魂 / 不死，各一份 |
 | [halls/](art/halls/) | **魔法殿堂**：树 / 河 / 动物 / 秘法四种殿堂的美术标准 |
 | [shrines/](art/shrines/) | **元素微精灵祭坛**：四元素立绘 + 获得加护的演出 |
-| [robots/](art/robots/) | **沙漠机器人**：四位精英 + 大 BOSS「铁骸巨像」的美术标准 |
-| [fx/](art/fx/) | **技能特效**：六属性命中粒子 + 恢复/狂战士/勇者爆发的施放演出 |
+| [沙漠机器人美术标准](art/robots/沙漠机器人美术标准.md) | 四种精英与铁骸巨像的[动作预览](screenshots/desert_robots.gif)和[实机图](screenshots/desert_lineup.png) |
+| [技能特效美术规范](art/fx/技能特效美术规范.md) | [近战](screenshots/desert_melee.png)和[远程](screenshots/desert_ranged.png)受击粒子、六种元素与团队技能演出 |
 
 ## 工程（tech/）
 

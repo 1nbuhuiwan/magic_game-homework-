@@ -4,7 +4,10 @@ extends Area3D
 ##
 ## 森林（2026-12-05）：四位护法全部倒下之前门是封着的；开了之后交互给两个选项：
 ##   ① 让我来结束这一切吧 → 进圣殿
-##   ② 或许我还有些重要的东西没有看到 → 回选关界面，森林标记为已通关
+##   ② 或许我还有些重要的东西没有看到 → 回选关界面，维度标记为已通关
+##
+## 其它维度（沙漠等）：打完该维度的 BOSS 就算清空，门**直接可用**，不再检查森林的
+## "四力 + 四护法"封印；交互同样给上面两个选项（2026-12-21 用户要求）。
 
 @export var source_dimension: String = ""
 
@@ -21,7 +24,14 @@ func unlock() -> void:
 		_label.modulate = Color(1.0, 0.92, 0.6)
 
 
+## 只有森林有"四力 + 四护法"的封印；其它维度进来就是已清空、门直接开。
+## source_dimension 为空按森林算（老调用方不带来源时保持旧行为）。
+func _is_sealed() -> bool:
+	return source_dimension == "" or source_dimension == "forest"
+
+
 func _ready() -> void:
+	unlocked = not _is_sealed()
 	collision_layer = 16
 	collision_mask = 0
 	add_to_group("interactable")
@@ -54,29 +64,31 @@ func _ready() -> void:
 
 
 func get_prompt() -> String:
-	var left := _guardians_left()
-	var powers := _powers_left()
-	if left > 0 and powers > 0:
-		return "圣殿之门（还差 %d 位护法、%d 种自然力量）" % [left, powers]
-	if left > 0:
-		return "圣殿之门（还需让 %d 位护法安息）" % left
-	if powers > 0:
-		return "圣殿之门（还差 %d 种自然力量）" % powers
+	if _is_sealed():
+		var left := _guardians_left()
+		var powers := _powers_left()
+		if left > 0 and powers > 0:
+			return "圣殿之门（还差 %d 位护法、%d 种自然力量）" % [left, powers]
+		if left > 0:
+			return "圣殿之门（还需让 %d 位护法安息）" % left
+		if powers > 0:
+			return "圣殿之门（还差 %d 种自然力量）" % powers
 	return "进入圣殿"
 
 
 func interact() -> void:
-	var left := _guardians_left()
-	var powers := _powers_left()
-	if left > 0 or powers > 0:
-		var parts: Array[String] = []
-		if left > 0:
-			parts.append("%d 位护法" % left)
-		if powers > 0:
-			parts.append("%d 种自然力量" % powers)
-		DialogueSystem.say("圣殿之门",
-				"门被符文封着。还差 %s——先去补齐吧。" % "、".join(parts))
-		return
+	if _is_sealed():
+		var left := _guardians_left()
+		var powers := _powers_left()
+		if left > 0 or powers > 0:
+			var parts: Array[String] = []
+			if left > 0:
+				parts.append("%d 位护法" % left)
+			if powers > 0:
+				parts.append("%d 种自然力量" % powers)
+			DialogueSystem.say("圣殿之门",
+					"门被符文封着。还差 %s——先去补齐吧。" % "、".join(parts))
+			return
 	if _used:
 		return
 	_used = true

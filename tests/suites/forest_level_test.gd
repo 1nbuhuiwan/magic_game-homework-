@@ -38,14 +38,20 @@ func _setup() -> void:
 	_check(proj != null, "新森林有弹体容器")
 	var temp0: float = Survival.get_stat("temperature").value
 	var count0: int = proj.get_child_count() if proj != null else 0
-	caster._forest_attack(load("res://resources/spells/basic_bolt.tres"), false, true)
+	Input.action_press("scroll_cast")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("scroll_cast")
 	await get_tree().physics_frame
 	_check(proj.get_child_count() > count0, "K 普攻生成弹体")
 	_check(is_equal_approx(Survival.get_stat("temperature").value, temp0), "K 普攻不推温度")
 
 	var temp1: float = Survival.get_stat("temperature").value
 	var count1: int = proj.get_child_count()
-	caster._forest_attack(Mage.primary_spell(), true, false)
+	Input.action_press("elemental_attack")
+	await get_tree().process_frame
+	await get_tree().process_frame
+	Input.action_release("elemental_attack")
 	await get_tree().physics_frame
 	_check(proj.get_child_count() > count1, "J 元素攻击生成弹体")
 	_check(not is_equal_approx(Survival.get_stat("temperature").value, temp1), "J 元素攻击推温度")

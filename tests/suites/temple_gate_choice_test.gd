@@ -5,6 +5,7 @@ extends Node
 ## 这一套专门守"交互崩溃"：用 holder 当 current_scene，切场景时测试自己不会被释放。
 
 const LEVEL := "res://scenes/forest/forest_level.tscn"
+const DESERT_LEVEL := "res://scenes/world/desert_level.tscn"
 
 var _fails := 0
 
@@ -17,6 +18,8 @@ func _run() -> void:
 	await _case_locked_gate_hint()
 	await _case_enter_temple()
 	await _case_back_to_menu()
+	await _case_desert_gate_enter_temple()
+	await _case_desert_gate_back_to_menu()
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 
@@ -66,8 +69,8 @@ func _case_enter_temple() -> void:
 	_check((box.get("_choices") as Node).get_child_count() == 2, "两个选项")
 	box._pick(0)
 	await _wait(0.8)
-	var scene: String = str(get_tree().current_scene.name) if get_tree().current_scene else ""
-	_check(scene == "Main" or scene == "Temple", "选①进了圣殿（当前场景 %s）" % scene)
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("temple.tscn"), "选①进了圣殿（当前场景 %s）" % path)
 	_check(TempleProgress.in_temple, "进圣殿后标记 in_temple")
 
 
@@ -87,9 +90,89 @@ func _case_back_to_menu() -> void:
 		return
 	box._pick(1)
 	await _wait(0.8)
-	var scene: String = str(get_tree().current_scene.name) if get_tree().current_scene else ""
-	_check(scene == "DimensionMenu", "选②回到选关界面（当前场景 %s）" % scene)
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("dimension_menu.tscn"), "选②回到选关界面（当前场景 %s）" % path)
 	_check(TempleProgress.is_cleared("forest"), "森林被标记为已通关")
+
+
+## 沙漠：打死 BOSS 后出现的门 —— 和森林一样两个选项，选①进圣殿。
+func _case_desert_gate_enter_temple() -> void:
+	var level := await _prepare_desert()
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	_check(gate != null, "沙漠打完 BOSS 出现门")
+	if gate == null:
+		return
+	_check(bool(gate.get("unlocked")), "沙漠的门可直接打开（不要求森林的四力/四护法）")
+	gate.call("interact")
+	await _wait(0.2)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	_check(box != null and box.get("_choices") != null, "沙漠门前弹出选项")
+	if box == null:
+		return
+	_check((box.get("_choices") as Node).get_child_count() == 2, "沙漠也是两个选项")
+	await _wait_router()
+	box._pick(0)
+	await _wait(0.8)
+	await _wait_router()
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("temple.tscn"), "沙漠选①进了圣殿（当前场景 %s）" % path)
+	_check(TempleProgress.in_temple and TempleProgress.source_dimension == "desert",
+			"进圣殿后记着来源=沙漠")
+
+
+## 沙漠：选②回选关界面，沙漠标记为已通关。
+func _case_desert_gate_back_to_menu() -> void:
+	TempleProgress.in_temple = false
+	TempleProgress.cleared.clear()
+	var level := await _prepare_desert()
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	if gate == null:
+		_check(false, "第二次也出现门")
+		return
+	gate.call("interact")
+	await _wait(0.2)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	if box == null:
+		_check(false, "第二次也能弹选项")
+		return
+	await _wait_router()
+	box._pick(1)
+	await _wait(0.8)
+	await _wait_router()
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("dimension_menu.tscn"), "沙漠选②回到选关界面（当前场景 %s）" % path)
+	_check(TempleProgress.is_cleared("desert"), "沙漠被标记为已通关")
+
+
+## 造一个"沙漠已通关"的局面：打死 BOSS → 出现门；current_scene 换成 holder。
+func _prepare_desert() -> Node:
+	await _wait_router()
+	GameState.reset_all()
+	ForestPowers.reset()
+	TempleProgress.cleared.clear()
+	Mage.set_loadout(0)
+	Dimensions.select("desert")
+	HeroStats.setup("skeleton")
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	var f: Node = load(DESERT_LEVEL).instantiate()
+	holder.add_child(f)
+	await _wait(0.7)
+	var level: Node = f.get_node("Level")
+	level.set_process(false)
+	level.set("time_left", 0.01)
+	level._process(0.1)
+	await _wait(0.3)
+	var boss: Node3D = level.current_boss()
+	if boss != null:
+		boss.call("take_damage", 99999.0, Vector3.ZERO, 0.0)
+	await _wait(0.2)
+	return level
 
 
 ## 造一个"已通关"的森林：集齐四力、四位护法全倒，并把 current_scene 换成 holder。
@@ -119,6 +202,14 @@ func _prepare() -> Node:
 
 func _wait(sec: float) -> void:
 	await get_tree().create_timer(sec).timeout
+
+
+## 等上一步的转场（黑幕淡出→换场景→淡入）彻底结束：SceneRouter 忙的时候 go_to 会被直接挡掉。
+func _wait_router() -> void:
+	for i in 600:
+		if not bool(SceneRouter.get("_busy")):
+			return
+		await get_tree().process_frame
 
 
 func _check(ok: bool, label: String) -> void:

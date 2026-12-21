@@ -1212,3 +1212,16 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试：新 `desert_test`（54 条：时长/精英节奏与顺序/强度/不贴脸/四种杀法倍率/自爆不炸/BOSS 流程/存档）+
   `monster_contract_test` 加 5 行（964 条）+ `dimension_flow_test` 沙漠场景断言改 DesertLevel。
 - 全量 1606 条 / 22 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-21 沙漠打完 BOSS 后的圣殿门：和森林一样两个选项
+
+- 根因：`temple_gate.gd` 只按森林的「四力 + 四护法」判门槛（`_powers_left()` 在没有
+  `powers_left()` 的维度关卡上回退成 `4 - ForestPowers.count()`），沙漠的门虽然会被
+  `desert_level` 刷出来，却一直显示"还差 4 种自然力量"、交互只弹封印提示。
+- 修法：`temple_gate.gd` 加 `_is_sealed()`——只有森林（或没写来源的老调用方）走封印检查；
+  其它维度（沙漠 / 海洋 / 污地 / 火山 / 冰川）的 `_ready` 直接 `unlocked = true`，
+  `get_prompt()` 返回「进入圣殿」，`interact()` 走同一段两个选项：
+  「让我来结束这一切吧」进圣殿；「或许我还有些重要的东西没有看到」回选关界面并标记该维度已通关。
+- 测试：`desert_test` 加 5 条（门可用 / 提示 / 两个选项 / 选项文案与森林一致）；
+  `temple_gate_choice_test` 加 2 个沙漠分支（选①进 temple、选②回 DimensionMenu 且沙漠已通关），
+  场景断言改用 `scene_file_path`（同一场景第二次加载时节点名会被自动改名）。

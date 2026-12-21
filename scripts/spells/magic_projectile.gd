@@ -9,6 +9,7 @@ extends Area3D
 @export var damage: float = 10.0
 @export var lifetime: float = 2.0
 @export var knockback: float = 2.5
+const HitBurst := preload("res://scripts/fx/hit_burst.gd")
 
 ## 每种属性一张弹体贴图。新素材只画了火/冰/风/秘法；
 ## 水复用冰的蓝色弹，暗复用秘法的紫色弹。
@@ -118,10 +119,16 @@ func _hit_body(body: Node3D) -> void:
 		var defender: Variant = body.get("element")
 		var defender_kind: int = defender if defender != null else -1
 		var multiplier := Elements.effectiveness(element, defender_kind)
-		body.take_damage(damage * multiplier, direction, knockback,
-				Elements.effectiveness_color(element, defender_kind))
-		EventBus.damage_dealt.emit(body, damage * multiplier, global_position)
-		# 属性命中粒子：火/冰/风/水/暗/秘法各一套（美术规范 §2）
-		HitFx.spawn(get_parent(), global_position, element,
-				1.0 + float(body.get("radius") if body.get("radius") != null else 0.0))
+		var final_damage := damage * multiplier
+		var hit_color: Variant = Elements.effectiveness_color(element, defender_kind)
+		if body.has_method("take_hit"):
+			# EnemyBase 统一在胸口锚点生成受击粒子 + 属性 HitFx，仅真正掉血才触发。
+			body.call("take_hit", final_damage, direction, knockback, hit_color,
+					HitBurst.STYLE_RANGED, element)
+		else:
+			# 非 EnemyBase 兼容对象（测试 Dummy 等）保持旧接口与六元素原 HitFx。
+			body.take_damage(final_damage, direction, knockback, hit_color)
+			HitFx.spawn(get_parent(), global_position, element,
+					1.0 + float(body.get("radius") if body.get("radius") != null else 0.0))
+		EventBus.damage_dealt.emit(body, final_damage, global_position)
 	queue_free()

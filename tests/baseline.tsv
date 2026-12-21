@@ -2,7 +2,7 @@
 # 改了测试就重跑: tests/run.sh --update-baseline
 combat_regression_test	18
 debug_mode_test	21
-desert_test	54
+desert_test	59
 dimension_flow_test	25
 forest_level_test	46
 guardian_arena_test	42
@@ -10,17 +10,17 @@ hud_test	15
 impact_test	9
 input_map_test	36
 mapgen_test	27
-melee_combat_test	14
+melee_combat_test	21
 monster_contract_test	964
 progression_test	4
-projectile_test	5
+projectile_test	33
 py/_feishu_docs_test	29
 py/_feishu_sync_test	2
 save_system_test	26
 shark_test	42
 shop_enchant_test	84
-skeleton_test	48
+skeleton_test	84
 skill_fx_test	24
 swamp_test	46
-temple_gate_choice_test	13
+temple_gate_choice_test	21
 temple_level_test	12

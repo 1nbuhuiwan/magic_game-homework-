@@ -656,7 +656,7 @@ func _update_status_line() -> void:
 			var sk := HeroStats.skill_name()
 			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
 		if HeroStats.has_melee():
-			parts.append("K 骨刀（手动）")
+			parts.append("K 骨刀 · J 骨刺")
 	elif _is_forest_controls():
 		parts.append("K 普攻 · J 元素")
 	_status_line.text = "　".join(parts)

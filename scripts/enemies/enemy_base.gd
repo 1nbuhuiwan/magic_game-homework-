@@ -11,9 +11,12 @@ extends CharacterBody3D
 
 const Orb := preload("res://scripts/world/xp_orb.gd")
 const Sound := preload("res://scripts/fx/combat_sound.gd")
+const HitBurst := preload("res://scripts/fx/hit_burst.gd")
 const HIT_PAUSE := 0.033
 const RECOIL_TIME := 0.115
 const RECOIL_COOLDOWN := 0.26
+## EnemyBase 接管的属性 HitFx 缩到原尺寸的约 0.55，避免盖过受击粒子。
+const HIT_FX_SCALE := 0.55
 
 var _impact_left := 0.0
 var _impact_cd := 0.0
@@ -67,6 +70,8 @@ var _attack_cooldown: float = 0.0
 var _winding_up: float = 0.0
 var _retreating: bool = false
 var _flash_tween: Tween = null
+## 仅在 take_hit 同步调用 take_damage 期间有效，调用返回前立即还原，不跨帧污染下一击。
+var _hit_source_active: bool = false
 
 ## 泥沼之类的减速：1.0 = 正常速度。取最慢的一次，到时间自己恢复。
 var slow_scale: float = 1.0
@@ -225,6 +230,61 @@ func strike() -> void:
 	EventBus.camera_shake_requested.emit(0.12, 0.15)
 
 
+## 命中反馈包装入口：尾部带 style / element，内部同步走现有动态分派 take_damage。
+## 比较伤前伤后 health，只有真的掉血才生成特效；临时来源状态返回前立即还原。
+func take_hit(amount: float, from_direction: Vector3 = Vector3.ZERO,
+		knockback: float = 2.5, hit_color: Variant = null,
+		style_kind: int = HitBurst.STYLE_GENERIC, element_kind: int = -1) -> void:
+	var before := health
+	var prev_active := _hit_source_active
+	_hit_source_active = true
+	call("take_damage", amount, from_direction, knockback, hit_color)
+	var dropped := health < before
+	_hit_source_active = prev_active
+	if dropped and not prev_active:
+		_spawn_hit_feedback(from_direction, style_kind, element_kind, hit_color)
+
+
+## 六种属性（火/风/冰/水/暗/秘法）保留各自的 HitFx；NONE 不再冒充秘法白团。
+func _has_element_hit_fx(element_kind: int) -> bool:
+	return element_kind >= Elements.Kind.FIRE and element_kind <= Elements.Kind.ARCANE
+
+
+## 胸口高度按碰撞体高度适配；机器人（monster_id 带 robot）用金属反馈。
+## HitFx 与 hit_particles 共用同一个胸口锚点（见 HitBurst.anchor_for）。
+func _spawn_hit_feedback(from_direction: Vector3, style_kind: int,
+		element_kind: int, hit_color: Variant) -> void:
+	var fx_parent := get_tree().current_scene
+	if fx_parent == null:
+		fx_parent = get_parent()
+	if fx_parent == null or not fx_parent.is_inside_tree():
+		return
+	var chest_y := 1.1
+	var size_scale := 1.0
+	var col := get_node_or_null("Collision") as CollisionShape3D
+	if col != null and col.shape is CapsuleShape3D:
+		var cap := col.shape as CapsuleShape3D
+		chest_y = col.position.y + cap.height * 0.15
+		size_scale = clampf(cap.height / 2.2, 0.45, 1.45)
+	elif col != null and col.shape is BoxShape3D:
+		var box := col.shape as BoxShape3D
+		chest_y = col.position.y + box.size.y * 0.15
+		size_scale = clampf(box.size.y / 2.2, 0.45, 1.45)
+	var color := HitBurst.color_for(element_kind, hit_color)
+	if style_kind == HitBurst.STYLE_MELEE:
+		color = Color(1.0, 0.84, 0.34)
+	var metal := monster_id.contains("robot")
+	var base_pos := global_position + Vector3(0.0, chest_y, 0.0)
+	var hit_pos := HitBurst.anchor_for(self, base_pos, from_direction)
+	HitBurst.spawn(fx_parent, hit_pos, from_direction, color, style_kind, metal,
+			size_scale, element_kind, true)
+	if style_kind != HitBurst.STYLE_MELEE and _has_element_hit_fx(element_kind):
+		var fx := HitFx.spawn(fx_parent, hit_pos, element_kind, 1.0)
+		var sprite := fx as AnimatedSprite3D
+		if sprite != null:
+			sprite.pixel_size *= HIT_FX_SCALE
+
+
 ## amount 已经算进过属性相克了，这里只管扣血和表现。
 func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		knockback: float = 2.5, hit_color: Variant = null) -> void:
@@ -247,6 +307,8 @@ func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		_impact_left = HIT_PAUSE + RECOIL_TIME
 		_impact_cd = RECOIL_COOLDOWN
 
+	if not _hit_source_active:
+		_spawn_hit_feedback(from_direction, HitBurst.STYLE_GENERIC, -1, hit_color)
 	if health <= 0.0:
 		_die()
 
