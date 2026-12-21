@@ -734,7 +734,10 @@ func _fire_projectiles(element: int, dmg: float, count: int) -> void:
 	if target == null:
 		return
 	var dir := (target.global_position - _player.global_position)
-	dir.y = 0.0
+	if PlayerEffects.swimming:
+		dir.z = 0.0
+	else:
+		dir.y = 0.0
 	if dir.length() < 0.01:
 		return
 	dir = dir.normalized()
@@ -755,7 +758,8 @@ func _fire_projectiles(element: int, dmg: float, count: int) -> void:
 		if p.has_method("set_element"):
 			p.set_element(element)
 		if p.has_method("launch"):
-			p.launch(dir.rotated(Vector3.UP, spread), dmg, 1.6, 18.0)
+			var fan_axis := Vector3.BACK if PlayerEffects.swimming else Vector3.UP
+			p.launch(dir.rotated(fan_axis, spread), dmg, 1.6, 18.0)
 
 
 func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> void:
@@ -766,7 +770,10 @@ func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> 
 		if e == null or not e.has_method("take_damage"):
 			continue
 		var off := e.global_position - _player.global_position
-		off.y = 0.0
+		if PlayerEffects.swimming:
+			off.z = 0.0
+		else:
+			off.y = 0.0
 		if off.length() > radius:
 			continue
 		var kind: Variant = e.get("element")

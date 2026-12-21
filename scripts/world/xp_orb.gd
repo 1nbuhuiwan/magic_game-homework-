@@ -11,6 +11,7 @@ var reward: float
 var target: Node3D
 var _age := 0.0
 var _speed := 0.0
+var _home_y: float = NAN
 
 
 func _ready() -> void:
@@ -29,8 +30,14 @@ func _physics_process(delta: float) -> void:
 	if GameState.dead:
 		return
 	_age += delta
+	if is_nan(_home_y):
+		_home_y = global_position.y
 	var p := global_position
-	p.y = 0.12 + 0.055 * sin(_age * 5.0) + 0.42 * sin(PI * minf(_age / 0.30, 1.0))
+	if PlayerEffects.swimming:
+		# 侧视海洋：经验球浮在掉出来的高度，不往水面 (y=0.12) 跳
+		p.y = _home_y + 0.08 * sin(_age * 5.0) + 0.30 * sin(PI * minf(_age / 0.30, 1.0))
+	else:
+		p.y = 0.12 + 0.055 * sin(_age * 5.0) + 0.42 * sin(PI * minf(_age / 0.30, 1.0))
 	global_position = p
 	if _age < 0.10:
 		return
@@ -39,7 +46,8 @@ func _physics_process(delta: float) -> void:
 		if target == null:
 			return
 	var goal := target.global_position
-	goal.y = p.y
+	if not PlayerEffects.swimming:
+		goal.y = p.y
 	var distance := p.distance_to(goal)
 	if _speed == 0.0 and distance > MAGNET_RADIUS and _age < RETURN_DELAY:
 		return

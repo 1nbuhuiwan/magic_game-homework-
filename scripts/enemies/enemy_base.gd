@@ -116,7 +116,11 @@ func _physics_process(delta: float) -> void:
 	if _retreating:
 		var away := -direction_to_player()
 		velocity.x = away.x * 7.0
-		velocity.z = away.z * 7.0
+		if PlayerEffects.swimming:
+			velocity.y = away.z * 7.0
+			velocity.z = 0.0
+		else:
+			velocity.z = away.z * 7.0
 		_apply_gravity(delta)
 		move_and_slide()
 		return
@@ -128,11 +132,20 @@ func _physics_process(delta: float) -> void:
 		# 停顿只影响被击中的普通怪，保持重力和墙体碰撞。
 		var speed := 0.0 if _impact_left > RECOIL_TIME else _impact_left / RECOIL_TIME
 		velocity.x = _recoil.x * speed
-		velocity.z = _recoil.z * speed
+		if PlayerEffects.swimming:
+			velocity.y = _recoil.y * speed
+			velocity.z = 0.0
+		else:
+			velocity.z = _recoil.z * speed
 		_impact_left = maxf(0.0, _impact_left - delta)
 		move_and_slide()
 		return
 	_update_movement(delta)
+	if PlayerEffects.swimming:
+		# 游泳模式：子类按老习惯把“前后”写进 velocity.z（见 direction_to_player），
+		# 这里映射到真正的竖直方向 y —— 上就是上、下就是下，z 恒为 0。
+		velocity.y = velocity.z
+		velocity.z = 0.0
 	_apply_slow()
 	move_and_slide()
 	_update_facing()
@@ -146,7 +159,10 @@ func _update_movement(_delta: float) -> void:
 		velocity.z = 0.0
 		return
 	var to_player := player.global_position - global_position
-	to_player.y = 0.0
+	if PlayerEffects.swimming:
+		to_player = Vector3(to_player.x, 0.0, to_player.y)
+	else:
+		to_player.y = 0.0
 	var distance := to_player.length()
 	if distance > attack_range and distance > 0.001:
 		var direction := to_player.normalized()
@@ -205,7 +221,10 @@ func _tick_slow(delta: float) -> void:
 func _apply_slow() -> void:
 	if slow_scale < 1.0:
 		velocity.x *= slow_scale
-		velocity.z *= slow_scale
+		if PlayerEffects.swimming:
+			velocity.y *= slow_scale
+		else:
+			velocity.z *= slow_scale
 
 
 ## 朝玩家的方向，没有玩家就返回零。
@@ -213,6 +232,11 @@ func direction_to_player() -> Vector3:
 	if not is_instance_valid(player):
 		return Vector3.ZERO
 	var to_player := player.global_position - global_position
+	if PlayerEffects.swimming:
+		# 侧视海洋：水平 = x，竖直 = y。竖直分量编码进返回向量的 z，
+		# 各敌人的 velocity.x / velocity.z 两行老代码不用改，基类会映射回 y。
+		var enc := Vector3(to_player.x, 0.0, to_player.y)
+		return enc.normalized() if enc.length() > 0.001 else Vector3.ZERO
 	to_player.y = 0.0
 	return to_player.normalized() if to_player.length() > 0.001 else Vector3.ZERO
 
@@ -300,7 +324,11 @@ func take_damage(amount: float, from_direction: Vector3 = Vector3.ZERO,
 		_hurt_time = 0.16
 		_play_anim("hurt")
 
-	var push := Vector3(from_direction.x, 0.0, from_direction.z)
+	var push: Vector3
+	if PlayerEffects.swimming:
+		push = Vector3(from_direction.x, from_direction.y, 0.0)
+	else:
+		push = Vector3(from_direction.x, 0.0, from_direction.z)
 	var impulse_speed := knockback * (1.0 - clampf(knockback_resistance, 0.0, 1.0))
 	if impulse_speed > 0.0 and not push.is_zero_approx() and _impact_cd <= 0.0 and not is_in_group("boss"):
 		_recoil = push.normalized() * minf(13.0, impulse_speed * 5.0)
@@ -318,6 +346,8 @@ func _process(delta: float) -> void:
 
 
 func _apply_gravity(delta: float) -> void:
+	if PlayerEffects.swimming:
+		return          # 侧视海洋：水里没有地面，敌人也不会往下掉
 	if is_on_floor():
 		velocity.y = 0.0
 	else:
@@ -449,7 +479,11 @@ func _play_anim(name: String) -> void:
 
 
 func _move_or_idle() -> String:
-	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var flat: Vector3
+	if PlayerEffects.swimming:
+		flat = Vector3(velocity.x, velocity.y, 0.0)
+	else:
+		flat = Vector3(velocity.x, 0.0, velocity.z)
 	return move_anim() if flat.length() > 0.2 else "idle"
 
 

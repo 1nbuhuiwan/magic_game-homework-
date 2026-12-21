@@ -112,7 +112,10 @@ func _cast_hero() -> void:
 		if enemy == null or not enemy.has_method("take_damage"):
 			continue
 		var offset := enemy.global_position - player.global_position
-		offset.y = 0.0
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
 		if offset.length() > HERO_RADIUS:
 			continue
 		var defender: Variant = enemy.get("element")

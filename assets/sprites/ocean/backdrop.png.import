@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bfugqcfixfri8"
-path="res://.godot/imported/water.png-798c28b44a47c2be21901ff3074462c6.ctex"
+uid="uid://bfp8mibjysyju"
+path="res://.godot/imported/backdrop.png-c58c36896a204269d478e520a6937678.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/ocean/water.png"
-dest_files=["res://.godot/imported/water.png-798c28b44a47c2be21901ff3074462c6.ctex"]
+source_file="res://assets/sprites/ocean/backdrop.png"
+dest_files=["res://.godot/imported/backdrop.png-c58c36896a204269d478e520a6937678.ctex"]
 
 [params]
 

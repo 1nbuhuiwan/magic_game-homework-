@@ -3,7 +3,7 @@
 规格见 docs/art/怪物美术标准.md 与 docs/art/robots 同款帧契约：
   · BOSS 176×176，8 个动作（idle/move/attack/hurt/death/spawn/special_slam/special），12 FPS
   · 墨水弹 24×24（enemy_projectile 用）
-  · water.png 64×64 可平铺海水纹理（用 albedo 乘色分成三条赛道）
+  · backdrop.png 64×512 侧视海水背景（上=海面、中=浅海、下=深海，按世界 y 排）
 
 用法：python3 tools/gen_ocean_assets.py
 """
@@ -299,29 +299,67 @@ def frames() -> dict:
     return out
 
 
-def water_tile() -> Image.Image:
-    """64×64 可平铺海水纹理（接近白，颜色交给材质 albedo 乘）。"""
+def backdrop() -> Image.Image:
+    """侧视海水背景 64×512：上=海面（亮）、中=浅海、下=深海（暗）。
+
+    贴图纵向映射世界 y ∈ [+24, -32]（行 0 = y+24，行 511 = y-32），横向可平铺。
+    分界与玩法一致：y=0 水面、y=-4 海面/浅海、y=-10 浅海/深海、y=-18 深海底。
+    """
+    w, h = 64, 512
+    top_y, bot_y = 24.0, -32.0
     rnd = random.Random(20261221)
-    s = 64
-    img = Image.new("RGBA", (s, s), (214, 232, 250, 255))
-    d = ImageDraw.Draw(img)
-    for _ in range(26):
-        y = rnd.randrange(0, s)
-        x = rnd.randrange(0, s)
-        ln = rnd.randrange(4, 16)
-        col = (244, 251, 255, 255) if rnd.random() < 0.6 else (188, 212, 240, 255)
-        for k in range(ln):
-            xx = (x + k) % s
-            if k % 5 in (2, 3):
+
+    def band_color(y: float):
+        if y > 0.0:
+            return (222, 241, 250)
+        if y > -4.0:
+            return (158, 224, 247)
+        if y > -10.0:
+            return (97, 173, 230)
+        if y > -18.0:
+            return (43, 97, 173)
+        return (20, 46, 102)
+
+    img = Image.new("RGBA", (w, h))
+    px = img.load()
+    for r in range(h):
+        y = top_y - (r + 0.5) / h * (top_y - bot_y)
+        cr, cg, cb = band_color(y)
+        for c in range(w):
+            n = rnd.randint(-4, 4)
+            px[c, r] = (max(0, min(255, cr + n)), max(0, min(255, cg + n)),
+                        max(0, min(255, cb + n)), 255)
+    # 水面 / 分界线：亮一条
+    d = ImageDraw.Draw(img, "RGBA")
+    for yy in (0.0, -4.0, -10.0, -18.0):
+        r = int((top_y - yy) / (top_y - bot_y) * h)
+        for k in range(w):
+            if (k + r) % 7 == 0:
                 continue
-            d.point((xx, y), fill=col)
-            if rnd.random() < 0.35:
-                d.point((xx, (y + 1) % s), fill=col)
-    # 小光斑
-    for _ in range(14):
-        x = rnd.randrange(0, s)
-        y = rnd.randrange(0, s)
-        d.rectangle((x, y, x + 1, y + 1), fill=(252, 254, 255, 255))
+            d.point((k, r), fill=(235, 248, 255, 230))
+            d.point((k, r - 1), fill=(210, 235, 250, 120))
+    # 水波碎光（横向短划，可平铺）
+    for _ in range(70):
+        y = rnd.uniform(-19.0, -0.2)
+        r = int((top_y - y) / (top_y - bot_y) * h)
+        x = rnd.randrange(0, w)
+        ln = rnd.randrange(3, 9)
+        bright = rnd.random() < 0.55
+        col = (240, 250, 255, 120) if bright else (150, 200, 240, 80)
+        for k in range(ln):
+            xx = (x + k) % w
+            if k % 3 == 2:
+                continue
+            d.point((xx, r), fill=col)
+    # 从海面斜射下来的光柱
+    rays = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(rays)
+    r0 = int((top_y - 0.0) / (top_y - bot_y) * h)
+    for i in range(3):
+        x0 = 8 + i * 22
+        rd.polygon([(x0, r0), (x0 + 10, r0), (x0 - 26, r0 + 150), (x0 - 44, r0 + 150)],
+                   fill=(255, 255, 255, 26))
+    img.alpha_composite(rays)
     return img
 
 
@@ -344,9 +382,9 @@ def main() -> None:
     for (action, i), img in frames().items():
         img.save(MON / ("%s_%02d.png" % (action, i)))
         n += 1
-    water_tile().save(OCEAN / "water.png")
+    backdrop().save(OCEAN / "backdrop.png")
     ink().save(OCEAN / "octopus_ink.png")
-    print("ocean assets: %d boss frames + water.png + octopus_ink.png" % n)
+    print("ocean assets: %d boss frames + backdrop.png + octopus_ink.png" % n)
 
 
 if __name__ == "__main__":

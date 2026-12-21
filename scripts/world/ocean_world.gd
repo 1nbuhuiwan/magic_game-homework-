@@ -1,11 +1,11 @@
 extends "res://scripts/world/world.gd"
-## 海洋关卡的世界部分（2026-12-21）。
+## 海洋关卡的世界部分（2026-12-21，侧视 3D 版）。
 ##
-## 和森林/沙漠不同：地图是**横向长条**，三条赛道（海面/浅海/深海）的水面由
-## `ocean_level.gd` 现铺；这里只管环境（深海蓝天空/环境光/太阳）和珊瑚摆件。
-## 其余（开局清状态、F5/F9）继承自 world.gd。
+## 地图是一块横着的海水剖面（见 ocean_level.gd）：世界 Y 就是上/下深度。
+## 这里只管环境（深海蓝背景/环境光）和海底的珊瑚剪影；F5/F9 等继承自 world.gd。
 
 const PROP_DIR := "res://assets/sprites/props"
+const ARENA_BOTTOM_Y := -18.0
 
 
 func _ready() -> void:
@@ -24,25 +24,16 @@ func _apply_theme() -> void:
 		var env := world_env.environment.duplicate() as Environment
 		env.background_color = theme.get("sky", env.background_color)
 		env.ambient_light_color = theme.get("ambient", env.ambient_light_color)
-		env.fog_enabled = true
-		env.fog_light_color = theme.get("ambient", Color(0.3, 0.3, 0.34))
-		env.fog_density = 0.008
+		env.ambient_light_energy = 0.65
+		env.fog_enabled = false
 		world_env.environment = env
 	var sun := $Sun as DirectionalLight3D
 	if sun != null:
 		sun.light_color = theme.get("sun", Color.WHITE)
 		sun.light_energy = float(theme.get("sun_energy", 1.1))
-	# 底下的水面（竞技场之外）压成深海蓝；三条赛道的亮色由关卡脚本铺在上面
-	var mesh := $Ground/Mesh as MeshInstance3D
-	if mesh != null:
-		var mat := mesh.material_override as StandardMaterial3D
-		if mat != null:
-			mat = mat.duplicate() as StandardMaterial3D
-			mat.albedo_color = Color(0.30, 0.45, 0.62)
-			mesh.material_override = mat
 
 
-## 珊瑚摆件：沿竞技场上下沿各摆一排（固定种子，每次进来一样）。
+## 海底珊瑚剪影：远处一排（z=-5，压暗）+ 近处几株（z=-1.5）。固定种子，每次一样。
 func _scatter_corals() -> void:
 	var path := "%s/coral.png" % PROP_DIR
 	if not ResourceLoader.exists(path):
@@ -53,15 +44,24 @@ func _scatter_corals() -> void:
 	var holder := Node3D.new()
 	holder.name = "Corals"
 	add_child(holder)
-	for i in 28:
-		var x := -86.0 + i * 6.4 + rng.randf_range(-1.6, 1.6)
-		for zbase in [-20.6, 20.6]:
-			var s := Sprite3D.new()
-			s.texture = tex
-			s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-			s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			s.cast_shadow = 0
-			s.pixel_size = 0.03 * rng.randf_range(0.7, 1.15)
-			s.position = Vector3(x + rng.randf_range(-2.0, 2.0), 0.0, zbase + rng.randf_range(-0.8, 0.8))
-			holder.add_child(s)
+	for i in 26:
+		var x := -84.0 + i * 6.6 + rng.randf_range(-1.8, 1.8)
+		_place_coral(holder, tex, Vector3(x, ARENA_BOTTOM_Y - 0.3, -5.0),
+				rng.randf_range(1.1, 1.8), Color(0.42, 0.58, 0.84))
+	for i in 10:
+		var x := -72.0 + i * 16.0 + rng.randf_range(-4.0, 4.0)
+		_place_coral(holder, tex, Vector3(x, ARENA_BOTTOM_Y + 0.1, -1.5),
+				rng.randf_range(0.7, 1.05), Color(0.78, 0.88, 0.98))
+
+
+func _place_coral(holder: Node3D, tex: Texture2D, at: Vector3, scale_mul: float, tint: Color) -> void:
+	var s := Sprite3D.new()
+	s.texture = tex
+	s.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	s.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	s.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	s.cast_shadow = 0
+	s.pixel_size = 0.028 * scale_mul
+	s.position = at
+	s.modulate = tint
+	holder.add_child(s)

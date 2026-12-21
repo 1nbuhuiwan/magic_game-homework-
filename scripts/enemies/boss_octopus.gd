@@ -8,6 +8,7 @@ extends EnemyBase
 ## 半血二阶段：出手间隔更短、墨汁多两发、触手与漩涡范围更大。
 ##
 ## 它是水里唯一的例外：深海也去得（不会像普通怪那样被拦在浅海边界）。
+## 侧视 3D 海洋：它直接在世界 X/Y 平面里游（x 水平、y 上下深度，z 恒 0）。
 
 enum State { CHASE, TENTACLE_WARN, INK_CHARGE, WHIRL, RECOVER }
 
@@ -60,12 +61,13 @@ func _physics_process(delta: float) -> void:
 	_timer -= delta
 	if not _phase_two and health <= max_health * phase_two_at:
 		_enter_phase_two()
-	var dir := direction_to_player()
+	var dir := _dir_xy()
 	var dist := distance_to_player()
 	match _state:
 		State.CHASE:
 			velocity.x = dir.x * move_speed
-			velocity.z = dir.z * move_speed
+			velocity.y = dir.y * move_speed
+			velocity.z = 0.0
 			if _special_cd <= 0.0:
 				_choose_special(dist)
 		State.TENTACLE_WARN:
@@ -99,6 +101,15 @@ func _physics_process(delta: float) -> void:
 	_update_contact_attack(delta)
 
 
+## 朝玩家的方向（X/Y 平面，z 恒 0）。
+func _dir_xy() -> Vector3:
+	if player == null or not is_instance_valid(player):
+		return Vector3.ZERO
+	var off: Vector3 = player.global_position - global_position
+	off.z = 0.0
+	return off.normalized() if off.length() > 0.001 else Vector3.ZERO
+
+
 func is_winding_up() -> bool:
 	return _state == State.TENTACLE_WARN or _state == State.INK_CHARGE or _state == State.WHIRL
 
@@ -122,7 +133,7 @@ func _choose_special(dist: float) -> void:
 	var roll := randf()
 	if player != null and is_instance_valid(player):
 		_target_pos = player.global_position
-		_target_pos.y = 0.0
+		_target_pos.z = 0.0
 	else:
 		_target_pos = global_position
 	if dist <= 11.0 and roll < 0.55:
@@ -159,18 +170,23 @@ func _fire_ink() -> void:
 		parent = get_tree().current_scene
 	if parent == null:
 		return
-	var base_dir := direction_to_player()
-	var origin := global_position + Vector3(0.0, muzzle_height, 0.0) + base_dir * 1.4
+	var base_dir := _dir_xy()
+	if base_dir.length_squared() < 0.001:
+		return
+	var muzzle := Vector3(0.0, muzzle_height, 0.0)
+	var origin := global_position + muzzle + base_dir * 1.4
+	origin.z = 0.0
 	var count := ink_count + (2 if _phase_two else 0)
 	for i in count:
 		var a := deg_to_rad(ink_spread_deg) * (float(i) - float(count - 1) * 0.5)
-		var d := base_dir.rotated(Vector3.UP, a)
+		# 扇形在 X/Y 平面里张开（绕 Z 轴）；方向按敌人弹体的游泳编码传：竖直分量放进 z
+		var d := base_dir.rotated(Vector3.BACK, a)
 		var shot := ink_scene.instantiate()
 		parent.add_child(shot)
 		if shot is Node3D:
 			(shot as Node3D).global_position = origin
 		if shot.has_method("launch"):
-			shot.launch(d, ink_damage, 2.8, ink_speed, INK_ELEMENT, 3.0)
+			shot.launch(Vector3(d.x, 0.0, d.y), ink_damage, 2.8, ink_speed, INK_ELEMENT, 3.0)
 	EventBus.camera_shake_requested.emit(0.22, 0.16)
 
 
@@ -179,7 +195,7 @@ func _pull_player(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var p: Vector3 = player.global_position
-	p.y = 0.0
+	p.z = 0.0
 	var off: Vector3 = _target_pos - p
 	if off.length() > whirl_radius * 1.8 or off.length() < 0.3:
 		return
@@ -202,7 +218,7 @@ func _player_within(radius: float, at: Vector3) -> bool:
 	if player == null or not is_instance_valid(player):
 		return false
 	var off: Vector3 = player.global_position - at
-	off.y = 0.0
+	off.z = 0.0
 	return off.length() <= radius
 
 

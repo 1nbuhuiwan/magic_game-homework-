@@ -293,7 +293,12 @@ func _player_speed_ratio() -> float:
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	if player == null:
 		return 0.0
-	var flat := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	# 侧视海洋（游泳模式）的"游动"在 X/Y 平面里：上下潜也算在游
+	var flat: Vector3
+	if PlayerEffects.swimming:
+		flat = Vector3(player.velocity.x, player.velocity.y, 0.0)
+	else:
+		flat = Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var top: float = player.move_speed * PlayerEffects.move_speed_scale()
 	if top <= 0.01:
 		return 0.0

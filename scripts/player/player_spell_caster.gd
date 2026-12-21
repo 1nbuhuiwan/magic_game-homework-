@@ -175,7 +175,7 @@ func _skeleton_process() -> void:
 func _melee_swing() -> void:
 	var dir := _facing
 	if dir.length_squared() < 0.001:
-		dir = Vector3.FORWARD
+		dir = Vector3.RIGHT if PlayerEffects.swimming else Vector3.FORWARD
 	dir = dir.normalized()
 	var rig := get_parent().get_node_or_null("Rig")
 	if rig != null and rig.has_method("play_attack"):
@@ -212,7 +212,10 @@ func melee_sweep(dir: Vector3) -> int:
 		if enemy == null:
 			continue
 		var offset := enemy.global_position - global_position
-		offset.y = 0.0
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
 		var distance := offset.length()
 		if distance < 0.001 or distance > MELEE_RANGE:
 			continue
@@ -255,7 +258,11 @@ func _update_facing() -> void:
 	var owner_body := get_parent() as CharacterBody3D
 	if owner_body == null:
 		return
-	var flat := Vector3(owner_body.velocity.x, 0.0, owner_body.velocity.z)
+	var flat: Vector3
+	if PlayerEffects.swimming:
+		flat = Vector3(owner_body.velocity.x, owner_body.velocity.y, 0.0)
+	else:
+		flat = Vector3(owner_body.velocity.x, 0.0, owner_body.velocity.z)
 	if flat.length_squared() > 0.04:
 		_facing = flat.normalized()
 
@@ -268,7 +275,10 @@ func _aim_direction() -> Vector3:
 		var target := _aim_target
 		if target != null:
 			var to_target := target.global_position - global_position
-			to_target.y = 0.0
+			if PlayerEffects.swimming:
+				to_target.z = 0.0
+			else:
+				to_target.y = 0.0
 			if to_target.length_squared() > 0.001:
 				return to_target.normalized()
 	return _facing
@@ -314,7 +324,9 @@ func _cast(spell: SpellData, power: float) -> void:
 		var angle := step * (float(i) - middle)
 		if wobble > 0.0:
 			angle += randf_range(-wobble, wobble)
-		_spawn_projectile(origin, direction.rotated(Vector3.UP, angle), spell, pellet_power)
+		# 侧视海洋：扇形在 X/Y 平面里展开（绕 Z 轴转）；其它关卡仍是贴地横扇（绕 Y 轴）
+		var fan_axis := Vector3.BACK if PlayerEffects.swimming else Vector3.UP
+		_spawn_projectile(origin, direction.rotated(fan_axis, angle), spell, pellet_power)
 
 
 func _spawn_projectile(origin: Vector3, direction: Vector3, spell: SpellData,
@@ -344,7 +356,11 @@ const AIM_CONE_DEGREES := 100.0
 ## 以 _facing 为中心的扇形里、max_distance 内最近的敌人；没有就返回 null。
 ## 只按水平面算夹角。近战扫击和弹体瞄准共用它。
 func _nearest_enemy_in_arc(half_degrees: float, max_distance: float) -> Node3D:
-	var facing := Vector3(_facing.x, 0.0, _facing.z)
+	var facing: Vector3
+	if PlayerEffects.swimming:
+		facing = Vector3(_facing.x, _facing.y, 0.0)
+	else:
+		facing = Vector3(_facing.x, 0.0, _facing.z)
 	if facing.length_squared() < 0.001:
 		return null
 	facing = facing.normalized()
@@ -356,7 +372,10 @@ func _nearest_enemy_in_arc(half_degrees: float, max_distance: float) -> Node3D:
 		if enemy == null:
 			continue
 		var offset := enemy.global_position - global_position
-		offset.y = 0.0
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
 		var distance := offset.length()
 		if distance < 0.001 or distance >= best_distance:
 			continue

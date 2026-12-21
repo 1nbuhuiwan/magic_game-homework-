@@ -32,7 +32,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	global_position += direction * speed * delta
+	if PlayerEffects.swimming:
+		# 侧视海洋：方向向量和敌人 AI 同一套编码，竖直分量在 z（见 EnemyBase.direction_to_player）
+		global_position += Vector3(direction.x, direction.z, 0.0) * speed * delta
+	else:
+		global_position += direction * speed * delta
 	_remaining -= delta
 	if _remaining <= 0.0:
 		queue_free()

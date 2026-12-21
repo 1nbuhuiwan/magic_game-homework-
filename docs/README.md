@@ -48,7 +48,7 @@
 | [halls/](art/halls/) | **魔法殿堂**：树 / 河 / 动物 / 秘法四种殿堂的美术标准 |
 | [shrines/](art/shrines/) | **元素微精灵祭坛**：四元素立绘 + 获得加护的演出 |
 | [沙漠机器人美术标准](art/robots/沙漠机器人美术标准.md) | 四种精英与铁骸巨像的[动作预览](screenshots/desert_robots.gif)和[实机图](screenshots/desert_lineup.png) |
-| [海洋关卡美术标准](art/ocean/海洋关卡美术标准.md) | 横向三段赛道与 BOSS 克苏鲁大章鱼；[实机图](screenshots/ocean_lanes.png) / [BOSS 图](screenshots/ocean_boss.png) |
+| [海洋关卡美术标准](art/ocean/海洋关卡美术标准.md) | **立体的海（侧视 3D）**：海面/浅海/深海按世界 y 分层 + BOSS 克苏鲁大章鱼；[海面](screenshots/ocean_surface.png) / [浅海](screenshots/ocean_shallow.png) / [深海](screenshots/ocean_deep.png) / [BOSS](screenshots/ocean_boss.png) |
 | [技能特效美术规范](art/fx/技能特效美术规范.md) | [近战](screenshots/desert_melee.png)和[远程](screenshots/desert_ranged.png)受击粒子、六种元素与团队技能演出 |
 
 ## 工程（tech/）

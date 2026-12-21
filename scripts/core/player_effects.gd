@@ -13,11 +13,18 @@ extends RefCounted
 ## 其它关卡恒为 1.0；海洋关卡退出时会复位。
 static var zone_damage: float = 1.0
 static var zone_move: float = 1.0
+## 游泳模式（海洋侧视关卡）：重力关掉，角色在 X（水平）/ Y（上下深度）平面里游。
+## 海面就是上面，深海就是下面；其它关卡为 false。
+static var swimming: bool = false
 
 
 static func set_zone(damage_mult: float, move_mult: float) -> void:
 	zone_damage = damage_mult
 	zone_move = move_mult
+
+
+static func set_swimming(on: bool) -> void:
+	swimming = on
 
 
 ## ── 温度 ───────────────────────────────────────────────

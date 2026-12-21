@@ -38,6 +38,7 @@ var _book_name: Label
 var _selected: TextureRect
 var _book_holder: Control
 var _minimap_rect: TextureRect
+var _minimap_frame: Control
 var _minimap_dot: TextureRect
 var _minimap_cam: Camera3D
 var _screen_tint: ColorRect
@@ -273,6 +274,7 @@ func _build_minimap() -> void:
 	frame.offset_bottom = MINIMAP_SIZE + 22.0
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(frame)
+	_minimap_frame = frame
 
 	var vp := SubViewport.new()
 	vp.size = Vector2i(int(MINIMAP_SIZE) - 8, int(MINIMAP_SIZE) - 8)
@@ -584,6 +586,14 @@ func _update_boss_bar() -> void:
 ## 声明错了相机会被夹到地图外，小地图就会一半是黑的（2026-11-25 报的就是这个）。
 func _update_minimap() -> void:
 	if _minimap_cam == null or not is_instance_valid(_minimap_cam):
+		return
+	# 侧视海洋关卡声明 show_minimap() = false：那个朝下的正交相机在这里没有意义，整个藏起来
+	var show_it := true
+	if _level != null and _level.has_method("show_minimap"):
+		show_it = bool(_level.show_minimap())
+	if _minimap_frame != null:
+		_minimap_frame.visible = show_it
+	if not show_it:
 		return
 	var p := get_tree().get_first_node_in_group("player") as Node3D
 	if p == null:

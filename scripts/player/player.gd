@@ -58,7 +58,9 @@ func _physics_process(delta: float) -> void:
 	if GameState.unconscious:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		if is_on_floor():
+		if PlayerEffects.swimming:
+			velocity.y = move_toward(velocity.y, 0.0, friction * delta)
+		elif is_on_floor():
 			velocity.y = 0.0
 		else:
 			velocity.y -= gravity * delta
@@ -131,9 +133,16 @@ func _start_dodge() -> void:
 		_execute(target)
 		return
 	# 普通闪避：朝当前移动方向冲；没输入就朝屏幕上方
-	var dir := CameraUtil.screen_right() * _input.x + CameraUtil.screen_forward() * (-_input.y)
-	if dir.length_squared() < 0.01:
-		dir = CameraUtil.screen_forward()
+	var dir: Vector3
+	if PlayerEffects.swimming:
+		# 侧视海洋：屏幕右 = +X，屏幕上 = +Y（上就是上、下就是下）
+		dir = Vector3(_input.x, -_input.y, 0.0)
+		if dir.length_squared() < 0.01:
+			dir = Vector3.UP
+	else:
+		dir = CameraUtil.screen_right() * _input.x + CameraUtil.screen_forward() * (-_input.y)
+		if dir.length_squared() < 0.01:
+			dir = CameraUtil.screen_forward()
 	_dodge_dir = dir.normalized()
 	_dodge_timer = dodge_time
 	_invuln = dodge_invuln
@@ -163,7 +172,10 @@ func _execute(target: Node3D) -> void:
 	# 瞬移到目标侧边，留出一点距离不重叠。
 	# ⚠️ 必须查地形：随机森林里有河和空气墙，裸写坐标会把人传进水里/墙里（审查 M12）。
 	var away := global_position - target.global_position
-	away.y = 0.0
+	if PlayerEffects.swimming:
+		away.z = 0.0
+	else:
+		away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
 	var spot: Variant = _safe_teleport_spot(target.global_position, away)
 	if spot != null:
@@ -187,6 +199,11 @@ func _execute(target: Node3D) -> void:
 
 
 func _apply_movement(delta: float) -> void:
+	# 游泳模式（海洋侧视）：没有重力、没有地面，就在 X/Y 平面里游。
+	# W = 往上游（+Y）、S = 往下潜（-Y）、A/D = 左右。
+	if PlayerEffects.swimming:
+		_apply_swim(delta)
+		return
 	# 冲刺期间保持冲刺速度，不接受输入
 	if _dodge_timer > 0.0:
 		_dodge_timer -= delta
@@ -216,11 +233,32 @@ func _apply_movement(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 
+## 游泳移动：X/Y 平面，无重力；倍率仍走 PlayerEffects.move_speed_scale()（深海 ×0.55）。
+func _apply_swim(delta: float) -> void:
+	if _dodge_timer > 0.0:
+		_dodge_timer -= delta
+		velocity.x = _dodge_dir.x * dodge_speed
+		velocity.y = _dodge_dir.y * dodge_speed
+		velocity.z = 0.0
+		return
+	var swim_dir := Vector3(_input.x, -_input.y, 0.0)
+	if swim_dir.length_squared() > 0.0:
+		swim_dir = swim_dir.normalized()
+	var speed := move_speed * PlayerEffects.move_speed_scale() * (1.0 + SpellBook.bonus("speed"))
+	var target := swim_dir * speed
+	var rate := acceleration if swim_dir.length_squared() > 0.0 else friction
+	velocity.x = move_toward(velocity.x, target.x, rate * delta)
+	velocity.y = move_toward(velocity.y, target.y, rate * delta)
+	velocity.z = 0.0
+
+
 ## 朝向和走路动作都交给分件骨架。
 func _update_rig_motion() -> void:
 	if absf(_input.x) > 0.05:
 		_facing_left = _input.x < 0.0
-	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var flat := Vector3(velocity.x, velocity.y if PlayerEffects.swimming else 0.0, velocity.z)
+	if PlayerEffects.swimming:
+		flat.z = 0.0
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
 
 

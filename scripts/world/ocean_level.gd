@@ -1,50 +1,64 @@
 extends Node3D
-## 海洋关卡（2026-12-21）：**横向**长条地图，从左打到右，三条赛道。
+## 海洋关卡（2026-12-21，**侧视 3D 版**）：立体的海 —— 上就是海面，下就是深海。
 ##
-## 地图：x ∈ [-80, 80] 的横向竞技场；z 方向分成三条赛道：
-##   上 = 海面（z -18..-6） / 中 = 浅海（z -6..6） / 下 = 深海（z 6..18）
+## 地图：一块横着的海水剖面，世界 **X 水平（左 → 右）**、**Y 竖直（上 → 下）**，
+## 所有角色都在 z = 0 的竖直平面上游（`PlayerEffects.swimming = true`：关重力，
+## W 往上游 / S 往下潜）。不再是贴地上的三条 z 赛道。
+##
+## 深度分段（按世界 y，水面在 y = 0）：
+##   海面 y > -4 ／ 浅海 -10 < y <= -4 ／ 深海 y <= -10（最底 -18）
 ## 用户定的规则：
-##   · 怪主要刷在海面和浅海，而且**不会进深海**（深海是躲藏区）
+##   · 怪只刷在海面和浅海，而且**不会潜进深海**（深海是躲藏区）
 ##   · 主角躲在深海时**移速 ×0.55**；在海面**攻击 ×0.7**；在水里（浅海/深海）**攻击 ×1.2**
-##   · 三段推进：清完当前段的小怪，海流屏障才放行（屏障只挡玩家，怪能穿）
-##   · 第三段清完 → 最右端升起 BOSS「克苏鲁大章鱼」；打死它清空、放圣殿门
+##   · 三段推进（清完当前段小怪 → 海流屏障放行）；第三段清完 → 最右端升起 BOSS「克苏鲁大章鱼」
+##   · 打死 BOSS 清空 + 圣殿门（两个选项，非森林门直接可用）
 ## 主角机制沿用鲨鱼娘原版（含氧量 / 水温 / 酸碱度）。
 ##
-## 赛道倍率通过 `PlayerEffects.set_zone(攻击倍率, 移速倍率)` 生效（离开关卡时复位 1.0）。
+## 赛道倍率走 `PlayerEffects.set_zone(攻击倍率, 移速倍率)`（离开关卡复位 1.0）。
 
 enum Phase { ADVANCE, BOSS, CLEARED }   # 0=推进 1=BOSS 2=清空（HUD 直接读数值）
 
 const ARENA_HALF_X := 80.0
-const ARENA_HALF_Z := 18.0
-## 每条赛道 12m 高（z 方向）
-const LANE_HALF_Z := 6.0
-const LANE_NAMES := ["海面", "浅海", "深海"]
+## 玩家能浮到的最上面（水面附近）/ 能潜到的最下面
+const WATER_TOP_Y := -0.4
+const ARENA_BOTTOM_Y := -18.0
+## 深度分段（从上到下）：海面 / 浅海 / 深海
+const SURFACE_BOTTOM_Y := -4.0
+const SHALLOW_BOTTOM_Y := -10.0
+const BAND_NAMES := ["海面", "浅海", "深海"]
 ## 赛道倍率：攻击 / 移速
-const LANE_ATTACK := [0.7, 1.2, 1.2]
-const LANE_MOVE := [1.0, 1.0, 0.55]
-## 海流屏障的位置（玩家推到这里会被挡住，直到本段清完）
+const BAND_ATTACK := [0.7, 1.2, 1.2]
+const BAND_MOVE := [1.0, 1.0, 0.55]
+## 海流屏障的位置（玩家推到 x 这里会被挡住，直到本段清完）
 const GATE_X := [-24.0, 30.0]
-## 三道推进：数量 / 强度 / 怪刷在哪一段的哪个 x 区间
+## 三段推进：数量 / 强度 / 怪刷在哪一段的哪个 x 区间
 const SECTIONS := [
 	{"count": 8, "scale": 1.0, "x0": -66.0, "x1": -30.0},
 	{"count": 10, "scale": 1.2, "x0": -18.0, "x1": 24.0},
 	{"count": 12, "scale": 1.4, "x0": 36.0, "x1": 70.0},
 ]
 const BOSS_X := 62.0
-const PLAYER_START_X := -74.0
-## 怪最多走到浅海/深海边界前 0.6m，不进入深海
-const ENEMY_DEEP_LIMIT := 5.4
+const BOSS_Y := -5.0
+const PLAYER_START := Vector3(-74.0, -2.0, 0.0)
+## 普通怪不进深海：y 最低只到浅海/深海分界（-10）上面 0.6m
+const ENEMY_DEEP_LIMIT := -9.4
+## 怪最高也不浮出水面
+const ENEMY_TOP_LIMIT := -0.7
 const PLAYER_GATE_GAP := 0.8
+const ARENA_SIDE_MARGIN := 1.0
 
 const BOSS_SCENE := preload("res://scenes/enemies/boss_octopus.tscn")
 const GATE_SCRIPT := preload("res://scripts/world/temple_gate.gd")
-const WATER_TEX := "res://assets/sprites/ocean/water.png"
+const BACKDROP_TEX := "res://assets/sprites/ocean/backdrop.png"
 const ENEMY_PATHS := [
 	"res://scenes/enemies/slime.tscn",
 	"res://scenes/enemies/goblin.tscn",
 	"res://scenes/enemies/beast.tscn",
 	"res://scenes/enemies/acid_spitter.tscn",
 ]
+## 背景板：贴图纵向覆盖世界 y ∈ [+24, -32]，横向可平铺（64px 一重复）
+const BACKDROP_TOP_Y := 24.0
+const BACKDROP_BOTTOM_Y := -32.0
 
 @onready var enemies: Node3D = $Enemies
 
@@ -57,7 +71,7 @@ var _boss: Node3D = null
 var _player: Node3D = null
 var _enemy_scenes: Array[PackedScene] = []
 var _elements: Array[int] = []
-var _current_lane: int = 1
+var _current_band: int = 0
 var _restoring: bool = false
 
 
@@ -74,8 +88,10 @@ func _ready() -> void:
 	for path in ENEMY_PATHS:
 		if ResourceLoader.exists(path):
 			_enemy_scenes.append(load(path))
-	_build_water()
-	_build_walls()
+	# 侧视游泳模式：关重力、X/Y 平面移动；离开关卡时在 _exit_tree 复位
+	PlayerEffects.set_swimming(true)
+	PlayerEffects.set_zone(BAND_ATTACK[0], BAND_MOVE[0])
+	_build_backdrop()
 	_build_gates()
 	for e in enemies.get_children():
 		e.queue_free()
@@ -85,13 +101,13 @@ func _ready() -> void:
 		_load_save_after_ready()
 	else:
 		_start_section(0)
-	print("[海洋] 横向三段赛道（海面 / 浅海 / 深海），3 段推进后是克苏鲁大章鱼")
+	print("[海洋] 侧视 3D：上=海面 / 中=浅海 / 下=深海；三段推进后是克苏鲁大章鱼")
 
 
 func _place_player() -> void:
 	_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _player != null:
-		_player.global_position = Vector3(PLAYER_START_X, 0.0, 0.0)
+		_player.global_position = PLAYER_START
 
 
 func _load_save_after_ready() -> void:
@@ -101,88 +117,67 @@ func _load_save_after_ready() -> void:
 	SaveSystem.load_game(SaveSystem.pending_slot())
 
 
-# ── 水面与墙 ───────────────────────────────────────────────────────────
+# ── 背景板（竖直的海水剖面）与海流屏障 ────────────────────────────────
 
 
-func _build_water() -> void:
-	# 三条赛道各铺一块水面：海面最亮、浅海居中、深海最暗
-	var colors := [Color(0.84, 0.95, 1.0), Color(0.52, 0.76, 0.96), Color(0.22, 0.40, 0.68)]
-	for i in 3:
-		_add_quad(Vector3(0.0, 0.02, (float(i) - 1.0) * LANE_HALF_Z * 2.0),
-				Vector2(ARENA_HALF_X * 2.0, LANE_HALF_Z * 2.0), colors[i], 1.0, true)
-	# 赛道分界的浪花线（海面/浅海、浅海/深海）
-	for z in [-LANE_HALF_Z, LANE_HALF_Z]:
-		_add_quad(Vector3(0.0, 0.03, z), Vector2(ARENA_HALF_X * 2.0, 0.3), Color(0.95, 1.0, 1.0), 0.55, false)
-	# 竞技场上下沿的浪花
-	for z in [-ARENA_HALF_Z, ARENA_HALF_Z]:
-		_add_quad(Vector3(0.0, 0.03, z), Vector2(ARENA_HALF_X * 2.0, 0.7), Color(0.88, 0.97, 1.0), 0.6, false)
-	# 左右两端的边线
-	for x in [-ARENA_HALF_X, ARENA_HALF_X]:
-		_add_quad(Vector3(x, 0.03, 0.0), Vector2(0.6, ARENA_HALF_Z * 2.0), Color(0.88, 0.97, 1.0), 0.5, false)
-
-
-func _add_quad(at: Vector3, size: Vector2, color: Color, alpha: float, textured: bool) -> void:
+func _build_backdrop() -> void:
+	var quad := QuadMesh.new()
+	quad.size = Vector2(360.0, BACKDROP_TOP_Y - BACKDROP_BOTTOM_Y)
 	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = size
-	mi.mesh = pm
-	mi.position = at
+	mi.name = "Backdrop"
+	mi.mesh = quad
+	mi.position = Vector3(0.0, (BACKDROP_TOP_Y + BACKDROP_BOTTOM_Y) * 0.5, -8.0)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.albedo_color = Color(color.r, color.g, color.b, alpha)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	if textured and ResourceLoader.exists(WATER_TEX):
-		mat.albedo_texture = load(WATER_TEX)
-		mat.uv1_scale = Vector3(size.x / 5.0, size.y / 5.0, 1.0)
-	if alpha < 0.999:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.texture_repeat = true
+	if ResourceLoader.exists(BACKDROP_TEX):
+		mat.albedo_texture = load(BACKDROP_TEX)
+		mat.uv1_scale = Vector3(360.0 / 64.0, 1.0, 1.0)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# 水面的那条亮线（y = 0）
+	var line := MeshInstance3D.new()
+	var lq := QuadMesh.new()
+	lq.size = Vector2(360.0, 0.22)
+	line.mesh = lq
+	line.position = Vector3(0.0, 0.0, -7.5)
+	var lm := StandardMaterial3D.new()
+	lm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	lm.albedo_color = Color(0.9, 0.98, 1.0, 0.55)
+	lm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	line.material_override = lm
+	line.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(line)
 
 
-func _build_walls() -> void:
-	var body := StaticBody3D.new()
-	body.name = "Walls"
-	body.collision_layer = 1
-	body.collision_mask = 0
-	add_child(body)
-	var h := 3.0
-	var segs := [
-		[Vector3(0.0, h * 0.5, -ARENA_HALF_Z - 0.4), Vector3(ARENA_HALF_X * 2.0 + 2.0, h, 0.8)],
-		[Vector3(0.0, h * 0.5, ARENA_HALF_Z + 0.4), Vector3(ARENA_HALF_X * 2.0 + 2.0, h, 0.8)],
-		[Vector3(-ARENA_HALF_X - 0.4, h * 0.5, 0.0), Vector3(0.8, h, ARENA_HALF_Z * 2.0 + 2.0)],
-		[Vector3(ARENA_HALF_X + 0.4, h * 0.5, 0.0), Vector3(0.8, h, ARENA_HALF_Z * 2.0 + 2.0)],
-	]
-	for s in segs:
-		var shape := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = s[1]
-		shape.shape = box
-		shape.position = s[0]
-		body.add_child(shape)
-
-
-## 海流屏障：只挡玩家的"水流墙"（怪可以穿过）。用纯视觉表示。
+## 海流屏障：竖着拦在整条水柱上的半透明水墙（只挡玩家；怪能穿）。
 func _build_gates() -> void:
 	_gate_visuals.clear()
+	var height := -ARENA_BOTTOM_Y
 	for x in GATE_X:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
-		bm.size = Vector3(0.35, 2.4, ARENA_HALF_Z * 2.0)
+		bm.size = Vector3(0.35, height, 0.8)
 		mi.mesh = bm
-		mi.position = Vector3(x, 1.2, 0.0)
+		mi.position = Vector3(x, ARENA_BOTTOM_Y * 0.5, 0.0)
 		var mat := StandardMaterial3D.new()
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.albedo_color = Color(0.55, 0.85, 1.0, 0.32)
+		mat.albedo_color = Color(0.55, 0.85, 1.0, 0.30)
 		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.emission_enabled = false
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 		_gate_visuals.append(mi)
+
+
+## 侧视海洋不显示俯视小地图（那个是朝下的正交相机，这里没有地面可看）。
+func show_minimap() -> bool:
+	return false
 
 
 # ── 每帧 ───────────────────────────────────────────────────────────────
@@ -192,53 +187,69 @@ func _process(_delta: float) -> void:
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Node3D
 	if _player != null and is_instance_valid(_player):
-		_apply_lane()
+		_apply_band()
 		_clamp_player()
-	_clamp_enemies_to_lanes()
+	_clamp_enemies()
 	if phase == Phase.ADVANCE and _wave_active and _alive_enemies() == 0:
 		_on_wave_cleared()
 
 
 func _exit_tree() -> void:
+	PlayerEffects.set_swimming(false)
 	PlayerEffects.set_zone(1.0, 1.0)
 
 
-## z 坐标 → 赛道：0 海面 / 1 浅海 / 2 深海
-func lane_at(z: float) -> int:
-	if z < -LANE_HALF_Z:
+## 世界 y → 深度分段：0 海面（上） / 1 浅海（中） / 2 深海（下）
+func band_at(y: float) -> int:
+	if y > SURFACE_BOTTOM_Y:
 		return 0
-	if z > LANE_HALF_Z:
-		return 2
-	return 1
+	if y > SHALLOW_BOTTOM_Y:
+		return 1
+	return 2
 
 
-func current_lane() -> int:
-	return _current_lane
+func current_band() -> int:
+	return _current_band
 
 
-func current_lane_name() -> String:
-	return LANE_NAMES[_current_lane]
+func current_band_name() -> String:
+	return BAND_NAMES[_current_band]
 
 
-func _apply_lane() -> void:
-	_current_lane = lane_at(_player.global_position.z)
-	PlayerEffects.set_zone(LANE_ATTACK[_current_lane], LANE_MOVE[_current_lane])
+func _apply_band() -> void:
+	_current_band = band_at(_player.global_position.y)
+	PlayerEffects.set_zone(BAND_ATTACK[_current_band], BAND_MOVE[_current_band])
 
 
-## 挡在还没打开的海流屏障前（只挡玩家）。
+## 边界 + 还没打开的海流屏障（只挡玩家）。
 func _clamp_player() -> void:
-	if _next_gate_index >= GATE_X.size():
-		return
-	var gx: float = GATE_X[_next_gate_index]
-	if _player.global_position.x > gx - PLAYER_GATE_GAP:
-		_player.global_position.x = gx - PLAYER_GATE_GAP
-		var body := _player as CharacterBody3D
-		if body != null and body.velocity.x > 0.0:
-			body.velocity.x = 0.0
+	var p: Vector3 = _player.global_position
+	var body := _player as CharacterBody3D
+	var top := WATER_TOP_Y
+	var bottom := ARENA_BOTTOM_Y + 0.6
+	if _next_gate_index < GATE_X.size():
+		var gx: float = GATE_X[_next_gate_index]
+		if p.x > gx - PLAYER_GATE_GAP:
+			p.x = gx - PLAYER_GATE_GAP
+			if body != null and body.velocity.x > 0.0:
+				body.velocity.x = 0.0
+	p.x = clampf(p.x, -ARENA_HALF_X + ARENA_SIDE_MARGIN, ARENA_HALF_X - ARENA_SIDE_MARGIN)
+	if p.y > top:
+		p.y = top
+		if body != null and body.velocity.y > 0.0:
+			body.velocity.y = 0.0
+	elif p.y < bottom:
+		p.y = bottom
+		if body != null and body.velocity.y < 0.0:
+			body.velocity.y = 0.0
+	p.z = 0.0
+	if body != null and absf(body.velocity.z) > 0.0 and _player.global_position.distance_to(p) < 0.01:
+		body.velocity.z = 0.0
+	_player.global_position = p
 
 
-## 普通怪不进深海：z 超过浅海/深海边界前就拦回来（BOSS 除外）。
-func _clamp_enemies_to_lanes() -> void:
+## 普通怪不进深海（y >= ENEMY_DEEP_LIMIT）、也不浮出水面；BOSS 除外。
+func _clamp_enemies() -> void:
 	for e in enemies.get_children():
 		if e == null or not is_instance_valid(e) or not (e is Node3D):
 			continue
@@ -246,10 +257,19 @@ func _clamp_enemies_to_lanes() -> void:
 			continue
 		if e.has_method("is_dead") and e.is_dead():
 			continue
-		var p: Vector3 = (e as Node3D).global_position
-		if p.z > ENEMY_DEEP_LIMIT:
-			p.z = ENEMY_DEEP_LIMIT
-			(e as Node3D).global_position = p
+		var ep: Vector3 = (e as Node3D).global_position
+		var changed := false
+		if ep.y < ENEMY_DEEP_LIMIT:
+			ep.y = ENEMY_DEEP_LIMIT
+			changed = true
+		elif ep.y > ENEMY_TOP_LIMIT:
+			ep.y = ENEMY_TOP_LIMIT
+			changed = true
+		if ep.z != 0.0:
+			ep.z = 0.0
+			changed = true
+		if changed:
+			(e as Node3D).global_position = ep
 
 
 func _alive_enemies() -> int:
@@ -286,9 +306,9 @@ func _spawn_wave_enemy(s: Dictionary) -> void:
 	if "attack_windup" in node:
 		node.set("attack_windup", 0.45)
 	enemies.add_child(node)
-	# 怪只刷在海面（上）或浅海（中）：45% 海面，55% 浅海
-	var z := randf_range(-16.0, -7.5) if randf() < 0.45 else randf_range(-4.5, 4.5)
-	node.global_position = Vector3(randf_range(float(s["x0"]), float(s["x1"])), 0.0, z)
+	# 怪只刷在海面（上，45%）或浅海（中，55%）；深海不刷
+	var y := randf_range(-3.6, -0.9) if randf() < 0.45 else randf_range(-9.3, -4.4)
+	node.global_position = Vector3(randf_range(float(s["x0"]), float(s["x1"])), y, 0.0)
 
 
 func _on_wave_cleared() -> void:
@@ -309,7 +329,7 @@ func _open_gate(index: int) -> void:
 			g.queue_free()
 		_gate_visuals[index] = null
 	EventBus.camera_shake_requested.emit(0.3, 0.25)
-	SkillRing.spawn(Vector3(GATE_X[index], 0.0, 0.0), 6.0, Color(0.6, 0.9, 1.0))
+	SkillRing.spawn(Vector3(GATE_X[index], ARENA_BOTTOM_Y * 0.5 + 4.0, 0.0), 6.0, Color(0.6, 0.9, 1.0))
 
 
 # ── BOSS ───────────────────────────────────────────────────────────────
@@ -335,7 +355,7 @@ func _spawn_boss() -> void:
 	if _boss == null:
 		return
 	enemies.add_child(_boss)
-	_boss.global_position = Vector3(BOSS_X, 0.0, 0.0)
+	_boss.global_position = Vector3(BOSS_X, BOSS_Y, 0.0)
 
 
 func current_boss() -> Node3D:
@@ -361,12 +381,13 @@ func _on_boss_defeated() -> void:
 	_save_progress()
 
 
+## 圣殿门：立在水面上的门（门框在 y≈0 一带，玩家浮到海面附近就能按 F）。
 func _spawn_temple_gate() -> void:
 	var gate := Area3D.new()
 	gate.name = "TempleGate"
 	gate.set_script(GATE_SCRIPT)
 	gate.set("source_dimension", Dimensions.current_id)
-	gate.position = Vector3(BOSS_X, 0.0, 0.0)
+	gate.position = Vector3(BOSS_X, -1.5, 0.0)
 	add_child(gate)
 
 
@@ -375,16 +396,12 @@ func _save_progress() -> void:
 		SaveSystem.save_game()
 
 
-# ── HUD / 小地图 / 存档 ────────────────────────────────────────────────
-
-
-func minimap_bounds() -> Rect2:
-	return Rect2(-ARENA_HALF_X, -ARENA_HALF_Z, ARENA_HALF_X * 2.0, ARENA_HALF_Z * 2.0)
+# ── HUD / 存档 ─────────────────────────────────────────────────────────
 
 
 func progress_text() -> String:
 	return "海洋 · 第 %d/3 段 · %s · 剩 %d 只" % [
-			section + 1, LANE_NAMES[_current_lane], _alive_enemies()]
+			section + 1, BAND_NAMES[_current_band], _alive_enemies()]
 
 
 func phase_name() -> String:

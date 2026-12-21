@@ -1245,3 +1245,28 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 路由：`Dimensions.level_scene()` / DebugMode 把海洋指向 `ocean_level.tscn`；HUD 加海洋横幅
   （"海洋 · 第 n/3 段 · 赛道 · 剩 n 只"）。`shark_test` 的场景断言改成 ocean_level。
 - 测试：新 `ocean_test`（59 条）；全量 1816 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-21 海洋重做：立体的海（侧视 3D，按世界 Y 分深度）
+
+用户反馈第一版"三条 z 赛道"是平面的，要求：**立体的海，3D 的，上就是上、下就是下**。
+
+- 世界改成**竖直海水剖面**：X 水平（左→右）、**Y 竖直深度**（上→下），所有角色 z=0。
+  海面 y∈(-4,0]、浅海 y∈(-10,-4]、深海 y∈[-18,-10]（水面 y=0）；摄像机 pitch 0 / yaw 0 正侧视。
+  背景 = `backdrop.png`（64×512 竖向渐变：亮→暗，按世界 y 映射）铺在 z=-8 的大 Quad 上；海底珊瑚剪影；
+  场景里删掉了那块贴地 `Ground`；俯视小地图在海洋用 `show_minimap()=false` 藏掉。
+- `PlayerEffects.swimming`（海洋关卡 `_ready` 设 true、`_exit_tree` 复位）：
+  - `player.gd`：`_apply_swim` X/Y 平面无重力移动（W=+Y 上、S=-Y 下），闪避/处决/rig 动作同步改 XY；
+  - `player_spell_caster.gd` / `spell_book.gd` / `skills.gd`：瞄准/扇形/近战/范围改 XY 平面（`_facing` 用速度 x/y）；
+  - `enemy_base.gd`：关重力；`direction_to_player()` 游泳时把竖直分量编码进返回向量的 z，
+    子类老的 `velocity.x/z` 两行代码不动，基类在 `_update_movement` 后 `velocity.y = velocity.z; velocity.z = 0` 映射回 y；
+    后坐力 / 减速 / 撤退同样处理；`_move_or_idle` 按 XY 判断移动。
+  - `enemy_projectile.gd` 按同一编码把 z→y；`xp_orb.gd` 在 XY 平面跟随；`skill_ring.gd` / `melee_sweep.gd` 游泳时改面向相机的广告牌；
+    `hero_stats.gd` 的鲨鱼"在游动吗"把 velocity.y 也算上。
+  - `boss_octopus.gd` 直接原生用 X/Y（方向、墨汁扇形绕 Z、触手/漩涡判定零 z）。
+- `ocean_level.gd` 重写：按 y 分深度段（`band_at(y)`，`BAND_ATTACK=[0.7,1.2,1.2]`、`BAND_MOVE=[1.0,1.0,0.55]`）；
+  玩家边界夹 x∈[-79,79]、y∈[-17.4,-0.4] + 未打开的海流屏障（x=-24/30，竖墙只挡玩家）；
+  怪 y 夹在 [-9.4,-0.7]（不进深海、不浮出水面）；刷怪/三段推进/海流/BOSS/存档结构沿用；
+  BOSS 生成在 (62,-5)，圣殿门在 (62,-1.5)。
+- 测试 `ocean_test` 重写为 71 条：在原有基础上加"摄像机正侧视/没有贴地 Ground"、"W 上 S 下、z 恒 0"、
+  "深海游速低于浅海"、"魔兽在水里沿 y 往上游着追人"、"普通怪被拦在浅海（y≥-9.4）"。全量 1828 条 / 23 Godot + 2 Python 套件 0 FAIL。
+- 美术标准 `docs/art/ocean/海洋关卡美术标准.md` 按侧视版重写；截图 ocean_surface/shallow/deep/boss.png（旧 ocean_lanes.png 删）。
