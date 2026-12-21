@@ -2,7 +2,8 @@ extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
 ## 维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角；
-## 沙漠有自己的关卡脚本（`desert_level.tscn`：3 分钟 + 机器人精英 + 大 BOSS），地图仍是旧的。
+## 沙漠有自己的关卡脚本（`desert_level.tscn`：3 分钟 + 机器人精英 + 大 BOSS），地图仍是旧的；
+## 海洋是横向三段赛道的 `ocean_level.tscn`（海面 / 浅海 / 深海 + 克苏鲁大章鱼）。
 ## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
 ## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
 ## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
@@ -139,6 +140,8 @@ func level_scene() -> String:
 		return "res://scenes/forest/forest_level.tscn"
 	if current_id == "desert":
 		return "res://scenes/world/desert_level.tscn"
+	if current_id == "ocean":
+		return "res://scenes/world/ocean_level.tscn"
 	return "res://scenes/world/dimension_level.tscn"
 
 

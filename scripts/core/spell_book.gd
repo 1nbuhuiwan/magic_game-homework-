@@ -651,7 +651,7 @@ func _cast(id: String) -> void:
 	var b: Dictionary = books[id]
 	cooldowns[id] = float(b["cooldown"])
 	var element: int = b["element"]
-	var dmg := power_of(id)
+	var dmg := power_of(id) * PlayerEffects.zone_damage
 
 	# 副作用：驱动自己的生存数值。星级越高越轻。
 	var side := side_of(id)
@@ -719,7 +719,7 @@ func _tick_fields(delta: float) -> void:
 		match b["arch"]:
 			Arch.AURA:
 				var r := float(b.get("radius", 3.5))
-				_area_damage(r, power_of(id) * delta, b["element"], 0.0)
+				_area_damage(r, power_of(id) * PlayerEffects.zone_damage * delta, b["element"], 0.0)
 				_aura_ring_cd[id] = maxf(0.0, float(_aura_ring_cd.get(id, 0.0)) - delta)
 				if float(_aura_ring_cd.get(id, 0.0)) <= 0.0:
 					_aura_ring_cd[id] = 1.6

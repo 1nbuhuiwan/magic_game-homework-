@@ -173,7 +173,7 @@ func _execute(target: Node3D) -> void:
 	var kind: Variant = target.get("element")
 	var defender: int = kind if kind != null else -1
 	var label := Elements.effectiveness_label(element, defender)
-	var dmg := execute_damage * Elements.effectiveness(element, defender)
+	var dmg := execute_damage * PlayerEffects.zone_damage * Elements.effectiveness(element, defender)
 	var color: Variant = Elements.effectiveness_color(element, defender)
 	target.take_damage(dmg, -away, 4.5, color)
 

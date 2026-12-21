@@ -8,6 +8,18 @@ extends RefCounted
 ## 设计原则：每个方向的惩罚都罚在不同的事情上。
 ## 如果都只是掉血，那就等于做了三条血条，玩家只会觉得烦。
 
+## ── 关卡的区域倍率 ─────────────────────────────────────
+## 目前只有海洋关卡会改：按玩家所在赛道设置（海面攻击低、水里攻击高、深海移速慢）。
+## 其它关卡恒为 1.0；海洋关卡退出时会复位。
+static var zone_damage: float = 1.0
+static var zone_move: float = 1.0
+
+
+static func set_zone(damage_mult: float, move_mult: float) -> void:
+	zone_damage = damage_mult
+	zone_move = move_mult
+
+
 ## ── 温度 ───────────────────────────────────────────────
 ## 失温：手脚僵硬，移速和攻速一起降。
 const CHILL_MOVE_PENALTY := 0.40
@@ -47,7 +59,7 @@ static func move_speed_scale() -> float:
 	if Statuses.is_aftermath(Statuses.FRENZY):
 		scale -= FATIGUE_MOVE_PENALTY
 	# 主角专属：骷髅人骨折 / 骨龄过高都会变慢
-	return maxf(0.0, scale * HeroStats.move_scale())
+	return maxf(0.0, scale * HeroStats.move_scale() * zone_move)
 
 
 static func attack_speed_scale(element: int = -1) -> float:
@@ -107,7 +119,7 @@ static func damage_scale() -> float:
 		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
 	if TempleProgress.in_temple:
 		scale *= 1.0 + TempleProgress.damage_bonus()
-	return scale
+	return scale * zone_damage
 
 
 ## 挨打时的伤害倍率。element 传 -1 表示无属性攻击。

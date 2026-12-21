@@ -163,7 +163,7 @@ func _run() -> void:
 	# 12. 进一次海洋维度：确认喷酸怪真的会跟着刷出来（关卡挂载生效）
 	# 12. 重开本关的场景路由：海洋回维度关卡、森林回 main.tscn（死亡结算读它）
 	Dimensions.select("ocean")
-	_check("海洋：重开本关回维度关卡", Dimensions.level_scene().ends_with("dimension_level.tscn"))
+	_check("海洋：重开本关回海洋关卡", Dimensions.level_scene().ends_with("ocean_level.tscn"))
 	Dimensions.select("forest")
 	_check("森林：重开本关回森林关卡", Dimensions.level_scene().ends_with("forest_level.tscn"))
 	Dimensions.select("ocean")

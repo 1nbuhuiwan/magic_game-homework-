@@ -118,7 +118,7 @@ func _cast_hero() -> void:
 		var defender: Variant = enemy.get("element")
 		var defender_kind: int = defender if defender != null else -1
 		var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
-		enemy.take_damage(HERO_DAMAGE * Elements.effectiveness(element, defender_kind),
+		enemy.take_damage(HERO_DAMAGE * PlayerEffects.zone_damage * Elements.effectiveness(element, defender_kind),
 				push, 3.5, Elements.effectiveness_color(element, defender_kind))
 	_skill_fx("burst")
 	SkillRing.spawn(player.global_position, HERO_RADIUS)

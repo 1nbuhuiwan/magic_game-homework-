@@ -502,6 +502,12 @@ func _update_level_banner() -> void:
 	if _level.has_method("current_elite"):
 		_update_desert_banner()
 		return
+	if _level.has_method("progress_text") and _level.phase == 0:
+		# 海洋：横向三段推进，横幅显示"第几段 + 当前赛道 + 还剩几只"
+		_level_banner.text = str(_level.progress_text())
+		_level_banner.add_theme_color_override("font_color", Color(0.62, 0.86, 1.0))
+		_set_boss_bar(false)
+		return
 	if _level.phase == 1:                      # BOSS
 		_level_banner.text = "BOSS"
 		_level_banner.add_theme_color_override("font_color", Color(1.0, 0.5, 0.45))

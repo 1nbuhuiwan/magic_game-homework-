@@ -1225,3 +1225,23 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试：`desert_test` 加 5 条（门可用 / 提示 / 两个选项 / 选项文案与森林一致）；
   `temple_gate_choice_test` 加 2 个沙漠分支（选①进 temple、选②回 DimensionMenu 且沙漠已通关），
   场景断言改用 `scene_file_path`（同一场景第二次加载时节点名会被自动改名）。
+
+### 2026-12-21 海洋关卡：横向三段赛道 + 克苏鲁大章鱼
+
+用户要求：海洋地图改成横向、从左打到右，上中下三条赛道（海面/浅海/深海）；怪主要在海面与浅海，
+主角可躲深海但移速慢；海面攻击低、水里攻击高；BOSS 是克苏鲁大章鱼。
+
+- 新关卡 `scripts/world/ocean_level.gd` + `ocean_world.gd` + `scenes/world/ocean_level.tscn`
+  （x ∈ [-80,80]、z ∈ [-18,18] 的横向场；摄像机 yaw 0，屏幕上是上/中/下三条横带）。
+  三段推进（8 / 10 / 12 只，强度 1.0 / 1.2 / 1.4，怪只刷在海面/浅海），段间海流屏障只挡玩家；
+  第三段清完 → BOSS「克苏鲁大章鱼」。存档：phase / section / boss_health。
+- 赛道倍率走 `PlayerEffects.set_zone(攻击, 移速)`：海面 0.7/1.0、浅海 1.2/1.0、深海 1.2/0.55；
+  近战/弹体/魔法书/勇者爆发/处决都吃倍率；普通怪被夹在浅海边界（z ≤ 5.4）不进深海。
+- 新 BOSS `scripts/enemies/boss_octopus.gd` + `boss_octopus.tscn` + `octopus_ink.tscn`：
+  触手砸击（预警圈 0.8s → 4.6m）、墨汁弹幕（0.7s 蓄力 → 扇形 6 发）、深渊漩涡（5.5m 吸人 1s → 22 伤害）；
+  半血二阶段；蓄势可处决打断；死 → 清空 + 圣殿门（非森林门直接可用，两个选项）。
+- 新美术 `tools/gen_ocean_assets.py`：克苏鲁大章鱼 176×176 × 40 帧、墨水弹 24×24、海水可平铺贴图 64×64；
+  标准 `docs/art/ocean/海洋关卡美术标准.md`；`monster_contract_test` 加 boss_octopus 一行。
+- 路由：`Dimensions.level_scene()` / DebugMode 把海洋指向 `ocean_level.tscn`；HUD 加海洋横幅
+  （"海洋 · 第 n/3 段 · 赛道 · 剩 n 只"）。`shark_test` 的场景断言改成 ocean_level。
+- 测试：新 `ocean_test`（59 条）；全量 1816 条 / 23 Godot + 2 Python 套件 0 FAIL。

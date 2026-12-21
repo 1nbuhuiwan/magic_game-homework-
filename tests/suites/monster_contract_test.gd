@@ -21,6 +21,8 @@ const EXPECT := {
 	"robot_blade": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 	"robot_bomb": {"size": Vector2i(112, 112), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 	"boss_robot": {"size": Vector2i(144, 144), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	# 海洋 BOSS 克苏鲁大章鱼（2026-12-21）：176×176，8 个动作
+	"boss_octopus": {"size": Vector2i(176, 176), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 }
 
 
