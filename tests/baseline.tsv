@@ -11,8 +11,8 @@ impact_test	9
 input_map_test	36
 mapgen_test	27
 melee_combat_test	21
-monster_contract_test	1031
-ocean_test	71
+monster_contract_test	1245
+ocean_test	72
 progression_test	4
 projectile_test	33
 py/_feishu_docs_test	29
@@ -24,4 +24,4 @@ skeleton_test	84
 skill_fx_test	24
 swamp_test	46
 temple_gate_choice_test	21
-temple_level_test	12
+temple_level_test	36

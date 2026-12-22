@@ -1270,3 +1270,38 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试 `ocean_test` 重写为 71 条：在原有基础上加"摄像机正侧视/没有贴地 Ground"、"W 上 S 下、z 恒 0"、
   "深海游速低于浅海"、"魔兽在水里沿 y 往上游着追人"、"普通怪被拦在浅海（y≥-9.4）"。全量 1828 条 / 23 Godot + 2 Python 套件 0 FAIL。
 - 美术标准 `docs/art/ocean/海洋关卡美术标准.md` 按侧视版重写；截图 ocean_surface/shallow/deep/boss.png（旧 ocean_lanes.png 删）。
+
+### 2026-12-22 圣殿换新：3D 中殿地图 + BOSS 六翼太阳审判者（简易机制）；海洋换新美术包
+
+用户："新作了圣殿的地图和boss，实装那个3d地图，还有boss，先实装美术，然后先简易做一个boss机制，后续再做特化设计，做完之后推仓库，两个都推。"
+
+**圣殿（temple）**
+- 美术包 `build/Solar-Temple-Art.zip` 已解包进仓库：`assets/models/temple/SolarNave.glb`（+ 3 张自发光贴图
+  `SolarNave_{sun_floor,column,rose_wall}.png`）、`assets/sprites/temple/*.png`、`assets/sprites/monsters/boss_bear/temple/`（40 帧）、
+  `docs/screenshots/temple_{nave,plan}.png` + `temple_seraph.gif`；实机图 `docs/screenshots/temple_game_{a,b}.png`。
+- 重写 `scenes/temple/temple.tscn`：`Main` 挂新 `scripts/world/temple_world.gd`（环境：深蓝底 + Filmic + 冷色环境光 0.75；
+  维度主角时关 Survival）；`SolarNave` 实例（152 网格：36×36 太阳罗盘地面、14 根立柱、玫瑰窗后墙、祭坛台阶、7 束日光柱）；
+  删掉草地 `Ground/Mesh` 与森林 `Props`；`Ground` 只留隐形碰撞盒；新增 `ArenaWalls` 四壁（x=±13.4、z=-13.1/13.4）；
+  `CameraRig` 新参数 `pitch -56 / yaw 0 / distance 31 / follow_offset (0,0,-3)`（`camera_rig.gd` 新增导出 `follow_offset`，
+  其它关卡默认 0）；玩家出生 (0,0,4)；`minimap_bounds()` = Rect2(-18,-18,36,36)。
+- `temple_level.gd`：`BOSS_SCENE = boss_seraph.tscn`，`BOSS_SPAWN = (0,0,-3.5)`。
+- 新 `scripts/enemies/boss_seraph.gd`（继承 `boss_bear.gd`，简易机制=砸地+咆哮+贴身，数值略大；`display_name="六翼太阳审判者"`，
+  覆盖 `_enter` 保持白色 modulate）+ `scenes/enemies/boss_seraph.tscn`（`monster_id="boss_bear"`、`sprite_variant="temple"`、
+  `tint_sprite=false`、`pixel_size 0.038`、`max_health 1500`、`element 6`、slam 5.0m/28、roar 8.0m/22+13 击退）。特化后续再做。
+- 测试：`temple_level_test` 12→36 条（3D 地图/立柱/贴图/无旧摆件/机位/四壁/小地图/BOSS 变体帧表/血量 1500×1.48/
+  出生点/蓄势与处决打断/砸地命中与范围外不中/咆哮伤害+击退）；`monster_contract_test` 加 `boss_seraph`。
+
+**海洋（ocean art 实装）**
+- `assets/sprites/ocean/backdrop.png` 换成 Ocean-Art 美术包的侧视海水全景（8:7、水线 43%、天空/云/岛/浪花/水下光柱）；
+  映射不变（y∈[+24,-32]、横向 5.625 次平铺）。
+- `assets/sprites/monsters/{slime,goblin,beast}/ocean/`（水母/珊瑚蟹/鮟鱇鱼，帧结构同本体）；
+  `ocean_level.gd` 刷 `slime/goblin/beast` 时 `sprite_variant="ocean"`（acid_spitter 不变）。
+- `assets/sprites/monsters/boss_octopus/` 40 帧换成 Ocean-Kraken-Art 新帧（三叉戟王冠/三眼/蝠翼/粉色吸盘），代码不变。
+- `docs/screenshots/ocean_{surface,shallow,boss}.png` 重拍；新增 `ocean_art_preview.png`、`ocean_cast.gif`、`ocean_kraken.gif`；
+  删 `ocean_deep.png`；`docs/art/ocean/海洋关卡美术标准.md` 按新美术重写。
+- 测试：`ocean_test` +1（水母/珊瑚蟹/鮟鱇鱼都穿 ocean 变体）→ 72；`monster_contract_test` 加 3 个 ocean 变体（共 1245 条）。
+
+**别的**
+- `skeleton_test` 的"右移真的移动了"在无头全量跑里会因 `_process` 比物理快而偶发 0.00m：改成按物理帧计数（攒 3 个物理帧再量），
+  不再依赖 6 个 process 帧。
+- 全量 2067 条 / 23 Godot + 2 Python 套件 0 FAIL。

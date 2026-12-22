@@ -199,6 +199,20 @@ func _test_waves_and_gates() -> void:
 		if not is_equal_approx(float(e.get("power_scale")), 1.4):
 			scales_ok = false
 	_check(scales_ok and scaled == 12, "第三段的 12 只怪强度都是 ×1.4（检查 %d 只）" % scaled)
+	# 海洋专属外形：史莱姆 / 哥布林 / 魔兽换成 ocean 变体（果冻水母 / 珊瑚蟹 / 鮟鱇鱼）
+	var variant_bad := 0
+	var variant_seen := 0
+	for e in _level.enemies.get_children():
+		if e == null or not is_instance_valid(e):
+			continue
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		if str(e.get("monster_id")) in ["slime", "goblin", "beast"]:
+			variant_seen += 1
+			if str(e.get("sprite_variant")) != "ocean":
+				variant_bad += 1
+	_check(variant_bad == 0 and variant_seen > 0,
+			"海里的水母/珊瑚蟹/鮟鱇鱼都穿 ocean 变体（检查 %d 只）" % variant_seen)
 
 
 func _kill_all() -> void:

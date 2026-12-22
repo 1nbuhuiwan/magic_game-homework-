@@ -1,8 +1,12 @@
 extends Node3D
 ## 圣殿：每个维度终点的最终 BOSS 场景。
 ## 玩家保持来源维度的主角/操作；维度能力在这里生效；通关维度越多 BOSS 越弱。
+## 2026-12-22：地图换成 3D 的「六日大教堂 · 太阳中殿」（SolarNave.glb，见 temple_world.gd），
+## BOSS 换成新美术「六翼太阳审判者」——机制先沿用巨熊那套（简易版，后续再特化）。
 
-const BOSS_SCENE := preload("res://scenes/enemies/boss_bear.tscn")
+const BOSS_SCENE := preload("res://scenes/enemies/boss_seraph.tscn")
+## BOSS 出生点：祭坛台阶前的场地上（竞技场可走范围约 x∈[-13,13]、z∈[-13,13]）
+const BOSS_SPAWN := Vector3(0.0, 0.0, -3.5)
 
 @onready var enemies: Node3D = $Enemies
 
@@ -16,6 +20,11 @@ func is_new_forest() -> bool:
 	return false
 
 
+## 小地图边界 = 3D 中殿模型的地面范围（36×36，见 SolarNave.glb 的 Battle floor）
+func minimap_bounds() -> Rect2:
+	return Rect2(-18.0, -18.0, 36.0, 36.0)
+
+
 func _ready() -> void:
 	add_to_group("level")
 	TempleProgress.in_temple = true
@@ -23,7 +32,7 @@ func _ready() -> void:
 	var boss := BOSS_SCENE.instantiate() as Node3D
 	boss.set("power_scale", TempleProgress.boss_power_scale())
 	enemies.add_child(boss)
-	boss.global_position = Vector3(0, 0, 14)
+	boss.global_position = BOSS_SPAWN
 	_boss = boss
 	EventBus.enemy_died.connect(_on_enemy_died)
 	EventBus.temple_reached.emit()

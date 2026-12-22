@@ -39,6 +39,14 @@ var _double_attacks := 0
 var _j_melee_shots := 0
 var _deadline_left := 0.0
 var _deadline_frame := 0
+## 真实移动输入检查用物理帧数兜底：无头模式 _process 可能比物理快很多（实测 ~150fps），
+## 固定几个 process 帧里物理只走一两步，加上左移惯性，右移会偶发“0.00m”。
+## 现在按物理帧计量：按下方向后攒够 3 个物理帧再验方向与位移。
+var _phys := 0
+var _left_phys0 := 0
+var _left_pending := false
+var _right_phys0 := 0
+var _right_pending := false
 
 func _ready() -> void:
 	_setup.call_deferred()
@@ -56,8 +64,34 @@ func _check(label: String, ok: bool) -> void:
 func _shot(id: String, v: float) -> void:
 	HeroStats.stats[id] = v
 
+func _physics_process(_delta: float) -> void:
+	_phys += 1
+
+
 func _process(delta: float) -> void:
 	frames += 1
+	# 真实移动输入：左移 / 右移各按住 3 个物理帧后验朝向、精灵翻转与位移（见变量处说明）
+	if _left_pending and _phys - _left_phys0 >= 3:
+		_left_pending = false
+		_check("左移时逻辑朝左且精灵不翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
+				_rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == false)
+		_check("左移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),
+				_player.global_position.distance_to(_pos0) > 0.05)
+		Input.action_release("move_left")
+		# 把左移惯性清零再测右移，量到的位移才只归右移
+		(_player as CharacterBody3D).velocity = Vector3.ZERO
+		_pos0 = _player.global_position
+		Input.action_press("move_right")
+		_right_phys0 = _phys
+		_right_pending = true
+	if _right_pending and _phys - _right_phys0 >= 3:
+		_right_pending = false
+		_check("右移时逻辑朝右且精灵翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
+				not _rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == true)
+		_check("右移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),
+				_player.global_position.distance_to(_pos0) > 0.05)
+		Input.action_release("move_right")
+		(_player as CharacterBody3D).velocity = Vector3.ZERO
 	if _watch_shots and _swinger != null:
 		var casts_now: int = _swinger.elemental_casts
 		var den_now: float = HeroStats.value("bone_density")
@@ -326,22 +360,11 @@ func _process(delta: float) -> void:
 		_check("主角用的是骷髅人素材（实际 %s）" % _rig.actor_id(),
 				_rig.actor_id() == "skeleton")
 		_player.global_position = Vector3.ZERO
+		(_player as CharacterBody3D).velocity = Vector3.ZERO
 		_pos0 = _player.global_position
 		Input.action_press("move_left")
-	elif frames == 266:
-		_check("左移时逻辑朝左且精灵不翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
-				_rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == false)
-		_check("左移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),
-				_player.global_position.distance_to(_pos0) > 0.05)
-		Input.action_release("move_left")
-		_pos0 = _player.global_position
-		Input.action_press("move_right")
-	elif frames == 272:
-		_check("右移时逻辑朝右且精灵翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
-				not _rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == true)
-		_check("右移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),
-				_player.global_position.distance_to(_pos0) > 0.05)
-		Input.action_release("move_right")
+		_left_phys0 = _phys
+		_left_pending = true
 	elif frames == 274:
 		_rig.set_palette("fire")
 		_check("换成朝右素材后翻转恢复（%s flip_h=%s）"

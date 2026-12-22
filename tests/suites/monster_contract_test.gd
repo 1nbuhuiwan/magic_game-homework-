@@ -23,6 +23,19 @@ const EXPECT := {
 	"boss_robot": {"size": Vector2i(144, 144), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
 	# 海洋 BOSS 克苏鲁大章鱼（2026-12-21）：176×176，8 个动作
 	"boss_octopus": {"size": Vector2i(176, 176), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special": 6}},
+	# 圣殿 BOSS 六翼太阳审判者（2026-12-22）：128×128，8 个动作（砸锤 special_slam + 咆哮 special_roar）
+	"boss_seraph": {"size": Vector2i(128, 128), "actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4, "special_slam": 6, "special_roar": 6}},
+}
+
+## 同 id、不同贴图变体（EnemyBase.sprite_variant）：同一个场景换上另一套帧。
+## key = "场景 id/变体名"。
+const VARIANTS := {
+	"slime/ocean": {"scene": "slime", "variant": "ocean", "size": Vector2i(64, 64),
+		"actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"goblin/ocean": {"scene": "goblin", "variant": "ocean", "size": Vector2i(64, 64),
+		"actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
+	"beast/ocean": {"scene": "beast", "variant": "ocean", "size": Vector2i(96, 96),
+		"actions": {"idle": 4, "move": 6, "attack": 6, "hurt": 2, "death": 6, "spawn": 4}},
 }
 
 
@@ -43,11 +56,23 @@ func _run() -> void:
 			_check_frames(id, sprite)
 		node.queue_free()
 		await get_tree().process_frame
+	for key in VARIANTS:
+		var v: Dictionary = VARIANTS[key]
+		var node: Node3D = load("res://scenes/enemies/%s.tscn" % v["scene"]).instantiate()
+		node.set("sprite_variant", v["variant"])
+		add_child(node)
+		await get_tree().process_frame
+		var sprite := node.get_node_or_null("Sprite") as AnimatedSprite3D
+		_check(sprite != null, "%s 有 AnimatedSprite3D" % key)
+		if sprite != null:
+			_check_frames(key, sprite, v)
+		node.queue_free()
+		await get_tree().process_frame
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 
-func _check_frames(id: String, sprite: AnimatedSprite3D) -> void:
-	var data: Dictionary = EXPECT[id]
+func _check_frames(id: String, sprite: AnimatedSprite3D, data_in: Dictionary = {}) -> void:
+	var data: Dictionary = EXPECT[id] if data_in.is_empty() else data_in
 	var frames := sprite.sprite_frames
 	_check(frames != null, "%s 有 SpriteFrames" % id)
 	if frames == null:

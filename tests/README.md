@@ -39,8 +39,8 @@ tests/
 | `combat_regression_test` | 战斗生命周期（审查 S1-S4） | 尸体不打人不挨刀、近战不重复计击杀、领域减速会恢复、处决打断哥布林/魔兽/BOSS 蓄力 | 伤害数值平衡 |
 | `mapgen_test` | `forest_map.gd` 随机生成器 | 同种子同图、两点分居两侧、路线曲折、路宽、林带跟着路走、河/桥位置、刷怪安全性、殿堂/祭坛/宝箱/树的位置 | 画面观感 |
 | `forest_level_test` | 森林关卡 | K/J 攻击语义、按 K 放卷轴、刷怪不落水、小地图边界、桥面不摆薄板、原版角色与怪物、新地表与植被 | 关卡手感、BOSS 流程 |
-| `temple_level_test` | 圣殿关卡 | BOSS 生成、通关记录、维度能力生效 | 专属 BOSS 内容 |
-| `monster_contract_test` | 怪物动画契约 | 含四种沙漠精英与铁骸巨像的帧数、画布、帧率、offset 与 pixel_size | 动画美术质量 |
+| `temple_level_test` | 圣殿关卡 | 进度/难度/维度能力；**新 3D 地图**（SolarNave 152+ 网格、罗盘贴图、无旧草地/摆件、正对中殿机位、四壁、小地图边界）；**六翼太阳审判者**（temple 变体美术、帧表、血量/位置、砸锤/咆哮命中与击退、通关记录） | 专属 BOSS 特化内容（简易版） |
+| `monster_contract_test` | 怪物动画契约 | 全部怪物 + 圣殿 BOSS `boss_seraph` + 海洋变体（slime/goblin/beast 的 `ocean`）的帧数、画布、帧率、offset 与 pixel_size | 动画美术质量 |
 | `debug_mode_test` | 调试模式 | 开关、面板、场景切换、暂停恢复 | — |
 | `save_system_test` | `SaveSystem` 公开接口 | 存/读往返、坏档、版本不匹配、checkpoint_level、删档 | 关卡里的位置还原（需要真关卡） |
 | `tools/_feishu_sync_test.py` | 飞书共用的 HTTP 传输层 | 离线验证请求协议 | 飞书服务 |

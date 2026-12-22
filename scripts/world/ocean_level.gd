@@ -299,6 +299,10 @@ func _spawn_wave_enemy(s: Dictionary) -> void:
 	var node := scene.instantiate() as Node3D
 	if node == null:
 		return
+	# 海洋专属外形（果冻水母 / 珊瑚蟹 / 鮟鱇鱼，见 Ocean-Art 美术包）：只换贴图变体，AI 与数值不变。
+	# 喷酸怪没有海洋变体，保持原样。
+	if str(node.get("monster_id")) in ["slime", "goblin", "beast"]:
+		node.set("sprite_variant", "ocean")
 	if "element" in node:
 		node.set("element", _elements[randi() % _elements.size()])
 	if "power_scale" in node:
