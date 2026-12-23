@@ -8,6 +8,13 @@ extends Area3D
 ##
 ## 其它维度（沙漠等）：打完该维度的 BOSS 就算清空，门**直接可用**，不再检查森林的
 ## "四力 + 四护法"封印；交互同样给上面两个选项（2026-12-21 用户要求）。
+##
+## 门的美术（2026-12-23）：**森林沿用原版**黄色门框；沙漠 / 海洋 / 污地 / 火山 / 冰川
+## 五个维度换成新美术包 `assets/sprites/temple/gates/<维度>.png`（144×192 正面拱门 + 各自漩涡）。
+
+const GATE_ART_DIR := "res://assets/sprites/temple/gates/"
+## 新美术门的高度：和原版黄色门框一样 3.4m（底边落在门节点原点 = 地面 / 水面）
+const GATE_ART_HEIGHT := 3.4
 
 @export var source_dimension: String = ""
 
@@ -40,7 +47,43 @@ func _ready() -> void:
 	box.size = Vector3(4.0, 3.0, 2.0)
 	shape.shape = box
 	add_child(shape)
+	_build_art()
+	var label := Label3D.new()
+	_label = label
+	label.text = "圣殿 · [F]" if unlocked else "圣殿"
+	label.font_size = 52
+	label.outline_size = 10
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.position.y = 4.2
+	add_child(label)
+
+
+## 门的美术：森林（以及缺图兜底）走原版黄色门框；其它维度贴新美术的传送门立绘。
+func _build_art() -> void:
+	var tex_path := GATE_ART_DIR + source_dimension + ".png"
+	if not _is_sealed() and ResourceLoader.exists(tex_path):
+		var tex: Texture2D = load(tex_path) as Texture2D
+		if tex != null:
+			var art := Sprite3D.new()
+			art.name = "PortalArt"
+			art.texture = tex
+			art.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			art.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			art.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			art.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# 统一 3.4m 高：pixel_size = 3.4 / 帧高；offset.y = 半高 → 底边落在节点原点
+			art.pixel_size = GATE_ART_HEIGHT / float(tex.get_height())
+			art.offset = Vector2(0.0, tex.get_height() * 0.5)
+			add_child(art)
+			return
+	_build_original_art()
+
+
+## 原版门：黄色发光门框方块（森林沿用；新美术缺图时也回退到它）。
+func _build_original_art() -> void:
 	var mesh := MeshInstance3D.new()
+	mesh.name = "GateMesh"
 	var bm := BoxMesh.new()
 	bm.size = Vector3(2.2, 3.4, 0.6)
 	mesh.mesh = bm
@@ -52,15 +95,6 @@ func _ready() -> void:
 	mat.emission_energy_multiplier = 0.7
 	mesh.material_override = mat
 	add_child(mesh)
-	var label := Label3D.new()
-	_label = label
-	label.text = "圣殿 · [F]" if unlocked else "圣殿"
-	label.font_size = 52
-	label.outline_size = 10
-	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	label.no_depth_test = true
-	label.position.y = 4.2
-	add_child(label)
 
 
 func get_prompt() -> String:

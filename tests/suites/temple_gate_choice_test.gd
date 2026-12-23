@@ -16,6 +16,7 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	await _case_gate_art()
 	await _case_locked_gate_hint()
 	await _case_enter_temple()
 	await _case_back_to_menu()
@@ -25,6 +26,54 @@ func _run() -> void:
 	await _case_ocean_gate_back_to_menu()
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
+
+
+## 终点门美术（2026-12-23）：森林沿用原版黄色门框；沙漠 / 海洋 / 污地 / 火山 / 冰川 换新美术立绘。
+func _case_gate_art() -> void:
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	GameState.reset_all()
+	TempleProgress.cleared.clear()
+	for id in ["desert", "ocean", "swamp", "volcano", "glacier"]:
+		var gate := Area3D.new()
+		gate.set_script(load("res://scripts/world/temple_gate.gd"))
+		gate.set("source_dimension", id)
+		holder.add_child(gate)
+		await get_tree().process_frame
+		var art := gate.get_node_or_null("PortalArt") as Sprite3D
+		_check(art != null and art.texture != null
+				and art.texture.resource_path.ends_with("temple/gates/%s.png" % id),
+				"%s 终点门用新美术" % id)
+		if art != null and art.texture != null:
+			_check(art.billboard == BaseMaterial3D.BILLBOARD_ENABLED
+					and art.alpha_cut == SpriteBase3D.ALPHA_CUT_DISCARD
+					and is_equal_approx(art.offset.y, art.texture.get_height() * 0.5)
+					and is_equal_approx(art.pixel_size * art.texture.get_height(), 3.4),
+					"%s 门美术：广告牌 + alpha 裁剪 + 脚底对齐（offset.y=%.0f / 高 %.0f）"
+					% [id, art.offset.y, art.texture.get_height()])
+		_check(bool(gate.get("unlocked")) and String(gate.get_prompt()) == "进入圣殿",
+				"%s 门仍直接可用（不要求森林四力四护法）" % id)
+		gate.queue_free()
+	# 森林沿用原版黄色门框
+	var fg := Area3D.new()
+	fg.set_script(load("res://scripts/world/temple_gate.gd"))
+	fg.set("source_dimension", "forest")
+	holder.add_child(fg)
+	await get_tree().process_frame
+	_check(fg.get_node_or_null("PortalArt") == null, "森林终点门沿用原版（没有新美术 PortalArt）")
+	_check(fg.get_node_or_null("GateMesh") is MeshInstance3D, "森林门还是原版黄色门框（GateMesh）")
+	fg.queue_free()
+	var og := Area3D.new()
+	og.set_script(load("res://scripts/world/temple_gate.gd"))
+	holder.add_child(og)
+	await get_tree().process_frame
+	_check(og.get_node_or_null("PortalArt") == null and og.get_node_or_null("GateMesh") != null,
+			"没写来源的老调用方也回退原版门")
+	og.queue_free()
+	await get_tree().process_frame
+	holder.queue_free()
+	await _wait(0.2)
 
 
 ## 门还锁着时按 F：弹一句提示（DialogueSystem.say），不能崩。

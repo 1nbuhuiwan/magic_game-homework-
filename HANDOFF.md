@@ -1330,4 +1330,18 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试：temple_level_test 36→40（0 关锁着 / 清 1 关解锁 / 可选）；temple_gate_choice_test 21→30（海洋两分支）；
   dimension_flow_test 25→31（通关沙漠后圣殿卡可点 → 进 temple.tscn、主角骷髅人、来源 desert）；
   skeleton_test 的朝向翻转检查在物理帧回调里强制 skeleton 素材（修调度慢于固定帧号时偶发 flip 失败）。
-- 全量 2098 条 / 23 Godot + 2 Python 套件 0 FAIL。
+- 全量 2116 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 终点传送门新美术：五个非森林维度换新立绘，森林沿用原版
+
+- 美术包 `build/Temple-Gates-Art.zip` 解包：`assets/sprites/temple/gates/{desert,ocean,swamp,volcano,glacier}.png`
+  （144×192 RGBA：埃及塔门 / 贝壳珊瑚章鱼拱 / 树根蘑菇拱 / 玄武岩熔岩拱 / 冰晶极光拱，拱顶都有八芒金太阳徽记）+
+  `docs/screenshots/temple_gates.png`（横排预览）；实机图 `docs/screenshots/ocean_gate.png`。
+- `scripts/world/temple_gate.gd`：`_build_art()` —— 非森林（`_is_sealed() == false`）且 `gates/<source_dimension>.png` 存在 →
+  建 `Sprite3D` 节点 **`PortalArt`**（billboard Enabled、alpha_cut Discard、NEAREST、无阴影、统一 3.4m 高：
+  `pixel_size = 3.4 / 贴图高`、`offset = (0, 贴图高/2)` 底边落在门节点原点）；森林 / 没写来源的老调用方 → 原版
+  `_build_original_art()` 黄色发光门框（节点名 `GateMesh`，外观与之前一致）。碰撞盒 / 提示文字 / 两个选项 / 生成位置全不变。
+- 测试 `temple_gate_choice_test` 30→48 条：`_case_gate_art()` 逐维度核对五个 id 的贴图路径、广告牌 / alpha 裁剪 /
+  脚底对齐 / 3.4m 高，确认仍直接可用；森林与无来源调用方仍是原版 GateMesh、没有 PortalArt。
+- 文档：`docs/art/temple/圣殿美术标准.md` 新增 §5 终点传送门；docs/README、关卡设计手册 §7.7、tests/README 同步。
+- 全量 2116 条 / 23 Godot + 2 Python 套件 0 FAIL。

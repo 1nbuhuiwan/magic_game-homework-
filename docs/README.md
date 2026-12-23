@@ -49,7 +49,7 @@
 | [shrines/](art/shrines/) | **元素微精灵祭坛**：四元素立绘 + 获得加护的演出 |
 | [沙漠机器人美术标准](art/robots/沙漠机器人美术标准.md) | 四种精英与铁骸巨像的[动作预览](screenshots/desert_robots.gif)和[实机图](screenshots/desert_lineup.png) |
 | [海洋关卡美术标准](art/ocean/海洋关卡美术标准.md) | **立体的海（侧视 3D）**：海面/浅海/深海按世界 y 分层；新海面背景 + 水母/珊瑚蟹/鮟鱇鱼变体 + 新章鱼帧；[实机](screenshots/ocean_shallow.png) / [变体预览](screenshots/ocean_art_preview.png) / [BOSS](screenshots/ocean_boss.png) |
-| [圣殿美术标准](art/temple/圣殿美术标准.md) | **3D 中殿**（SolarNave.glb：太阳罗盘地面 + 14 根立柱 + 玫瑰窗）与 BOSS「六翼太阳审判者」新美术 / 简易机制；[实机](screenshots/temple_game_a.png) / [BOSS 近景](screenshots/temple_game_b.png) |
+| [圣殿美术标准](art/temple/圣殿美术标准.md) | **3D 中殿**（SolarNave.glb：太阳罗盘地面 + 14 根立柱 + 玫瑰窗）、BOSS「六翼太阳审判者」、**五个维度的终点传送门新美术**（森林沿用原版）；[实机](screenshots/temple_game_a.png) / [BOSS 近景](screenshots/temple_game_b.png) / [传送门](screenshots/temple_gates.png) |
 | [技能特效美术规范](art/fx/技能特效美术规范.md) | [近战](screenshots/desert_melee.png)和[远程](screenshots/desert_ranged.png)受击粒子、六种元素与团队技能演出 |
 
 ## 工程（tech/）
