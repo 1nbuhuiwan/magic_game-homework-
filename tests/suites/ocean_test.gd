@@ -91,12 +91,18 @@ func _test_bands_and_modifiers() -> void:
 	_check(_level.current_band() == 1 and _level.current_band_name() == "浅海", "玩家潜入浅海（中）")
 	_check(is_equal_approx(PlayerEffects.zone_damage, 1.2), "浅海：攻击倍率 1.2（实际 %.2f）" % PlayerEffects.zone_damage)
 	_check(is_equal_approx(PlayerEffects.zone_move, 1.0), "浅海：移速倍率 1.0")
+	var sea_shallow: Vector2 = HeroStats._sea_position()
+	_check(sea_shallow.x > 0.0 and sea_shallow.x < 1.0 and sea_shallow.y < 0.5,
+			"浅海：海面补氧系数在 0~1 之间、不算深海（%.2f）" % sea_shallow.x)
 	# 深海
 	player.global_position = Vector3(-70.0, -14.0, 0.0)
 	_level._process(0.01)
 	_check(_level.current_band() == 2 and _level.current_band_name() == "深海", "玩家潜到深海（下）")
 	_check(is_equal_approx(PlayerEffects.zone_damage, 1.2), "深海（也是水里）：攻击倍率 1.2")
 	_check(is_equal_approx(PlayerEffects.zone_move, 0.55), "深海：移速倍率 0.55（慢）")
+	var sea_deep: Vector2 = HeroStats._sea_position()
+	_check(sea_deep.y > 0.5 and is_zero_approx(sea_deep.x),
+			"深海：含氧规则判定为深海（海面补氧 0、不算气泡病）")
 	var txt: String = str(_level.progress_text())
 	_check(txt.contains("深海") and txt.contains("第 1/3 段"), "HUD 横幅报当前深度与段数（%s）" % txt)
 	# 深海游得比浅海慢：同样的输入，速度上限 ×0.55

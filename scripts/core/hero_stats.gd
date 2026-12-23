@@ -104,6 +104,13 @@ const OXY_Q_GAIN := 30.0            ## Q 增压加氧：瞬间回多少含氧量
 const PH_Q_PUSH := 12.0             ## Q 把酸碱度往碱侧推多少（CO₂ 被过度驱散）
 const OXY_Q_COOLDOWN := 6.0
 const OXY_Q_MANA := 6.0
+## 2026-12-23 新规则：游动（与冷水）的补氧**最多补到安全上限 65**，不会把自己游成气泡病；
+## 越靠近海平面，含氧量被顶得越高（可以超过 65 → 才吃过高惩罚）；深海则不会含氧过高。
+const OXY_SAFE_HIGH := 65.0         ## = 中性 50 + band 15（安全区上沿）
+const OXY_SURFACE_TOP_Y := -0.4     ## 玩家能浮到的最上面（与 ocean_level.WATER_TOP_Y 一致）
+const OXY_SURFACE_ZERO_Y := -10.0   ## 浅海/深海分界：到这里海面补氧降为 0，且算深海
+const OXY_SURFACE_GAIN := 2.5       ## 贴着海平面时每秒额外补氧（按离海面的远近线性衰减）
+const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 的速度
 
 ## ── 泥人（污地） ─────────────────────────────────────────────────────
 ## 三条数值：泥量 / 湿度 / 养分。
@@ -248,19 +255,55 @@ func _tick_skeleton(delta: float) -> void:
 			_mortal = true
 			changed.emit()
 
+## 玩家在水里的位置：x = 海面补氧系数（0~1，离海平面越近越大），
+## y = 1 表示在深海（y <= -10）。只在海洋游泳模式下按世界 y 算；陆上 / 圣殿为 (0, 0)。
+func _sea_position() -> Vector2:
+	if not PlayerEffects.swimming:
+		return Vector2.ZERO
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return Vector2.ZERO
+	var y := p.global_position.y
+	var near_surface := clampf((y - OXY_SURFACE_ZERO_Y) / (OXY_SURFACE_TOP_Y - OXY_SURFACE_ZERO_Y),
+			0.0, 1.0)
+	return Vector2(near_surface, 1.0 if y <= OXY_SURFACE_ZERO_Y else 0.0)
+
+
+## 气泡病（含氧过高）的严重度：深海不算 —— 那里多出来的氧会被压回 65。
+func _high_oxygen_severity() -> float:
+	if _sea_position().y > 0.5:
+		return 0.0
+	return _severity("oxygen", true)
+
+
 func _tick_shark(delta: float) -> void:
 	# 水温：每秒朝中性回正；敌人命中由 apply_element_hit() 推。
 	_drift("water_temp", WATER_DRIFT * delta)
 	# 含氧量：游得快就补、站着就掉；水冷补氧、水热掉氧。
+	# 「游动 / 冷水」的正增量在 65（安全上限）封顶 —— 不会游着游着把自己游进气泡病；
+	# 只有靠近海平面的额外补氧能把含氧量推过 65（越靠海面越快），这时才会吃过高惩罚。
+	var sea := _sea_position()
 	var speed_ratio := _player_speed_ratio()
 	var oxy := lerpf(-OXY_DECAY, OXY_GAIN, clampf(speed_ratio / OXY_MOVE_MIN, 0.0, 1.0))
 	oxy += OXY_COLD_GAIN * _severity("water_temp", false)
 	oxy -= OXY_HEAT_LOSS * _severity("water_temp", true)
-	add("oxygen", oxy * delta)
+	if oxy > 0.0:
+		var headroom := maxf(0.0, OXY_SAFE_HIGH - value("oxygen"))
+		add("oxygen", minf(oxy * delta, headroom))
+	else:
+		add("oxygen", oxy * delta)
+	# 海面补氧：按离海平面的远近（浅海越往上越多，深海为 0）线性给。
+	if sea.x > 0.0:
+		add("oxygen", OXY_SURFACE_GAIN * sea.x * delta)
+	# 深海不会含氧过高：多出来的部分（> 65）往 65 收。
+	if sea.y > 0.5:
+		var excess := value("oxygen") - OXY_SAFE_HIGH
+		if excess > 0.0:
+			add("oxygen", -minf(OXY_DEEP_RELIEF * delta, excess))
 	# 酸碱度：慢慢回正。
 	_drift("ph", PH_DRIFT * delta)
 	# 持续掉血：气泡病 + 水温过高 + 过酸/过碱，都按出界严重度插值。
-	var drain := OXY_BUBBLE_DRAIN * _severity("oxygen", true) \
+	var drain := OXY_BUBBLE_DRAIN * _high_oxygen_severity() \
 			+ WATER_HEAT_DRAIN * _severity("water_temp", true) \
 			+ PH_DRAIN * (_severity("ph", true) + _severity("ph", false))
 	if drain > 0.0:
@@ -652,7 +695,7 @@ func status_text() -> String:
 		return " · ".join(bones)
 	if hero_id == "shark":
 		var sea: PackedStringArray = []
-		if _severity("oxygen", true) > 0.0:
+		if _high_oxygen_severity() > 0.0:
 			sea.append("气泡病")
 		elif _severity("oxygen", false) > 0.0:
 			sea.append("缺氧")

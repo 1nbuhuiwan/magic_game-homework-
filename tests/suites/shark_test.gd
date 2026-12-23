@@ -148,6 +148,68 @@ func _run() -> void:
 	_check("Q 进了冷却", not HeroStats.decay_ready())
 	_check("冷却中按不出第二次", not HeroStats.cast_oxygenate())
 
+	# 10b. 2026-12-23 新氧气规则：游动补氧封顶 65；越靠海面越高（可过 65 吃气泡病）；深海不会过高
+	var p := _ensure_dummy_player()
+	# (a) 游动补氧封顶 65（先关掉海面补氧，单验「游动」本身）
+	PlayerEffects.set_swimming(false)
+	_shot("water_temp", 50.0)
+	_shot("ph", 50.0)
+	_shot("oxygen", 60.0)
+	p.global_position = Vector3(0.0, 0.0, 0.0)
+	p.velocity = Vector3(5.0, 0.0, 0.0)
+	_tick(3.0)
+	_check("游动补氧封顶在 65，不会自己游进气泡病（60 + 3s → %.2f）" % HeroStats.value("oxygen"),
+			HeroStats.value("oxygen") <= 65.05 and HeroStats.value("oxygen") > 64.5)
+	_check("封顶 65 时不报气泡病（%s）" % HeroStats.status_text(), not HeroStats.status_text().contains("气泡病"))
+	PlayerEffects.set_swimming(true)
+	# (b) 离海面越近含氧量越高：同样停着，靠海面比浅海深处掉得慢
+	_shot("oxygen", 80.0)
+	_shot("water_temp", 50.0)
+	p.velocity = Vector3.ZERO
+	p.global_position = Vector3(0.0, -1.5, 0.0)
+	_tick(0.5)
+	var oxy_near_surface := HeroStats.value("oxygen")
+	_shot("oxygen", 80.0)
+	p.global_position = Vector3(0.0, -8.0, 0.0)
+	_tick(0.5)
+	var oxy_deeper := HeroStats.value("oxygen")
+	_check("离海面越近含氧量越高（海面 y=-1.5 → %.2f；浅海深处 y=-8 → %.2f）" % [oxy_near_surface, oxy_deeper],
+			oxy_near_surface > oxy_deeper + 0.3)
+	# (c) 在海面附近游动能把含氧量顶过 65 → 气泡病掉血
+	_shot("oxygen", 60.0)
+	_shot("water_temp", 50.0)
+	_shot("ph", 50.0)
+	GameState.reset_run()
+	var hp_b := GameState.health
+	p.global_position = Vector3(0.0, -1.0, 0.0)
+	p.velocity = Vector3(5.0, 0.0, 0.0)
+	_tick(3.0)
+	_check("在海面游动会被海面补氧顶过 65（%.1f）" % HeroStats.value("oxygen"), HeroStats.value("oxygen") > 66.0)
+	_check("海面含氧过高 → 气泡病（%s）" % HeroStats.status_text(), HeroStats.status_text().contains("气泡病"))
+	_check("海面气泡病掉血（%.1f → %.1f）" % [hp_b, GameState.health], GameState.health < hp_b)
+	# (d) 深海不会含氧过高：过量的氧被压回 65，且深海期间不算气泡病、不掉血
+	_shot("oxygen", 90.0)
+	_shot("water_temp", 50.0)
+	_shot("ph", 50.0)
+	GameState.reset_run()
+	var hp_d := GameState.health
+	p.global_position = Vector3(0.0, -14.0, 0.0)
+	p.velocity = Vector3.ZERO
+	_tick(1.0)
+	_check("深海第一秒不报气泡病、也不掉血（氧 %.1f / HP %.1f）" % [HeroStats.value("oxygen"), GameState.health],
+			not HeroStats.status_text().contains("气泡病") and is_equal_approx(GameState.health, hp_d))
+	_tick(4.0)
+	_check("深海把过量含氧压回 65 以下（90 → %.2f）" % HeroStats.value("oxygen"),
+			HeroStats.value("oxygen") <= 65.05)
+	_check("深海压氧过程不掉血（HP %.1f）" % GameState.health, is_equal_approx(GameState.health, hp_d))
+	# (e) 深海游动补氧也封顶 65
+	_shot("oxygen", 60.0)
+	p.velocity = Vector3(5.0, 0.0, 0.0)
+	_tick(3.0)
+	_check("深海游动补氧也封顶 65（60 + 3s → %.2f），不会过高" % HeroStats.value("oxygen"),
+			HeroStats.value("oxygen") <= 65.1)
+	_free_dummy_player()
+
 	# 11. 海洋维度接的是鲨鱼娘，并且刷怪池里有喷酸怪
 	Dimensions.select("ocean")
 	_check("海洋维度主角改成鲨鱼娘", str(Dimensions.find("ocean").get("hero", "")) == "鲨鱼娘")
@@ -169,6 +231,30 @@ func _run() -> void:
 	Dimensions.select("ocean")
 
 	_setup_ocean_level()
+
+
+## 只给 HeroStats 读「玩家速度 / 玩家深度」用的假玩家（真 player.tscn 副作用太多）。
+class DummyPlayer:
+	extends CharacterBody3D
+	var move_speed: float = 7.0
+
+
+var _dummy_player: DummyPlayer = null
+
+
+func _ensure_dummy_player() -> CharacterBody3D:
+	if _dummy_player == null or not is_instance_valid(_dummy_player):
+		_dummy_player = DummyPlayer.new()
+		_dummy_player.add_to_group("player")
+		add_child(_dummy_player)
+	return _dummy_player
+
+
+func _free_dummy_player() -> void:
+	if _dummy_player != null and is_instance_valid(_dummy_player):
+		_dummy_player.queue_free()
+	_dummy_player = null
+	PlayerEffects.set_swimming(false)
 
 
 ## 直接实例化海洋关卡（并且把刷怪间隔调快），验证：
