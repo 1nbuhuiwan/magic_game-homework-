@@ -96,7 +96,8 @@ const HEROES := {
 		"tolerance": {"temperature": -6.0, "humidity": 5.0}},
 }
 
-## 圣殿是终点，不作为起点开放。
+## 圣殿是终点：**通关任意一个维度（TempleProgress.cleared_count() >= 1）后解锁**，
+## 解锁后可以直接从维度界面进（带已通关维度里排最后的那位主角）。见 is_locked()。
 const TEMPLE_ID := "temple"
 const DEFAULT_ID := "forest"
 
@@ -118,10 +119,20 @@ func current() -> Dictionary:
 	return find(current_id)
 
 
+## 这个维度现在锁没锁。圣殿：通关任意一关（cleared_count >= 1）就解锁；其它读表里的 locked。
+func is_locked(id: String) -> bool:
+	var d := find(id)
+	if d.is_empty():
+		return true
+	if id == TEMPLE_ID:
+		return not TempleProgress.temple_unlocked()
+	return bool(d.get("locked", false))
+
+
 ## 选中一个维度。锁着的选不了（返回空字典）。
 func select(id: String) -> Dictionary:
 	var d := find(id)
-	if d.is_empty() or bool(d.get("locked", false)):
+	if d.is_empty() or is_locked(id):
 		return {}
 	current_id = id
 	changed.emit()
@@ -142,6 +153,8 @@ func level_scene() -> String:
 		return "res://scenes/world/desert_level.tscn"
 	if current_id == "ocean":
 		return "res://scenes/world/ocean_level.tscn"
+	if current_id == TEMPLE_ID:
+		return "res://scenes/temple/temple.tscn"
 	return "res://scenes/world/dimension_level.tscn"
 
 

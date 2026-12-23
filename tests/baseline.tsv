@@ -3,7 +3,7 @@
 combat_regression_test	18
 debug_mode_test	21
 desert_test	59
-dimension_flow_test	25
+dimension_flow_test	31
 forest_level_test	46
 guardian_arena_test	42
 hud_test	15
@@ -23,5 +23,5 @@ shop_enchant_test	84
 skeleton_test	84
 skill_fx_test	24
 swamp_test	46
-temple_gate_choice_test	21
-temple_level_test	36
+temple_gate_choice_test	30
+temple_level_test	40

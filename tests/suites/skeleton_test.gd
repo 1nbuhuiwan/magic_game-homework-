@@ -73,6 +73,8 @@ func _process(delta: float) -> void:
 	# 真实移动输入：左移 / 右移各按住 3 个物理帧后验朝向、精灵翻转与位移（见变量处说明）
 	if _left_pending and _phys - _left_phys0 >= 3:
 		_left_pending = false
+		# 这几帧的调度可能比固定帧号慢：先确保还是骷髅人素材（翻转期望按骷髅人算）
+		_rig.set_palette("skeleton")
 		_check("左移时逻辑朝左且精灵不翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
 				_rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == false)
 		_check("左移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),
@@ -86,6 +88,7 @@ func _process(delta: float) -> void:
 		_right_pending = true
 	if _right_pending and _phys - _right_phys0 >= 3:
 		_right_pending = false
+		_rig.set_palette("skeleton")
 		_check("右移时逻辑朝右且精灵翻转（flip_h=%s）" % (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h,
 				not _rig.facing_left() and (_rig.get_node("Sprite") as AnimatedSprite3D).flip_h == true)
 		_check("右移真的移动了（%.2fm）" % _player.global_position.distance_to(_pos0),

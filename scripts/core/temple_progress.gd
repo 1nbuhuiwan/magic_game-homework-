@@ -59,6 +59,11 @@ func cleared_count() -> int:
 	return n
 
 
+## 圣殿解锁：**通关任意一个维度**就能从维度界面直接进圣殿（2026-12-23 用户要求）。
+func temple_unlocked() -> bool:
+	return cleared_count() >= 1
+
+
 func cleared_ids() -> Array:
 	var out: Array = []
 	for id in TEMPLE_IDS:

@@ -103,9 +103,33 @@ func _process(_d: float) -> void:
 		_check("森林确实走到选人界面（现在=%s）" % get_tree().current_scene.name,
 				get_tree().current_scene.name == "MainMenu")
 	elif frames == 66:
-		Shot.shot(self, "user://test_pick_hero.png")
-		print("[截图] user://_pick_hero.png")
+		# 2026-12-23：通关任意一个维度后，维度界面的圣殿卡解锁，点进去直接是 temple.tscn，
+		# 并且带的是已通关维度里排最后的那位主角（这里清了沙漠 → 骷髅人）。
+		TempleProgress.reset()
+		TempleProgress.mark_cleared("desert")
+		get_tree().change_scene_to_file(MENU)
 	elif frames == 70:
+		_menu = get_tree().current_scene
+		var temple_card: Button = null
+		var all_cards := _find_buttons(_menu)
+		for c in all_cards:
+			for ch in c.get_children():
+				if ch is Label and ch.text == "圣殿":
+					temple_card = c
+		_check("维度界面里找得到圣殿卡", temple_card != null)
+		_check("通关 1 个维度后圣殿卡可点（disabled=%s）" % (str(temple_card.disabled) if temple_card != null else "无"),
+				temple_card != null and not temple_card.disabled)
+		_check("通关后 Dimensions.select(\"temple\") 选得进去", not Dimensions.select("temple").is_empty())
+		if temple_card != null and not temple_card.disabled:
+			_menu._enter("temple")
+	elif frames == 82:
+		var cs: Node = get_tree().current_scene
+		var path: String = str(cs.scene_file_path) if cs != null else ""
+		_check("维度界面点圣殿进了 temple.tscn（当前 %s）" % path, path.ends_with("temple.tscn"))
+		_check("进圣殿带的是最近通关维度的主角：骷髅人（hero=%s）" % HeroStats.hero_id,
+				HeroStats.hero_id == "skeleton" and Mage.primary != null and Mage.primary.rig_sprite == "skeleton")
+		_check("进圣殿记得来源 = desert（%s）" % TempleProgress.source_dimension,
+				TempleProgress.source_dimension == "desert" and TempleProgress.in_temple)
 		get_tree().quit()
 
 ## 地面颜色是不是真的按维度换了（对比森林的白）。

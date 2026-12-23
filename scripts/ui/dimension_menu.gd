@@ -6,7 +6,7 @@ extends Control
 ## 流程：
 ##   森林 → 还要选一个初始元素微精灵（main_menu），然后进森林关卡
 ##   其余 → 直接进游戏（守护神/主角由维度表决定）
-##   圣殿 → 最终 BOSS 的地方，现在还锁着
+##   圣殿 → 最终 BOSS 的地方；通关任意一个维度后解锁，可直接点进（带已通关维度里排最后的那位主角）
 
 const COLS := 3
 const ENTRY_SIZE := Vector2(300, 112)
@@ -81,7 +81,8 @@ func _ready() -> void:
 
 
 func _entry(d: Dictionary) -> Button:
-	var locked := bool(d.get("locked", false))
+	var id := str(d["id"])
+	var locked := Dimensions.is_locked(id)
 	var hero := str(d["hero"])
 	var b := Button.new()
 	b.custom_minimum_size = ENTRY_SIZE
@@ -109,7 +110,11 @@ func _entry(d: Dictionary) -> Button:
 	name_label.add_theme_constant_override("outline_size", 4)
 	b.add_child(name_label)
 	var race_label := Label.new()
-	race_label.text = hero if not locked else "%s（未开放）" % hero
+	if locked:
+		# 圣殿：还没通关任何一关时给一句解锁条件；别的维度照旧"未开放"
+		race_label.text = "通关任一维度后开放" if id == Dimensions.TEMPLE_ID else "%s（未开放）" % hero
+	else:
+		race_label.text = hero
 	race_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	race_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	race_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,15 +145,18 @@ func _entry(d: Dictionary) -> Button:
 		done.add_theme_constant_override("outline_size", 4)
 		b.add_child(done)
 	if locked:
-		# 最终 BOSS 的地方，现在进不去
+		# 圣殿：一关都没通关时进不去（解锁条件见 Dimensions.is_locked）
 		b.disabled = true
 	else:
-		b.pressed.connect(_enter.bind(str(d["id"])))
+		b.pressed.connect(_enter.bind(id))
 	return b
 
 
 func _enter(id: String) -> void:
 	if Dimensions.select(id).is_empty():
+		return
+	if id == Dimensions.TEMPLE_ID:
+		_enter_temple()
 		return
 	# 主角专属数值跟着维度走（森林没主角，会整段关掉）
 	HeroStats.setup(Dimensions.hero_sprite(id))
@@ -171,6 +179,27 @@ func _enter(id: String) -> void:
 func _continue() -> void:
 	SaveSystem.request_load()
 	get_tree().change_scene_to_file(Dimensions.level_scene())
+
+
+## 从维度界面直进圣殿（通关任一维度后解锁）。
+## 带谁进本：TempleProgress.cleared_ids() 里排最后的那位（只有一个就是它）；一位都没通时按森林（普通法师）。
+func _enter_temple() -> void:
+	var src := temple_source()
+	TempleProgress.source_dimension = src
+	var sprite := Dimensions.hero_sprite(src)
+	HeroStats.setup(sprite)
+	if sprite != "":
+		Mage.set_hero(Dimensions.hero_mage(src))
+	else:
+		Mage.set_loadout(0)
+	GameState.reset_all()
+	SaveSystem.delete_save()
+	get_tree().change_scene_to_file("res://scenes/temple/temple.tscn")
+
+
+func temple_source() -> String:
+	var ids := TempleProgress.cleared_ids()
+	return str(ids[ids.size() - 1]) if ids.size() > 0 else "forest"
 
 
 func _flat(bg: Color, border: Color = Color.TRANSPARENT) -> StyleBoxFlat:

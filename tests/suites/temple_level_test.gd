@@ -8,7 +8,16 @@ func _ready() -> void:
 func _setup() -> void:
 	TempleProgress.reset()
 	_check(TempleProgress.cleared_count() == 0, "初始无通关维度")
+	# 2026-12-23：通关任意一关就解锁圣殿
+	_check(not TempleProgress.temple_unlocked() and Dimensions.is_locked("temple"),
+			"一关都没通关时圣殿仍锁着")
+	_check(Dimensions.select("temple").is_empty(), "没通关时选不进圣殿")
 	TempleProgress.mark_cleared("forest")
+	_check(TempleProgress.temple_unlocked() and not Dimensions.is_locked("temple"),
+			"通关 1 个维度（森林）后圣殿解锁")
+	_check(not Dimensions.select("temple").is_empty() and Dimensions.current_id == "temple",
+			"解锁后 Dimensions.select(\"temple\") 选得进去")
+	Dimensions.select("forest")
 	TempleProgress.mark_cleared("desert")
 	_check(TempleProgress.cleared_count() == 2, "通关 2 个维度")
 	_check(is_equal_approx(TempleProgress.max_health_bonus(), 20.0), "森林能力 +20 生命")

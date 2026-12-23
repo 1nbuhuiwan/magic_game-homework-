@@ -1316,3 +1316,18 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试 `shark_test` 42→52 条、`ocean_test` 72→74 条（真实海洋关卡里浅海/深海的海面补氧系数与深海判定）：游动补氧封顶 65 不报气泡病；靠海面 y=-1.5 比 y=-8 掉得慢；海面游动可顶过 65 → 气泡病掉血；
   深海 90 氧 1 秒不掉血不报气泡病、5 秒压回 65 以下且全程不掉血；深海游动封顶 65。
 - 文档同步：关卡设计手册 2.3 / 6.2 / 速查、游戏说明 12.1/12.2、玩法教学海洋段、精灵与骷髅人机制、tests/README。
+
+### 2026-12-23 圣殿解锁：通关任意一维就能进圣殿；海洋终点圣殿门两选项回归
+
+- `TempleProgress.temple_unlocked()` = `cleared_count() >= 1`；`Dimensions.is_locked("temple")` 用它；
+  `Dimensions.select("temple")` 解锁后可选；`Dimensions.level_scene()` 对 temple 返回 `res://scenes/temple/temple.tscn`。
+- `dimension_menu.gd`：卡片锁定状态改走 `Dimensions.is_locked(id)`；没通关时圣殿副文案「通关任一维度后开放」；
+  解锁后卡片可点 → `_enter_temple()`：来源 = `TempleProgress.cleared_ids()` 排最后的那位（只有一个就是它），
+  用它的主角/技能（森林 → 普通法师 loadout 0），设 `TempleProgress.source_dimension` 后进 `temple.tscn`。
+- 海洋终点圣殿门：核对已具备（ocean_level `_on_boss_defeated()` → 在 (62,-1.5) 生成同一份 `temple_gate.gd`，
+  提示「进入圣殿」、两个选项；浮到海面 x≈62 按 F）。补 `temple_gate_choice_test` 海洋两分支：
+  选①进圣殿（来源=海洋、主角鲨鱼娘）/ 选②回选关界面并把海洋标记已通关。
+- 测试：temple_level_test 36→40（0 关锁着 / 清 1 关解锁 / 可选）；temple_gate_choice_test 21→30（海洋两分支）；
+  dimension_flow_test 25→31（通关沙漠后圣殿卡可点 → 进 temple.tscn、主角骷髅人、来源 desert）；
+  skeleton_test 的朝向翻转检查在物理帧回调里强制 skeleton 素材（修调度慢于固定帧号时偶发 flip 失败）。
+- 全量 2098 条 / 23 Godot + 2 Python 套件 0 FAIL。

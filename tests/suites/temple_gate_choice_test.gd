@@ -6,6 +6,7 @@ extends Node
 
 const LEVEL := "res://scenes/forest/forest_level.tscn"
 const DESERT_LEVEL := "res://scenes/world/desert_level.tscn"
+const OCEAN_LEVEL := "res://scenes/world/ocean_level.tscn"
 
 var _fails := 0
 
@@ -20,6 +21,8 @@ func _run() -> void:
 	await _case_back_to_menu()
 	await _case_desert_gate_enter_temple()
 	await _case_desert_gate_back_to_menu()
+	await _case_ocean_gate_enter_temple()
+	await _case_ocean_gate_back_to_menu()
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 
@@ -146,6 +149,96 @@ func _case_desert_gate_back_to_menu() -> void:
 	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
 	_check(path.ends_with("dimension_menu.tscn"), "沙漠选②回到选关界面（当前场景 %s）" % path)
 	_check(TempleProgress.is_cleared("desert"), "沙漠被标记为已通关")
+
+
+## 海洋：终点（打完三段 + BOSS）出现和森林/沙漠一样的圣殿门，选①进圣殿（来源记 ocean）。
+func _case_ocean_gate_enter_temple() -> void:
+	var level := await _prepare_ocean()
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	_check(gate != null, "海洋打完 BOSS 出现圣殿门")
+	if gate == null:
+		return
+	_check(bool(gate.get("unlocked")), "海洋的门可直接打开（不要求森林的四力/四护法）")
+	await _wait_router()
+	gate.call("interact")
+	await _wait(0.2)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	_check(box != null and box.get("_choices") != null, "海洋门前弹出选项")
+	if box == null:
+		return
+	_check((box.get("_choices") as Node).get_child_count() == 2, "海洋也是两个选项")
+	await _wait_router()
+	box._pick(0)
+	await _wait(0.8)
+	await _wait_router()
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("temple.tscn"), "海洋选①进了圣殿（当前场景 %s）" % path)
+	_check(TempleProgress.in_temple and TempleProgress.source_dimension == "ocean",
+			"进圣殿后记着来源=海洋")
+	_check(HeroStats.hero_id == "shark", "从海洋进圣殿带的是鲨鱼娘（%s）" % HeroStats.hero_id)
+
+
+## 海洋：选②回选关界面，海洋标记为已通关。
+func _case_ocean_gate_back_to_menu() -> void:
+	TempleProgress.in_temple = false
+	TempleProgress.cleared.clear()
+	var level := await _prepare_ocean()
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	if gate == null:
+		_check(false, "第二次也出现海洋圣殿门")
+		return
+	await _wait_router()
+	gate.call("interact")
+	await _wait(0.2)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	if box == null:
+		_check(false, "第二次海洋也能弹选项")
+		return
+	await _wait_router()
+	box._pick(1)
+	await _wait(0.8)
+	await _wait_router()
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("dimension_menu.tscn"), "海洋选②回到选关界面（当前场景 %s）" % path)
+	_check(TempleProgress.is_cleared("ocean"), "海洋被标记为已通关")
+
+
+## 造一个"海洋已通关"的局面：清完三段 + 打死 BOSS → 出现圣殿门；current_scene 换成 holder。
+func _prepare_ocean() -> Node:
+	await _wait_router()
+	GameState.reset_all()
+	ForestPowers.reset()
+	TempleProgress.cleared.clear()
+	Mage.set_loadout(0)
+	Dimensions.select("ocean")
+	HeroStats.setup("shark")
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	var f: Node = load(OCEAN_LEVEL).instantiate()
+	holder.add_child(f)
+	await _wait(0.7)
+	var level: Node = f.get_node("Level")
+	level.set_process(false)
+	for n in 3:
+		for e in level.enemies.get_children():
+			if e != null and is_instance_valid(e) and e.has_method("take_damage"):
+				if not (e.has_method("is_dead") and e.is_dead()):
+					e.call("take_damage", 99999.0, Vector3.ZERO, 0.0)
+		await _wait(0.25)
+		level._process(0.01)
+		await _wait(0.25)
+	await _wait(0.2)
+	var boss: Node3D = level.current_boss() as Node3D
+	if boss != null:
+		boss.set_physics_process(false)
+		boss.call("take_damage", 99999.0, Vector3.ZERO, 0.0)
+	await _wait(0.2)
+	return level
 
 
 ## 造一个"沙漠已通关"的局面：打死 BOSS → 出现门；current_scene 换成 holder。
