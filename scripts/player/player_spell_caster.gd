@@ -4,7 +4,8 @@ extends Node3D
 ## 森林（Sylwen）：**K 长按自动普攻**（无元素、不推三数值），
 ## **J 单按一次元素攻击 / 长按自动元素攻击**（用初始微精灵的属性）。
 ## 骷髅人：K 手动骨刀、J 手动骨刺、贴身自动骨刀（见 _skeleton_process）。
-## 其他维度主角仍走原来的自动施法分支。
+## 鲨鱼娘：**潮涌弹改成手动攻击**——J 单按一次 / 按住连发（2026-12-23，见 _shark_process）。
+## 其他维度主角（泥人等）仍走原来的自动施法分支。
 ##
 ## 冷却一到就放法术：优先打前方锥内最近的敌人，锥里没人再退回全场最近。
 
@@ -69,6 +70,11 @@ func _process(delta: float) -> void:
 	# 骷髅人：K 骨刀、J 骨刺都手动；贴身骨刀自动。
 	if HeroStats.has_melee():
 		_skeleton_process()
+		return
+
+	# 鲨鱼娘：潮涌弹改成手动攻击（J 单按 / 按住连发），不再自动开火。
+	if HeroStats.hero_id == "shark":
+		_shark_process()
 		return
 
 	if _cooldown > 0.0:
@@ -165,6 +171,14 @@ func _skeleton_process() -> void:
 	if _swing_cd <= 0.0 and (Input.is_action_pressed("scroll_cast") or _has_melee_target()):
 		_swing_cd = _swing_interval()
 		_melee_swing()
+
+
+## 鲨鱼娘：潮涌弹手动放（J 单按一次；按住时冷却一到就接着放）。
+## 走和元素攻击同一条 _manual_attack（吃攻速 / 水温冷却惩罚 / 蓝耗），并带动法器上的祝福卷轴。
+func _shark_process() -> void:
+	if Input.is_action_pressed("elemental_attack") and _elemental_cd <= 0.0:
+		if _manual_attack(current_spell(), true, false):
+			SpellBook.cast_weapon_scrolls()
 
 
 ## 骨刀走这里（K 手动 / 贴身自动）。重做版：一次**扇形扫击**，方向永远是 _facing。

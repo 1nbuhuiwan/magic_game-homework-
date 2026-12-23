@@ -1345,3 +1345,26 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
   脚底对齐 / 3.4m 高，确认仍直接可用；森林与无来源调用方仍是原版 GateMesh、没有 PortalArt。
 - 文档：`docs/art/temple/圣殿美术标准.md` 新增 §5 终点传送门；docs/README、关卡设计手册 §7.7、tests/README 同步。
 - 全量 2116 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 鲨鱼娘改手动攻击 + E 技能改到 O + 鲨鱼/骷髅人 O 大招
+
+- 键位：`project.godot` 的 `skill_mage`（原 E，魔法书/魔法师）physical_keycode 69→79（O）；`input_map_test` EXPECTED 改 KEY_O；
+  HUD `SKILL_KEYS` 改 `["N","M","I","O"]`；`skills.gd` `_add(MAGE, "skill_mage", "O")`。森林操作不变（第四格 J 元素）。
+- O 槽分流：`Skills.activate(MAGE)` → `HeroStats.has_ultimate()`（鲨鱼娘 / 骷髅人）走 `HeroStats.cast_ultimate()`，
+  其余角色仍 `SpellBook.cast_active()`（放出战格里的魔法书 / 卷轴，原 E 技能）。
+  HUD 第 4 格对这俩主角显示大招图标 `assets/ui/astrolabe/skill_o_<hero>.png` + O 键标签 + `ultimate_cooldown_left()`；
+  状态栏加 "O 名称：就绪/xx s"，鲨鱼另显示 "J 潮涌弹（手动）"。
+- 大招（都在 `scripts/core/hero_stats.gd`；新常量 `ULT_COOLDOWN 20s`、`ULT_MANA 15`，伤害吃 `PlayerEffects.damage_scale()` 与属性相克，
+  `_ult_aoe()` 按 `PlayerEffects.swimming` 选 X/Y 或 X/Z 平面；`_ult_cd` 独立于 Q 的 `_decay_cd`，`setup()` 里清零）：
+  - 鲨鱼娘「怒海狂涛」：半径 9m、水属性 70 伤害 + 6 击退；含氧量补到至少 65（只补不扣）、酸碱度拉回 50。
+  - 骷髅人「骨刺风暴」：半径 8m、风属性 (55 + 骨密度×0.2) 伤害 + 5 击退；命中 ≥1 个敌人时骨密度 +8（上限 100）。
+  - 没蓝 / 冷却中 / 死亡昏迷时 `cast_ultimate()` 返回 false 且不进冷却。
+- 鲨鱼娘手动攻击：`player_spell_caster._process` 在骷髅人分支后加 `if HeroStats.hero_id == "shark": _shark_process(); return`
+  （不再走自动施法）；`_shark_process`：J（`elemental_attack`）单按 / 按住，`_elemental_cd` 到点 → `_manual_attack(current_spell(), true, false)`
+  + `SpellBook.cast_weapon_scrolls()`（吃攻速 / 水温冷却惩罚 / 蓝耗）。
+- 新图标：`tools/gen_ult_icons.py` → `assets/ui/astrolabe/skill_o_shark.png`（海浪+鲨鳍）、`skill_o_skeleton.png`（放射骨刺），48×48。
+- 测试：新套件 `hero_ult_test` 33 条（键位/HUD 标签；鲨鱼大招耗蓝 15/冷却 20/9m/70/克制火 ×2/含氧补到 65/已高不扣/酸碱回 50/没蓝不进冷却/O 槽走大招；
+  骷髅大招 55+骨密度×0.2/风克水 ×2/8m/命中回骨 +8/没命中不回/密度 100→75/冷却走完可再放；鲨鱼手动攻击：不按不出手/按 J 出弹/按住连发/松开停火）。
+  全量 2149 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：README 操作表、玩法教学（操作表 / 骷髅人 / 海洋）、关卡设计手册 §2.2/2.3、tests/README 新增 hero_ult_test 行。
+

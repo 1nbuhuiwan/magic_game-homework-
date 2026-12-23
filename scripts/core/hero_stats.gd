@@ -112,6 +112,24 @@ const OXY_SURFACE_ZERO_Y := -10.0   ## 浅海/深海分界：到这里海面补�
 const OXY_SURFACE_GAIN := 2.5       ## 贴着海平面时每秒额外补氧（按离海面的远近线性衰减）
 const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 的速度
 
+## ── 大招（O 键，2026-12-23）─────────────────────────────────────────
+## 只有鲨鱼娘与骷髅人有：O 槽（原 E 魔法书键改到 O）在 HeroStats.has_ultimate() 时改放大招。
+## 冷却 / 蓝耗 / 伤害都在这里；属性走各自主属性（鲨鱼=水、骷髅人=风），吃属性相克与 PlayerEffects.damage_scale()。
+##   鲨鱼娘「怒海狂涛」：半径 9m 海啸，水属性 70 伤害 + 强击退；含氧量补到至少 65、酸碱度拉回 50。
+##   骷髅人「骨刺风暴」：半径 8m 骨刺，风属性 (55 + 骨密度×0.2) 伤害 + 击退；命中 ≥1 个敌人时骨密度 +8。
+const ULT_COOLDOWN := 20.0
+const ULT_MANA := 15.0
+const SHARK_ULT_DAMAGE := 70.0
+const SHARK_ULT_RADIUS := 9.0
+const SHARK_ULT_KNOCKBACK := 6.0
+const SHARK_ULT_OXY_FLOOR := 65.0   ## 含氧量补到至少 65（安全上限；已经更高就不动，深海不会因此过高）
+const SHARK_ULT_PH_RESET := 50.0    ## 酸碱度拉回中性 50
+const SKELETON_ULT_DAMAGE := 55.0
+const SKELETON_ULT_BONE_SCALE := 0.2 ## 每点骨密度加多少大招伤害（50 → 65，100 → 75）
+const SKELETON_ULT_RADIUS := 8.0
+const SKELETON_ULT_KNOCKBACK := 5.0
+const SKELETON_ULT_BONE_GAIN := 8.0
+
 ## ── 泥人（污地） ─────────────────────────────────────────────────────
 ## 三条数值：泥量 / 湿度 / 养分。
 ## 核心循环：**泥量是你可再生的第二条命** —— 挨打先扣泥、扣光才漏到血；
@@ -159,6 +177,8 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
+## O 大招冷却（只有鲨鱼娘 / 骷髅人用；与 Q 的 _decay_cd 各算各的）
+var _ult_cd := 0.0
 
 
 func _ready() -> void:
@@ -174,6 +194,7 @@ func setup(new_hero: String) -> void:
 	_fracture_left = 0.0
 	_decay_cd = 0.0
 	_mortal = false
+	_ult_cd = 0.0
 	for d in HERO_STATS.get(hero_id, []):
 		var def: Dictionary = d.duplicate()
 		defs[str(def["id"])] = def
@@ -217,6 +238,7 @@ func _process(delta: float) -> void:
 		return
 	_fracture_left = maxf(0.0, _fracture_left - delta)
 	_decay_cd = maxf(0.0, _decay_cd - delta)
+	_ult_cd = maxf(0.0, _ult_cd - delta)
 	match hero_id:
 		"skeleton":
 			_tick_skeleton(delta)
@@ -515,6 +537,106 @@ func _on_enemy_died(_enemy: Node3D, at: Vector3) -> void:
 ## 这位主角有没有"贴身斩杀"这套（决定施法那边要不要走骨刀分支）。
 func has_melee() -> bool:
 	return hero_id == "skeleton"
+
+
+# ── O 大招（鲨鱼娘 / 骷髅人）─────────────────────────────────────────
+
+
+func has_ultimate() -> bool:
+	return hero_id in ["shark", "skeleton"]
+
+
+func ultimate_name() -> String:
+	match hero_id:
+		"shark":
+			return "怒海狂涛"
+		"skeleton":
+			return "骨刺风暴"
+	return ""
+
+
+func ultimate_cooldown_left() -> float:
+	return _ult_cd
+
+
+func ultimate_ready() -> bool:
+	return has_ultimate() and _ult_cd <= 0.0
+
+
+## O 键大招。成功返回 true：耗 ULT_MANA 法力、进 ULT_COOLDOWN 冷却；失败（没大 / 冷却中 / 死亡 / 没蓝）返回 false 且不进冷却。
+func cast_ultimate() -> bool:
+	if not has_ultimate() or _ult_cd > 0.0:
+		return false
+	if GameState.dead or GameState.unconscious:
+		return false
+	if not GameState.spend_mana(ULT_MANA):
+		return false
+	match hero_id:
+		"shark":
+			_shark_ultimate()
+		"skeleton":
+			_skeleton_ultimate()
+		_:
+			return false
+	_ult_cd = ULT_COOLDOWN
+	changed.emit()
+	return true
+
+
+## 鲨鱼娘「怒海狂涛」：以自身为圆心 9m，水属性 70 伤害 + 6 击退；
+## 海啸把状态拉回来：含氧量补到至少 65（只补不扣），酸碱度中和到 50。
+func _shark_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	_ult_aoe(player, Elements.Kind.WATER, SHARK_ULT_DAMAGE, SHARK_ULT_RADIUS, SHARK_ULT_KNOCKBACK)
+	SkillFx.spawn(player.get_parent(), player.global_position, "burst")
+	SkillRing.spawn(player.global_position, SHARK_ULT_RADIUS, Color(0.45, 0.85, 1.0))
+	EventBus.camera_shake_requested.emit(0.5, 0.35)
+	add("oxygen", maxf(0.0, SHARK_ULT_OXY_FLOOR - value("oxygen")))
+	add("ph", SHARK_ULT_PH_RESET - value("ph"))
+
+
+## 骷髅人「骨刺风暴」：以自身为圆心 8m，风属性 (55 + 骨密度×0.2) 伤害 + 5 击退；
+## 命中至少 1 个敌人时骨密度 +8（上限 100，"炸出去的骨头收回来"）。
+func _skeleton_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var power := SKELETON_ULT_DAMAGE + value("bone_density") * SKELETON_ULT_BONE_SCALE
+	var hits := _ult_aoe(player, Elements.Kind.WIND, power, SKELETON_ULT_RADIUS, SKELETON_ULT_KNOCKBACK)
+	if hits > 0:
+		add("bone_density", SKELETON_ULT_BONE_GAIN)
+	SkillFx.spawn(player.get_parent(), player.global_position, "burst")
+	SkillRing.spawn(player.global_position, SKELETON_ULT_RADIUS, Color(0.92, 0.88, 0.72))
+	EventBus.camera_shake_requested.emit(0.5, 0.35)
+
+
+## 大招的范围伤害：X/Y 平面（海洋游泳）或贴地 X/Z 平面（其它关卡）上半径内的全部敌人。
+## 伤害 = base × PlayerEffects.damage_scale() × 属性相克；返回命中数。
+func _ult_aoe(player: Node3D, element: int, base: float, radius: float, knockback: float) -> int:
+	var hits := 0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not enemy.has_method("take_damage"):
+			continue
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
+		var off := enemy.global_position - player.global_position
+		if PlayerEffects.swimming:
+			off.z = 0.0
+		else:
+			off.y = 0.0
+		if off.length() > radius:
+			continue
+		var kind: Variant = enemy.get("element")
+		var defender_kind: int = int(kind) if kind != null else -1
+		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
+		enemy.take_damage(base * PlayerEffects.damage_scale()
+				* Elements.effectiveness(element, defender_kind),
+				push, knockback, Elements.effectiveness_color(element, defender_kind))
+		hits += 1
+	return hits
 
 
 # ── 钩子：给别的系统读 ─────────────────────────────────────────────────

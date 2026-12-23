@@ -3,7 +3,7 @@ extends CanvasLayer
 ##
 ## 左上显示生命与法力，左下保留三表盘，技能栏位于底部中央。
 const UI_DIR := "res://assets/sprites/ui"
-const SKILL_KEYS := ["N", "M", "I", "E"]
+const SKILL_KEYS := ["N", "M", "I", "O"]
 const ART := "res://assets/ui/astrolabe/"
 const GAUGE_Y := 748.0
 const GAUGE_STEP := 124.0
@@ -458,14 +458,19 @@ func _update_skills() -> void:
 			_skill_icons[3].modulate = Color(1, 1, 1, 1)
 			continue
 		if i == 3:
-			# E 放出战格的魔法书；那一格要是装的是普通卷轴，就改成 K 手动放。
-			var aid := SpellBook.active_id()
-			_update_fourth_icon(_icon_path(aid, false) if aid != "" else "")
-			if SpellBook.is_scroll(aid):
-				key = "K"
-				cd = 0.0
+			if HeroStats.has_ultimate():
+				# 2026-12-23：鲨鱼娘 / 骷髅人的第 4 格是 O 大招（图标 / 冷却都读 HeroStats）
+				_update_fourth_icon(ART + "skill_o_%s.png" % HeroStats.hero_id)
+				cd = HeroStats.ultimate_cooldown_left()
 			else:
-				cd = float(SpellBook.cooldowns.get(aid, 0.0))
+				# O 放出战格的魔法书；那一格要是装的是普通卷轴，就改成 K 手动放。
+				var aid := SpellBook.active_id()
+				_update_fourth_icon(_icon_path(aid, false) if aid != "" else "")
+				if SpellBook.is_scroll(aid):
+					key = "K"
+					cd = 0.0
+				else:
+					cd = float(SpellBook.cooldowns.get(aid, 0.0))
 		_skill_tags[i].text = key
 		_skill_timers[i].text = str(ceili(cd)) if cd > 0.05 else ""
 		if Skills.is_active(id):
@@ -671,8 +676,14 @@ func _update_status_line() -> void:
 			var cd := HeroStats.skill_cooldown_left()
 			var sk := HeroStats.skill_name()
 			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
+		if HeroStats.has_ultimate():
+			var ucd := HeroStats.ultimate_cooldown_left()
+			var uname := HeroStats.ultimate_name()
+			parts.append("O %s：就绪" % uname if ucd <= 0.0 else "O %s：%.1fs" % [uname, ucd])
 		if HeroStats.has_melee():
 			parts.append("K 骨刀 · J 骨刺")
+		elif HeroStats.hero_id == "shark":
+			parts.append("J 潮涌弹（手动）")
 	elif _is_forest_controls():
 		parts.append("K 普攻 · J 元素")
 	_status_line.text = "　".join(parts)
