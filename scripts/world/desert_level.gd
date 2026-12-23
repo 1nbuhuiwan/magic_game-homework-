@@ -25,8 +25,10 @@ const DESERT_TIME := 180.0
 const ELITE_INTERVAL := 30.0
 ## 第 30/60/90/120/150 秒各来一只（第 5 只同时是第 1 种强化版）
 const ELITE_COUNT := 5
-## 每多一只精英，强度 +15%
-const ELITE_SCALE_STEP := 0.15
+## 精英强度（2026-12-23 调低一点难度）：第一只 0.85 起，每只 +10% → 0.85 / 0.95 / 1.05 / 1.15 / 1.25
+## （原来 1.0 起、每只 +15% → 1.0 ~ 1.6）
+const ELITE_BASE_SCALE := 0.85
+const ELITE_SCALE_STEP := 0.10
 
 ## 当前在场的精英（按出场顺序；死掉的留在数组里，由 current_elite() 过滤）
 var elites: Array[Node3D] = []
@@ -39,6 +41,11 @@ var _boss_spawned: bool = false
 func _ready() -> void:
 	survive_time = DESERT_TIME
 	time_left = DESERT_TIME
+	# 2026-12-23 调低一点沙漠难度：小怪更稀、强度上限更低（原来是 2.2s→0.8s、上限 60、难度强度 ×1.9）
+	spawn_interval_start = 2.6
+	spawn_interval_end = 1.0
+	max_enemies = 45
+	difficulty_power_max = 0.65
 	super()
 	EventBus.enemy_died.connect(_on_enemy_died)
 	print("[沙漠] %s：3 分钟内每 %.0f 秒来一只机器人精英（共 %d 只），之后是 BOSS"
@@ -82,7 +89,7 @@ func _spawn_elite() -> void:
 		return
 	# 强度在 add_child 之前设（EnemyBase._ready 里拿它算血量上限）
 	if "power_scale" in node:
-		node.set("power_scale", 1.0 + ELITE_SCALE_STEP * _elite_index)
+		node.set("power_scale", ELITE_BASE_SCALE + ELITE_SCALE_STEP * _elite_index)
 	node.position = _elite_spawn_point()
 	enemies.add_child(node)
 	elites.append(node)

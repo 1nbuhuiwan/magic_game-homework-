@@ -118,20 +118,20 @@ const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 �
 ## 朝最近的敌人（ULT_AIM_RANGE 内）放；没敌人就朝玩家当前朝向。光波只扫过自己的那条带子
 ## （宽 ULT_WIDTH、射程 ULT_RANGE），沿路每个敌人各吃一次、被沿波的方向击退；侧边/背后/射程外不受伤。
 ## 属性走各自主属性（鲨鱼=水、骷髅人=风），吃属性相克与 PlayerEffects.damage_scale()。
-##   鲨鱼娘「怒海狂涛」：水属性 130 伤害，射程 24m、宽 4m；含氧量补到至少 65、酸碱度拉回 50（施放即生效）。
-##   骷髅人「骨刺风暴」：风属性 (90 + 骨密度×0.5) 伤害（50→115，100→140），射程 22m、宽 3.6m；
+##   鲨鱼娘「怒海狂涛」：水属性 150 伤害，射程 24m、宽 4m；含氧量补到至少 65、酸碱度拉回 50（施放即生效）。
+##   骷髅人「骨刺风暴」：风属性 (105 + 骨密度×0.5) 伤害（50→130，100→155），射程 22m、宽 3.6m；
 ##                        光波首次命中敌人时骨密度 +8（上限 100）。
 const ULT_COOLDOWN := 20.0
 const ULT_MANA := 15.0
 const ULT_AIM_RANGE := 30.0         ## 自动索敌半径（找最近的敌人定光波方向；没有就朝朝向）
-const SHARK_ULT_DAMAGE := 130.0
+const SHARK_ULT_DAMAGE := 150.0
 const SHARK_ULT_RANGE := 24.0
 const SHARK_ULT_WIDTH := 4.0
 const SHARK_ULT_KNOCKBACK := 8.0
 const SHARK_ULT_OXY_FLOOR := 65.0   ## 含氧量补到至少 65（安全上限；已经更高就不动，深海不会因此过高）
 const SHARK_ULT_PH_RESET := 50.0    ## 酸碱度拉回中性 50
-const SKELETON_ULT_DAMAGE := 90.0
-const SKELETON_ULT_BONE_SCALE := 0.5 ## 每点骨密度加多少大招伤害（50 → 115，100 → 140）
+const SKELETON_ULT_DAMAGE := 105.0
+const SKELETON_ULT_BONE_SCALE := 0.5 ## 每点骨密度加多少大招伤害（50 → 130，100 → 155）
 const SKELETON_ULT_RANGE := 22.0
 const SKELETON_ULT_WIDTH := 3.6
 const SKELETON_ULT_KNOCKBACK := 7.0
@@ -590,7 +590,7 @@ func cast_ultimate() -> bool:
 	return true
 
 
-## 鲨鱼娘「怒海狂涛」：朝前方放一道水属性光波（130 伤害、射程 24m、宽 4m、击退 8）。
+## 鲨鱼娘「怒海狂涛」：朝前方放一道水属性光波（150 伤害、射程 24m、宽 4m、击退 8）。
 ## 施放即把状态拉回来：含氧量补到至少 65（只补不扣），酸碱度中和到 50。
 func _shark_ultimate() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
@@ -605,7 +605,7 @@ func _shark_ultimate() -> void:
 	add("ph", SHARK_ULT_PH_RESET - value("ph"))
 
 
-## 骷髅人「骨刺风暴」：朝前方放一道风属性光波（(90 + 骨密度×0.5) 伤害、射程 22m、宽 3.6m、击退 7）。
+## 骷髅人「骨刺风暴」：朝前方放一道风属性光波（(105 + 骨密度×0.5) 伤害、射程 22m、宽 3.6m、击退 7）。
 ## 光波首次命中敌人时骨密度 +8（上限 100；没打中就不回骨）。
 func _skeleton_ultimate() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D

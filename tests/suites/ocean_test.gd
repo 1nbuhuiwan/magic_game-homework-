@@ -153,6 +153,7 @@ func _test_enemy_swims_up() -> void:
 func _test_waves_and_gates() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	_check(_level.phase == 0 and _level.section == 0, "开局是第 1 段推进")
+	_check(is_equal_approx(Dimensions.hero_mage("ocean").spell.damage, 14.0), "鲨鱼娘潮涌弹伤害 14（原 12，提高角色伤害）")
 	_check(_level._alive_enemies() == 8, "第一段刷 8 只怪（%d）" % _level._alive_enemies())
 	var bad := 0
 	var in_surface := 0
@@ -202,9 +203,9 @@ func _test_waves_and_gates() -> void:
 		if e.has_method("is_dead") and e.is_dead():
 			continue
 		scaled += 1
-		if not is_equal_approx(float(e.get("power_scale")), 1.4):
+		if not is_equal_approx(float(e.get("power_scale")), 1.15):
 			scales_ok = false
-	_check(scales_ok and scaled == 12, "第三段的 12 只怪强度都是 ×1.4（检查 %d 只）" % scaled)
+	_check(scales_ok and scaled == 12, "第三段的 12 只怪强度都是 ×1.15（原 ×1.4；检查 %d 只）" % scaled)
 	# 海洋专属外形：史莱姆 / 哥布林 / 魔兽换成 ocean 变体（果冻水母 / 珊瑚蟹 / 鮟鱇鱼）
 	var variant_bad := 0
 	var variant_seen := 0
@@ -260,6 +261,12 @@ func _test_boss() -> void:
 			boss.global_position.y if boss != null else 0.0, boss.global_position.z if boss != null else 0.0])
 	if boss == null:
 		return
+	_check(int(boss.get("max_health")) == 1050 and is_equal_approx(float(boss.get("contact_damage")), 13.0),
+			"章鱼 BOSS 血量 1050 / 贴身 13（原 1300 / 16）")
+	_check(is_equal_approx(float(boss.get("tentacle_damage")), 22.0) and is_equal_approx(float(boss.get("ink_damage")), 7.5)
+			and int(boss.get("ink_count")) == 5 and is_equal_approx(float(boss.get("whirl_damage")), 18.0)
+			and is_equal_approx(float(boss.get("special_interval")), 5.2),
+			"章鱼 BOSS 招式调低（触手 22 / 墨汁 7.5×5 发 / 漩涡 18，间隔 5.2s）")
 	boss.set_physics_process(false)
 	_check(not bool(boss.call("is_winding_up")), "BOSS 开局没有在蓄势")
 	boss.call("_choose_special", 5.0)
@@ -273,7 +280,7 @@ func _test_boss() -> void:
 	boss.call("_fire_ink")
 	await get_tree().process_frame
 	var after := proj_parent.get_child_count() if proj_parent != null else 0
-	_check(after - before == int(boss.get("ink_count")), "墨汁弹幕一次喷 6 发（%d）" % (after - before))
+	_check(after - before == int(boss.get("ink_count")), "墨汁弹幕一次喷 5 发（%d）" % (after - before))
 	# 触手砸击：玩家在圈里会掉血，离得远不掉
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	player.global_position = Vector3(0.0, -6.0, 0.0)

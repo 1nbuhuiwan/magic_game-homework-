@@ -4,10 +4,10 @@ extends RobotElite
 ## 杀法：**在引信烧完前把它打掉就不炸**（近战 / 远程都行，别被它贴到）。
 ## 炸的时候有 1.1 秒的倒计时（身体变红、越闪越快），跑出 4.5 米就安全。
 
-@export var fuse_time: float = 1.1
+@export var fuse_time: float = 1.2
 @export var trigger_range: float = 3.0
 @export var blast_radius: float = 4.5
-@export var blast_damage: float = 28.0
+@export var blast_damage: float = 24.0
 @export var blast_impulse: float = 8.0
 
 var _fuse: float = -1.0

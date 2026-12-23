@@ -8,11 +8,11 @@ extends RobotElite
 @export var turn_speed: float = 1.6
 @export var shield_mult: float = 0.25
 @export var bash_windup: float = 0.65
-@export var bash_damage: float = 24.0
+@export var bash_damage: float = 21.0
 @export var bash_speed: float = 15.0
 @export var bash_time: float = 0.42
 @export var bash_recover: float = 1.6
-@export var bash_cd: float = 5.0
+@export var bash_cd: float = 5.5
 
 var _facing: float = 0.0
 var _state: String = "walk"

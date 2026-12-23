@@ -51,6 +51,7 @@ func _check_level_constants() -> void:
 	_check(absf(float(_level.time_left) - 180.0) <= 1.0, "开局倒计时 3:00（%.1f）" % float(_level.time_left))
 	_check(_level.phase == 0, "开局是 SURVIVE 阶段")
 	_check(bool(_level.get("is_new_forest")) == false if _level.has_method("is_new_forest") else true, "沙漠不是森林")
+	_check(is_equal_approx(Dimensions.hero_mage("desert").spell.damage, 13.0), "骷髅人沙尘弹伤害 13（原 11，提高角色伤害）")
 	_check(_level.current_elite() == null, "开局没有精英")
 	_check(_level.current_boss() == null, "开局没有 BOSS")
 	_check(_level.elites.size() == 0, "开局精英列表是空的")
@@ -78,9 +79,12 @@ func _test_elite_timeline() -> void:
 			"精英顺序：盾卫→炮台→刀轮→自爆→盾卫（%s）" % str(kinds))
 	var scales_ok := true
 	for i in _level.elites.size():
-		if not is_equal_approx(float(_level.elites[i].get("power_scale")), 1.0 + 0.15 * i):
+		if not is_equal_approx(float(_level.elites[i].get("power_scale")), 0.85 + 0.10 * i):
 			scales_ok = false
-	_check(scales_ok, "后一只比前一只强 15%%（1.0 / 1.15 / 1.3 / 1.45 / 1.6）")
+	_check(scales_ok, "精英强度从 0.85 起每只 +10%%（0.85 / 0.95 / 1.05 / 1.15 / 1.25）")
+	_check(is_equal_approx(_level.get("difficulty_power_max"), 0.65) and _level.get("max_enemies") == 45
+			and is_equal_approx(_level.get("spawn_interval_start"), 2.6) and is_equal_approx(_level.get("spawn_interval_end"), 1.0),
+			"沙漠小怪刷得稀一点、强度上限低一点（2.6→1.0s / 上限 45 / 难度强度上限 0.65）")
 	_check(_level.get("_elite_index") == 5, "精英计数到 5")
 	# 再走一帧不该再多出精英
 	_level.set("_elite_timer", 0.01)
@@ -185,7 +189,11 @@ func _test_boss_flow() -> void:
 	_check(boss != null and str(boss.get("monster_id")) == "boss_robot", "BOSS 是 boss_robot")
 	_check(boss != null and str(boss.get("display_name")) == "铁骸巨像", "BOSS 叫「铁骸巨像」（%s）" % (str(boss.get("display_name")) if boss != null else "?"))
 	_check(boss != null and boss.is_in_group("boss"), "BOSS 在 boss 组里（HUD 血条认得）")
-	_check(boss != null and boss != null and int(boss.get("max_health")) == 1100, "BOSS 血量 1100")
+	_check(boss != null and boss != null and int(boss.get("max_health")) == 900, "BOSS 血量 900（原 1100，调低了）")
+	_check(boss != null and is_equal_approx(float(boss.get("slam_damage")), 23.0) and is_equal_approx(float(boss.get("charge_damage")), 25.0)
+			and is_equal_approx(float(boss.get("barrage_damage")), 8.0) and is_equal_approx(float(boss.get("special_interval")), 5.0),
+			"BOSS 招式调低（重踏 23 / 冲撞 25 / 炮幕 8，间隔 5.0s）")
+	_check(boss != null and is_equal_approx(float(boss.get("contact_damage")), 15.0), "BOSS 贴身伤害 15（原 18）")
 	_check(_level.current_elite() == null, "BOSS 阶段精英已清场")
 	# 小怪都收到退场指令
 	var retreating := 0

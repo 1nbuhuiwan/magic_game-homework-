@@ -8,9 +8,9 @@ extends RobotElite
 @export var dash_windup: float = 0.6
 @export var dash_speed: float = 19.0
 @export var dash_time: float = 0.55
-@export var dash_damage: float = 22.0
+@export var dash_damage: float = 19.0
 @export var overheat_time: float = 1.5
-@export var charge_cd: float = 3.6
+@export var charge_cd: float = 4.0
 
 var _state: String = "walk"
 var _t: float = 0.0

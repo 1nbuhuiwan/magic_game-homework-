@@ -7,9 +7,9 @@ extends RobotElite
 
 @export var keep_distance: float = 10.0
 @export var charge_time: float = 0.85
-@export var shoot_cd: float = 2.6
+@export var shoot_cd: float = 3.0
 @export var shell_scene: PackedScene
-@export var shell_damage: float = 9.0
+@export var shell_damage: float = 8.0
 @export var shell_speed: float = 9.0
 @export var shell_count: int = 3
 @export var shell_spread_deg: float = 12.0

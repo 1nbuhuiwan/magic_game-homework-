@@ -1398,3 +1398,21 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
   `unlock()` 后恢复原色；无来源调用方按森林取 `forest.png`；未知维度才回退 `GateMesh`。
 - 文档：圣殿美术标准 §5（六门表格 + 森林行 + 实装说明 + forest_gate.png）、docs/README、关卡设计手册 §7.7、tests/README、交接文档。
 - 全量 2160 条 / 24 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 平衡：角色伤害上调 + 沙漠/海洋难度各降一档
+
+- 角色伤害：
+  - `scripts/core/dimensions.gd` HEROES：沙尘弹 11→13、潮涌弹 12→14、泥浆弹 13→16、熔火弹 14→17、霜锥弹 12→14。
+  - `resources/spells/`：basic_bolt 8→10、ember_bolt 14→17、gale_bolt 9→11、ice_bolt 12→14、magic_bolt 12→14。
+  - `scripts/core/hero_stats.gd`：SHARK_ULT_DAMAGE 130→150、SKELETON_ULT_DAMAGE 90→105（骨密度 50→130、100→155）。
+- 沙漠（`desert_level.gd` / `boss_robot.gd` / `robot_*.gd` / `boss_robot.tscn`）：
+  - 普通小怪：spawn_interval 2.2→0.8 改 2.6→1.0；max_enemies 60→45；difficulty_power_max 0.9→0.65（强度到顶 ×1.65）。
+  - 精英：新增 `ELITE_BASE_SCALE 0.85`、`ELITE_SCALE_STEP 0.10` → power_scale 0.85/0.95/1.05/1.15/1.25（原 1.0~1.6）。
+  - 盾卫 bash 24→21、cd 5.0→5.5；重炮 shell 9→8、cd 2.6→3.0；刀轮 dash 22→19、cd 3.6→4.0；自爆 blast 28→24、fuse 1.1→1.2。
+  - BOSS 铁骸巨像：HP 1100→900、contact 18→15、slam 28→23、barrage 9→8、charge 30→25、special_interval 4.2→5.0。
+- 海洋（`ocean_level.gd` / `boss_octopus.gd` / `boss_octopus.tscn`）：
+  - SECTIONS scale 1.0/1.2/1.4 → 0.85/1.0/1.15（怪数 8/10/12 不变）。
+  - 克苏鲁大章鱼：HP 1300→1050、contact 16→13、tentacle 26→22、ink 9→7.5、ink_count 6→5、ink_speed 8→7、whirl 22→18、special_interval 4.4→5.2。
+- 测试：`desert_test` 59→63、`ocean_test` 74→77、`hero_ult_test` 40→42（更新数值期望 + 新增角色伤害 / BOSS 招式 / 刷怪参数检查）；
+  全量 2169 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：关卡设计手册 §2.2/2.3/§3/§7.1/§7.5/§7.6/§10、玩法教学、tests/README、交接文档同步新数值。

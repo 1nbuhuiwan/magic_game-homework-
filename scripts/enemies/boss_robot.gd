@@ -12,13 +12,13 @@ enum State { CHASE, SLAM_RISE, BARRAGE_CHARGE, CHARGE_WINDUP, CHARGE, RECOVER }
 
 @export var display_name: String = "铁骸巨像"
 @export var slam_range: float = 8.5
-@export var slam_damage: float = 28.0
+@export var slam_damage: float = 23.0
 @export var slam_radius: float = 5.0
 @export var slam_windup: float = 0.7
 
 @export var barrage_range: float = 26.0
 @export var barrage_charge: float = 0.7
-@export var barrage_damage: float = 9.0
+@export var barrage_damage: float = 8.0
 @export var barrage_count: int = 5
 @export var barrage_spread_deg: float = 11.0
 @export var shell_scene: PackedScene
@@ -28,10 +28,10 @@ enum State { CHASE, SLAM_RISE, BARRAGE_CHARGE, CHARGE_WINDUP, CHARGE, RECOVER }
 @export var charge_windup: float = 0.7
 @export var charge_speed: float = 18.0
 @export var charge_time: float = 0.65
-@export var charge_damage: float = 30.0
+@export var charge_damage: float = 25.0
 
 @export var recover_time: float = 1.1
-@export var special_interval: float = 4.2
+@export var special_interval: float = 5.0
 @export var phase_two_at: float = 0.5
 
 var _state: int = State.CHASE

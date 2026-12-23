@@ -17,19 +17,19 @@ const INK_ELEMENT := Elements.Kind.DARK
 @export var display_name: String = "克苏鲁大章鱼"
 @export var tentacle_warn: float = 0.8
 @export var tentacle_radius: float = 4.6
-@export var tentacle_damage: float = 26.0
+@export var tentacle_damage: float = 22.0
 @export var ink_charge: float = 0.7
-@export var ink_count: int = 6
+@export var ink_count: int = 5
 @export var ink_spread_deg: float = 12.0
-@export var ink_damage: float = 9.0
-@export var ink_speed: float = 8.0
+@export var ink_damage: float = 7.5
+@export var ink_speed: float = 7.0
 @export var ink_scene: PackedScene
 @export var whirl_radius: float = 5.5
 @export var whirl_time: float = 1.0
-@export var whirl_damage: float = 22.0
+@export var whirl_damage: float = 18.0
 @export var whirl_pull: float = 4.2
 @export var recover_time: float = 1.0
-@export var special_interval: float = 4.4
+@export var special_interval: float = 5.2
 @export var phase_two_at: float = 0.5
 @export var muzzle_height: float = 1.7
 

@@ -68,6 +68,18 @@ func _test_key_and_hud() -> void:
 			keys.append(e.physical_keycode)
 	_check(KEY_O in keys and not (KEY_E in keys), "原 E 技能（skill_mage）改绑到 O 键（实际 %s）" % str(keys))
 	_check(str(HudScript.SKILL_KEYS[3]) == "O", "HUD 第四格按键标签 = O（%s）" % str(HudScript.SKILL_KEYS[3]))
+	_check(is_equal_approx(Dimensions.hero_mage("desert").spell.damage, 13.0) and is_equal_approx(Dimensions.hero_mage("ocean").spell.damage, 14.0)
+			and is_equal_approx(Dimensions.hero_mage("swamp").spell.damage, 16.0) and is_equal_approx(Dimensions.hero_mage("volcano").spell.damage, 17.0)
+			and is_equal_approx(Dimensions.hero_mage("glacier").spell.damage, 14.0),
+			"五位维度主角伤害上调（13 / 14 / 16 / 17 / 14）")
+	var ember := load("res://resources/spells/ember_bolt.tres") as SpellData
+	var gale := load("res://resources/spells/gale_bolt.tres") as SpellData
+	var ice := load("res://resources/spells/ice_bolt.tres") as SpellData
+	var arcane := load("res://resources/spells/magic_bolt.tres") as SpellData
+	var basic := load("res://resources/spells/basic_bolt.tres") as SpellData
+	_check(is_equal_approx(ember.damage, 17.0) and is_equal_approx(ice.damage, 14.0) and is_equal_approx(gale.damage, 11.0)
+			and is_equal_approx(arcane.damage, 14.0) and is_equal_approx(basic.damage, 10.0),
+			"森林法师元素弹 / 普攻伤害上调（17 / 14 / 11 / 14 / 10）")
 
 
 func _clear_waves() -> void:
@@ -104,8 +116,8 @@ func _test_ultimates() -> void:
 	_check(is_equal_approx(HeroStats.value("oxygen"), 65.0) and is_equal_approx(HeroStats.value("ph"), 50.0),
 			"大招把含氧量补到 65、酸碱度拉回 50（%.0f / %.0f）" % [HeroStats.value("oxygen"), HeroStats.value("ph")])
 	await get_tree().create_timer(1.3).timeout
-	_check(is_equal_approx(float(a.get("health")), 1000.0 - 260.0), "最近的火怪被光波克制：130×2=260（剩 %.0f）" % float(a.get("health")))
-	_check(is_equal_approx(float(b.get("health")), 1000.0 - 130.0), "光波穿透：同线更远的怪也吃 130（剩 %.0f）" % float(b.get("health")))
+	_check(is_equal_approx(float(a.get("health")), 1000.0 - 300.0), "最近的火怪被光波克制：150×2=300（剩 %.0f）" % float(a.get("health")))
+	_check(is_equal_approx(float(b.get("health")), 1000.0 - 150.0), "光波穿透：同线更远的怪也吃 150（剩 %.0f）" % float(b.get("health")))
 	_check(is_equal_approx(float(side.get("health")), 1000.0), "光波带子侧边 6m 的怪不受伤（剩 %.0f）" % float(side.get("health")))
 	_check(is_equal_approx(float(behind.get("health")), 1000.0), "背后的怪不受伤（剩 %.0f）" % float(behind.get("health")))
 	_check(is_equal_approx(float(beyond.get("health")), 1000.0), "射程 24m 外的怪不受伤（剩 %.0f）" % float(beyond.get("health")))
@@ -155,8 +167,8 @@ func _test_ultimates() -> void:
 	_check(is_equal_approx(GameState.mana, mana0 - 15.0), "骷髅人大招耗蓝 15（%.0f → %.0f）" % [mana0, GameState.mana])
 	_check(get_tree().get_nodes_in_group("ult_wave").size() == 1, "骷髅人也放出一道沿直线推进的光波")
 	await get_tree().create_timer(1.2).timeout
-	_check(is_equal_approx(float(c.get("health")), 1000.0 - 115.0), "骨刺光波：90 + 骨密度 50×0.5 = 115 伤害（剩 %.0f）" % float(c.get("health")))
-	_check(is_equal_approx(float(d.get("health")), 1000.0 - 230.0), "光波穿透且风克水：115×2=230（剩 %.0f）" % float(d.get("health")))
+	_check(is_equal_approx(float(c.get("health")), 1000.0 - 130.0), "骨刺光波：105 + 骨密度 50×0.5 = 130 伤害（剩 %.0f）" % float(c.get("health")))
+	_check(is_equal_approx(float(d.get("health")), 1000.0 - 260.0), "光波穿透且风克水：130×2=260（剩 %.0f）" % float(d.get("health")))
 	_check(is_equal_approx(float(side_c.get("health")), 1000.0), "光波侧边 7m 的怪不受伤（剩 %.0f）" % float(side_c.get("health")))
 	_check(is_equal_approx(float(behind_c.get("health")), 1000.0), "背后的怪不受伤（剩 %.0f）" % float(behind_c.get("health")))
 	_check(is_equal_approx(float(far_c.get("health")), 1000.0), "射程 22m 外的怪不受伤（剩 %.0f）" % float(far_c.get("health")))
@@ -176,7 +188,7 @@ func _test_ultimates() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var gain_miss: float = HeroStats.value("bone_density") - density0
 	_check(ok and gain_miss < 5.0, "大招没打中敌人时不回骨（只涨了 %.1f，没有 +8）" % gain_miss)
-	# 骨密度 100：伤害 90 + 50 = 140
+	# 骨密度 100：伤害 105 + 50 = 155
 	_clear_targets()
 	_clear_waves()
 	await get_tree().process_frame
@@ -186,8 +198,8 @@ func _test_ultimates() -> void:
 	GameState.reset_all()
 	ok = HeroStats.cast_ultimate()
 	await get_tree().create_timer(1.0).timeout
-	_check(ok and is_equal_approx(float(e2.get("health")), 1000.0 - 140.0),
-			"骨密度 100 时骨刺光波伤害 90+50=140（剩 %.0f）" % float(e2.get("health")))
+	_check(ok and is_equal_approx(float(e2.get("health")), 1000.0 - 155.0),
+			"骨密度 100 时骨刺光波伤害 105+50=155（剩 %.0f）" % float(e2.get("health")))
 	# 冷却走完（20s）恢复
 	GameState.reset_all()
 	for i in 21:
