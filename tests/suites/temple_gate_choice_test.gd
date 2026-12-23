@@ -55,22 +55,40 @@ func _case_gate_art() -> void:
 		_check(bool(gate.get("unlocked")) and String(gate.get_prompt()) == "进入圣殿",
 				"%s 门仍直接可用（不要求森林四力四护法）" % id)
 		gate.queue_free()
-	# 森林沿用原版黄色门框
+	# 2026-12-23 下午：森林也补上了自己的新美术门（翠绿藤叶拱门，144×192）
 	var fg := Area3D.new()
 	fg.set_script(load("res://scripts/world/temple_gate.gd"))
 	fg.set("source_dimension", "forest")
 	holder.add_child(fg)
 	await get_tree().process_frame
-	_check(fg.get_node_or_null("PortalArt") == null, "森林终点门沿用原版（没有新美术 PortalArt）")
-	_check(fg.get_node_or_null("GateMesh") is MeshInstance3D, "森林门还是原版黄色门框（GateMesh）")
+	var fart := fg.get_node_or_null("PortalArt") as Sprite3D
+	_check(fart != null and fart.texture != null
+			and fart.texture.resource_path.ends_with("temple/gates/forest.png"),
+			"森林终点门用新美术 forest.png（PortalArt）")
+	_check(fg.get_node_or_null("GateMesh") == null, "森林门不再用原版黄色门框")
+	_check(fart != null and fart.modulate != Color.WHITE, "森林门封印中：美术压暗（modulate=%s）" % (str(fart.modulate) if fart != null else "无"))
+	_check(not bool(fg.get("unlocked")), "森林门没集齐四力四护法时仍是封着的")
+	fg.call("unlock")
+	_check(bool(fg.get("unlocked")) and fart != null and fart.modulate == Color.WHITE, "解锁后森林门美术恢复原色")
 	fg.queue_free()
+	# 没写来源的老调用方按森林取 forest.png
 	var og := Area3D.new()
 	og.set_script(load("res://scripts/world/temple_gate.gd"))
 	holder.add_child(og)
 	await get_tree().process_frame
-	_check(og.get_node_or_null("PortalArt") == null and og.get_node_or_null("GateMesh") != null,
-			"没写来源的老调用方也回退原版门")
+	var oart := og.get_node_or_null("PortalArt") as Sprite3D
+	_check(oart != null and oart.texture != null and oart.texture.resource_path.ends_with("gates/forest.png"),
+			"没写来源的老调用方按森林取 forest.png")
 	og.queue_free()
+	# 找不到对应图的维度才回退原版黄色门框
+	var ug := Area3D.new()
+	ug.set_script(load("res://scripts/world/temple_gate.gd"))
+	ug.set("source_dimension", "unknown_dim")
+	holder.add_child(ug)
+	await get_tree().process_frame
+	_check(ug.get_node_or_null("PortalArt") == null and ug.get_node_or_null("GateMesh") is MeshInstance3D,
+			"没有对应美术的维度才回退原版 GateMesh")
+	ug.queue_free()
 	await get_tree().process_frame
 	holder.queue_free()
 	await _wait(0.2)

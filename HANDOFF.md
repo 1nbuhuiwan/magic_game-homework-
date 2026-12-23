@@ -1382,5 +1382,19 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
   - 删掉旧 `_ult_aoe` 与 RADIUS 常量（不再四周 AoE）。
 - 测试 `hero_ult_test` 33→40 条：鲨鱼光波（最近火怪 260、同线 15m 穿透 130、侧边 6m/背后/29m 外不受伤、波到尽头消失、含氧/ph、已高不扣、没蓝不进冷却、O 槽走大招）；
   骷髅光波（115、风克水 230 穿透、侧边/背后/射程外不受伤、命中回骨 +8（含自然回骨容差）、没打中不回、密度 100→140、冷却走完可再放）；
-  手动攻击的“己方弹体”只数 MagicBolt 并在按下头 4 帧查（修敌人扔的石头混入 / 弹体已命中被回收的偶发）；全量 2156 条 / 24 Godot + 2 Python 套件 0 FAIL。
+  手动攻击的“己方弹体”只数 MagicBolt 并在按下头 4 帧查（修敌人扔的石头混入 / 弹体已命中被回收的偶发）；全量 2160 条 / 24 Godot + 2 Python 套件 0 FAIL。
 - 文档：玩法教学、关卡设计手册 §2.2/2.3、tests/README 同步成光波版。
+
+### 2026-12-23 森林终点门新美术到位：六个维度全部换成新立绘
+
+- 新交付：`build/Temple-Gates-Six.zip` → `assets/sprites/temple/gates/forest.png`（144×192 RGBA：金褐树干藤叶拱 +
+  拱顶八芒金太阳徽记 + 翠绿星空漩涡 + 苔藓树根/小白花/石阶）；`docs/screenshots/forest_gate.png`（美术包 forest_preview.png）。
+- `scripts/world/temple_gate.gd`：`_build_art()` 不再只给非森林用新美术 —— **按 `_art_dimension()`（source_dimension，
+  空/forest → "forest"）取 `gates/<id>.png`，六个维度全都用 `PortalArt` Sprite3D**（广告牌 / alpha 裁剪 / NEAREST / 无阴影 /
+  `pixel_size = 3.4/高`、`offset=(0,高/2)`）；只有未知维度/缺图才回退原版黄色门框 `GateMesh`（`_build_original_art`）。
+  森林门封印中（`unlocked == false`）美术 `modulate = SEALED_ART_MODULATE (0.5,0.55,0.68)` 压暗、标签「圣殿」；
+  `unlock()` 把 `_art.modulate` 恢复白色、标签「圣殿 · [F]」。其它维度不受影响。
+- 测试 `temple_gate_choice_test` 48→52 条：森林门用 `PortalArt` + `forest.png`、不再有 GateMesh、封印中压暗且 unlocked=false、
+  `unlock()` 后恢复原色；无来源调用方按森林取 `forest.png`；未知维度才回退 `GateMesh`。
+- 文档：圣殿美术标准 §5（六门表格 + 森林行 + 实装说明 + forest_gate.png）、docs/README、关卡设计手册 §7.7、tests/README、交接文档。
+- 全量 2160 条 / 24 Godot + 2 Python 套件 0 FAIL。
