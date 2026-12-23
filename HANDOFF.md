@@ -1416,3 +1416,10 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
 - 测试：`desert_test` 59→63、`ocean_test` 74→77、`hero_ult_test` 40→42（更新数值期望 + 新增角色伤害 / BOSS 招式 / 刷怪参数检查）；
   全量 2169 条 / 24 Godot + 2 Python 套件 0 FAIL。
 - 文档：关卡设计手册 §2.2/2.3/§3/§7.1/§7.5/§7.6/§10、玩法教学、tests/README、交接文档同步新数值。
+
+### 2026-12-23 收尾：AGENTS.md 定稿（结题提交用）
+
+- 仓库全量检索确认**只有根目录一份 `AGENTS.md`**（无子目录分级文件）。
+- 根 `AGENTS.md` 同步现状：测试套件数从旧文案「14 个 Godot 套件 + 1 个 Python 套件」改为「24 个 Godot 套件 + 2 个 Python 套件；
+  断言基线见 tests/baseline.tsv」；「先跑这两条」→「先跑这几条」；补一句「本仓库只有根目录这一份 AGENTS.md」。
+- 提交汇总稿（含提交说明 + 根 AGENTS.md 全文）生成在 `build/AGENTS_submit.md`（build/ 已 gitignore，不入库）。

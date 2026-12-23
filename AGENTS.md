@@ -4,16 +4,18 @@
 > 这份是操作手册；领域词汇在 [GLOSSARY.md](GLOSSARY.md)，写代码的硬约定在
 > [docs/tech/技术约定.md](docs/tech/技术约定.md)，"加东西的配方"在 [docs/tech/开发指南.md](docs/tech/开发指南.md)。
 
-## 0. 先跑这两条
+## 0. 先跑这几条
 
 ```bash
 make import   # 首次 clone / 换机器：导入资源（生成 .godot/）
 make check    # 静态检查：术语 / 文档引用 / 风格 / 脚本编译
-make test     # 全量测试（14 个 Godot 套件 + 1 个 Python 套件）
+make test     # 全量测试（24 个 Godot 套件 + 2 个 Python 套件；断言基线见 tests/baseline.tsv）
 make ci       # = check + test（CI 跑的就是这一条）
 ```
 
 只要一个套件：`make test-one SUITE=forest`（关键词匹配，不用记全名）。
+
+> 本仓库只有根目录这一份 `AGENTS.md`（没有子目录分级文件）；各目录职责与边界见第 2 节。
 
 ## 1. 完成定义（Definition of Done）
 
