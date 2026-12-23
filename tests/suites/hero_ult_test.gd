@@ -70,6 +70,11 @@ func _test_key_and_hud() -> void:
 	_check(str(HudScript.SKILL_KEYS[3]) == "O", "HUD 第四格按键标签 = O（%s）" % str(HudScript.SKILL_KEYS[3]))
 
 
+func _clear_waves() -> void:
+	for w in get_tree().get_nodes_in_group("ult_wave"):
+		w.queue_free()
+
+
 func _test_ultimates() -> void:
 	var p := _ensure_dummy()
 	p.global_position = Vector3.ZERO
@@ -78,13 +83,15 @@ func _test_ultimates() -> void:
 	GameState.reset_all()
 	Skills.reset()
 
-	# ── 鲨鱼娘「怒海狂涛」──
+	# ── 鲨鱼娘「怒海狂涛」：指向性光波（不是四周 AoE）──
 	HeroStats.setup("shark")
 	_check(HeroStats.has_ultimate() and HeroStats.ultimate_name() == "怒海狂涛", "鲨鱼娘有 O 大招「怒海狂涛」")
 	var a := _spawn_target(Vector3(5.0, 0.0, 0.0))
-	a.set("element", Elements.Kind.FIRE)       # 水克火 ×2
-	var b := _spawn_target(Vector3(-6.0, 0.0, 0.0))
-	var far_a := _spawn_target(Vector3(12.0, 0.0, 0.0))
+	a.set("element", Elements.Kind.FIRE)              # 水克火 ×2（最近 → 光波朝 +X）
+	var b := _spawn_target(Vector3(15.0, 0.0, 0.0))   # 同一条线上更远 → 光波穿透也吃
+	var side := _spawn_target(Vector3(5.0, 0.0, 6.0)) # 侧边 6m → 不吃
+	var behind := _spawn_target(Vector3(-8.0, 0.0, 0.0))  # 背后 → 不吃
+	var beyond := _spawn_target(Vector3(29.0, 0.0, 0.0))  # 射程 24m 外 → 不吃
 	_shot("oxygen", 30.0)
 	_shot("ph", 20.0)
 	_shot("water_temp", 50.0)
@@ -93,14 +100,23 @@ func _test_ultimates() -> void:
 	_check(ok, "鲨鱼娘 O 大招放得出来")
 	_check(is_equal_approx(GameState.mana, mana0 - 15.0), "大招耗蓝 15（%.0f → %.0f）" % [mana0, GameState.mana])
 	_check(is_equal_approx(HeroStats.ultimate_cooldown_left(), 20.0), "大招进 20 秒冷却（%.1f）" % HeroStats.ultimate_cooldown_left())
-	_check(is_equal_approx(float(a.get("health")), 1000.0 - 140.0), "水属性大招克制火怪：70×2=140（剩 %.0f）" % float(a.get("health")))
-	_check(is_equal_approx(float(b.get("health")), 1000.0 - 70.0), "范围内普通怪吃 70 伤害（剩 %.0f）" % float(b.get("health")))
-	_check(is_equal_approx(float(far_a.get("health")), 1000.0), "半径 9m 外的敌人不受伤（剩 %.0f）" % float(far_a.get("health")))
+	_check(get_tree().get_nodes_in_group("ult_wave").size() == 1, "放出一道沿直线推进的光波")
 	_check(is_equal_approx(HeroStats.value("oxygen"), 65.0) and is_equal_approx(HeroStats.value("ph"), 50.0),
 			"大招把含氧量补到 65、酸碱度拉回 50（%.0f / %.0f）" % [HeroStats.value("oxygen"), HeroStats.value("ph")])
+	await get_tree().create_timer(1.3).timeout
+	_check(is_equal_approx(float(a.get("health")), 1000.0 - 260.0), "最近的火怪被光波克制：130×2=260（剩 %.0f）" % float(a.get("health")))
+	_check(is_equal_approx(float(b.get("health")), 1000.0 - 130.0), "光波穿透：同线更远的怪也吃 130（剩 %.0f）" % float(b.get("health")))
+	_check(is_equal_approx(float(side.get("health")), 1000.0), "光波带子侧边 6m 的怪不受伤（剩 %.0f）" % float(side.get("health")))
+	_check(is_equal_approx(float(behind.get("health")), 1000.0), "背后的怪不受伤（剩 %.0f）" % float(behind.get("health")))
+	_check(is_equal_approx(float(beyond.get("health")), 1000.0), "射程 24m 外的怪不受伤（剩 %.0f）" % float(beyond.get("health")))
+	_check(get_tree().get_nodes_in_group("ult_wave").is_empty(), "光波飞到射程尽头后消失")
+	# 冷却中再按无效、不耗蓝
 	mana0 = GameState.mana
 	_check(not HeroStats.cast_ultimate() and is_equal_approx(GameState.mana, mana0), "冷却中再按 O 不出大招、也不耗蓝")
-	# 含氧量已经高于 65 时大招只补不扣（不把氧拉低）
+	# 含氧量已经高于 65 时大招只补不扣
+	_clear_targets()
+	_clear_waves()
+	await get_tree().process_frame
 	HeroStats.setup("shark")
 	_shot("oxygen", 70.0)
 	GameState.reset_all()
@@ -115,46 +131,63 @@ func _test_ultimates() -> void:
 	GameState.mana = 50.0
 	var used := Skills.activate(Skills.MAGE)
 	_check(used and HeroStats.ultimate_cooldown_left() > 0.0, "O 槽（Skills.MAGE）对鲨鱼娘触发的是大招")
+	_clear_waves()
+	await get_tree().process_frame
 
-	# ── 骷髅人「骨刺风暴」──
+	# ── 骷髅人「骨刺风暴」：指向性光波 ──
 	_clear_targets()
+	_clear_waves()
 	await get_tree().process_frame
 	GameState.reset_all()
 	HeroStats.setup("skeleton")
 	_shot("bone_density", 50.0)
 	_check(HeroStats.has_ultimate() and HeroStats.ultimate_name() == "骨刺风暴", "骷髅人有 O 大招「骨刺风暴」")
 	var c := _spawn_target(Vector3(4.0, 0.0, 0.0))
-	var d := _spawn_target(Vector3(-5.0, 0.0, 0.0))
+	var d := _spawn_target(Vector3(10.0, 0.0, 0.0))
 	d.set("element", Elements.Kind.WATER)      # 风克水 ×2
-	var far_c := _spawn_target(Vector3(11.0, 0.0, 0.0))
+	var side_c := _spawn_target(Vector3(4.0, 0.0, 7.0))
+	var behind_c := _spawn_target(Vector3(-7.0, 0.0, 0.0))
+	var far_c := _spawn_target(Vector3(27.0, 0.0, 0.0))
+	var density0: float = HeroStats.value("bone_density")
 	mana0 = GameState.mana
 	ok = HeroStats.cast_ultimate()
 	_check(ok, "骷髅人 O 大招放得出来")
 	_check(is_equal_approx(GameState.mana, mana0 - 15.0), "骷髅人大招耗蓝 15（%.0f → %.0f）" % [mana0, GameState.mana])
-	_check(is_equal_approx(float(c.get("health")), 1000.0 - 65.0), "骨刺风暴：55 + 骨密度 50×0.2 = 65 伤害（剩 %.0f）" % float(c.get("health")))
-	_check(is_equal_approx(float(d.get("health")), 1000.0 - 130.0), "风属性大招克制水怪：65×2=130（剩 %.0f）" % float(d.get("health")))
-	_check(is_equal_approx(float(far_c.get("health")), 1000.0), "半径 8m 外的敌人不受伤（剩 %.0f）" % float(far_c.get("health")))
-	_check(is_equal_approx(HeroStats.value("bone_density"), 58.0), "大招命中敌人后骨密度 +8（50 → %.1f）" % HeroStats.value("bone_density"))
+	_check(get_tree().get_nodes_in_group("ult_wave").size() == 1, "骷髅人也放出一道沿直线推进的光波")
+	await get_tree().create_timer(1.2).timeout
+	_check(is_equal_approx(float(c.get("health")), 1000.0 - 115.0), "骨刺光波：90 + 骨密度 50×0.5 = 115 伤害（剩 %.0f）" % float(c.get("health")))
+	_check(is_equal_approx(float(d.get("health")), 1000.0 - 230.0), "光波穿透且风克水：115×2=230（剩 %.0f）" % float(d.get("health")))
+	_check(is_equal_approx(float(side_c.get("health")), 1000.0), "光波侧边 7m 的怪不受伤（剩 %.0f）" % float(side_c.get("health")))
+	_check(is_equal_approx(float(behind_c.get("health")), 1000.0), "背后的怪不受伤（剩 %.0f）" % float(behind_c.get("health")))
+	_check(is_equal_approx(float(far_c.get("health")), 1000.0), "射程 22m 外的怪不受伤（剩 %.0f）" % float(far_c.get("health")))
+	var density_gain: float = HeroStats.value("bone_density") - density0
+	_check(density_gain > 7.0 and density_gain < 12.0,
+			"光波命中敌人后骨密度 +8（另含自然回骨；实际 +%.1f）" % density_gain)
 	_check(not HeroStats.cast_ultimate(), "骷髅人大招冷却中再按无效")
-	# 没打中敌人：不回骨密度
+	# 没打中敌人：不回骨密度（只有自然回骨 1.6/s）
 	_clear_targets()
+	_clear_waves()
 	await get_tree().process_frame
 	HeroStats.setup("skeleton")
 	_shot("bone_density", 40.0)
 	GameState.reset_all()
+	density0 = HeroStats.value("bone_density")
 	ok = HeroStats.cast_ultimate()
-	_check(ok and is_equal_approx(HeroStats.value("bone_density"), 40.0),
-			"大招没打中敌人时骨密度不变（%.1f）" % HeroStats.value("bone_density"))
-	# 骨密度 100：伤害 55 + 20 = 75
+	await get_tree().create_timer(1.0).timeout
+	var gain_miss: float = HeroStats.value("bone_density") - density0
+	_check(ok and gain_miss < 5.0, "大招没打中敌人时不回骨（只涨了 %.1f，没有 +8）" % gain_miss)
+	# 骨密度 100：伤害 90 + 50 = 140
 	_clear_targets()
+	_clear_waves()
 	await get_tree().process_frame
 	HeroStats.setup("skeleton")
 	_shot("bone_density", 100.0)
 	var e2 := _spawn_target(Vector3(3.0, 0.0, 0.0))
 	GameState.reset_all()
 	ok = HeroStats.cast_ultimate()
-	_check(ok and is_equal_approx(float(e2.get("health")), 1000.0 - 75.0),
-			"骨密度 100 时大招伤害 55+20=75（剩 %.0f）" % float(e2.get("health")))
+	await get_tree().create_timer(1.0).timeout
+	_check(ok and is_equal_approx(float(e2.get("health")), 1000.0 - 140.0),
+			"骨密度 100 时骨刺光波伤害 90+50=140（剩 %.0f）" % float(e2.get("health")))
 	# 冷却走完（20s）恢复
 	GameState.reset_all()
 	for i in 21:
@@ -164,10 +197,20 @@ func _test_ultimates() -> void:
 	HeroStats.setup("mud")
 	_check(not HeroStats.has_ultimate() and not HeroStats.cast_ultimate(), "只有鲨鱼娘 / 骷髅人有 O 大招")
 	_clear_targets()
+	_clear_waves()
 	await get_tree().process_frame
 	_dummy.queue_free()
 	_dummy = null
 	await get_tree().process_frame
+
+
+func _bolt_count(proj: Node) -> int:
+	var n := 0
+	if proj != null and is_instance_valid(proj):
+		for c in proj.get_children():
+			if str(c.name).begins_with("MagicBolt"):
+				n += 1
+	return n
 
 
 func _test_shark_manual() -> void:
@@ -188,16 +231,19 @@ func _test_shark_manual() -> void:
 	var caster: Node = player.get_node("SpellCaster")
 	var proj: Node = get_tree().get_first_node_in_group("projectile_container") as Node
 	var casts0: int = int(caster.get("elemental_casts"))
-	var shots0: int = proj.get_child_count() if proj != null else 0
+	# 只数玩家的「潮涌弹」弹体（MagicBolt）；敌人扔的石头 / 酸液也在同一个容器里，不能混进来
+	var shots0: int = _bolt_count(proj)
 	await get_tree().create_timer(1.2).timeout
 	_check(int(caster.get("elemental_casts")) == casts0,
 			"鲨鱼娘不按键不出手（1.2 秒 elemental_casts 不变：%d）" % int(caster.get("elemental_casts")))
-	_check((proj.get_child_count() if proj != null else 0) == shots0, "鲨鱼娘不按键不生成弹体（没有自动攻击）")
+	_check(_bolt_count(proj) == shots0, "鲨鱼娘不按键不生成己方弹体（没有自动攻击）")
 	Input.action_press("elemental_attack")
-	await get_tree().create_timer(0.25).timeout
+	# 按下的头几帧就查（弹体飞出去打到怪会被回收；等 0.25 秒再数可能刚好已经命中消失了）
+	for _i in 4:
+		await get_tree().process_frame
 	_check(int(caster.get("elemental_casts")) >= casts0 + 1,
 			"按 J 手动打出潮涌弹（%d → %d）" % [casts0, int(caster.get("elemental_casts"))])
-	_check(proj == null or proj.get_child_count() > shots0, "手动攻击生成了弹体")
+	_check(_bolt_count(proj) > shots0, "手动攻击生成了己方弹体（%d → %d）" % [shots0, _bolt_count(proj)])
 	await get_tree().create_timer(1.0).timeout
 	Input.action_release("elemental_attack")
 	var held_casts: int = int(caster.get("elemental_casts"))

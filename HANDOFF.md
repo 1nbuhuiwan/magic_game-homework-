@@ -1367,3 +1367,20 @@ X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有�
   骷髅大招 55+骨密度×0.2/风克水 ×2/8m/命中回骨 +8/没命中不回/密度 100→75/冷却走完可再放；鲨鱼手动攻击：不按不出手/按 J 出弹/按住连发/松开停火）。
   全量 2149 条 / 24 Godot + 2 Python 套件 0 FAIL。
 - 文档：README 操作表、玩法教学（操作表 / 骷髅人 / 海洋）、关卡设计手册 §2.2/2.3、tests/README 新增 hero_ult_test 行。
+
+### 2026-12-23 大招改成指向性远距离高伤光波（不再是主角圆心 AoE）
+
+用户：大招不要从主角为圆心向四周的范围伤害，做成有指向性的、远距离的、高伤害的、类似光波。
+
+- 新 `scripts/fx/ult_wave.gd`（`class_name UltWave`，组 `ult_wave`）：直线推进的月牙光波 `UltWave.spawn(origin, dir, element, damage, max_range, half_width, knockback, texture_path, on_first_hit)`：
+  - 贴图上方 = 前进方向；贴地关卡躺平（Basis(UP, atan2(-dir.x,-dir.z)) * Basis(RIGHT,-90°)），游泳关卡正对相机（Basis(BACK, atan2(-dir.x, dir.y))）；
+  - 速 26m/s，走满 max_range 自毁；每帧对 group enemy 判定：沿 dir 投影在波当前位置 ±2.6m、垂直距离 ≤ half_width 且未命中过 → 伤害×属性相克、沿 dir 击退，每个敌人只吃一次；首次命中回调 `on_first_hit`；
+  - 新贴图 `assets/sprites/fx/ult_wave_water.png` / `ult_wave_bone.png`（96×96，tools/gen_ult_wave.py 生成）。
+- `hero_stats.gd` 大招重写：`_ult_direction()` 朝 30m 内最近的敌人（同距离取先找到的），没敌人朝 `SpellCaster._facing`、再退 +X；
+  - 鲨鱼娘「怒海狂涛」：130 伤害（水）、射程 24m、宽 4m、击退 8；施放即含氧补到 ≥65、ph 拉回 50；冷却 20s、蓝耗 15 不变。
+  - 骷髅人「骨刺风暴」：伤害 90 + 骨密度×0.5（50→115、100→140，风）、射程 22m、宽 3.6m、击退 7；首次命中 → 骨密度 +8（`_on_skeleton_ult_hit`）。
+  - 删掉旧 `_ult_aoe` 与 RADIUS 常量（不再四周 AoE）。
+- 测试 `hero_ult_test` 33→40 条：鲨鱼光波（最近火怪 260、同线 15m 穿透 130、侧边 6m/背后/29m 外不受伤、波到尽头消失、含氧/ph、已高不扣、没蓝不进冷却、O 槽走大招）；
+  骷髅光波（115、风克水 230 穿透、侧边/背后/射程外不受伤、命中回骨 +8（含自然回骨容差）、没打中不回、密度 100→140、冷却走完可再放）；
+  手动攻击的“己方弹体”只数 MagicBolt 并在按下头 4 帧查（修敌人扔的石头混入 / 弹体已命中被回收的偶发）；全量 2156 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：玩法教学、关卡设计手册 §2.2/2.3、tests/README 同步成光波版。

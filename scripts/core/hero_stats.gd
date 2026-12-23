@@ -112,22 +112,29 @@ const OXY_SURFACE_ZERO_Y := -10.0   ## 浅海/深海分界：到这里海面补�
 const OXY_SURFACE_GAIN := 2.5       ## 贴着海平面时每秒额外补氧（按离海面的远近线性衰减）
 const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 的速度
 
-## ── 大招（O 键，2026-12-23）─────────────────────────────────────────
+## ── 大招（O 键，2026-12-23；12-23 晚改成「指向性光波」）──────────────────────────
 ## 只有鲨鱼娘与骷髅人有：O 槽（原 E 魔法书键改到 O）在 HeroStats.has_ultimate() 时改放大招。
-## 冷却 / 蓝耗 / 伤害都在这里；属性走各自主属性（鲨鱼=水、骷髅人=风），吃属性相克与 PlayerEffects.damage_scale()。
-##   鲨鱼娘「怒海狂涛」：半径 9m 海啸，水属性 70 伤害 + 强击退；含氧量补到至少 65、酸碱度拉回 50。
-##   骷髅人「骨刺风暴」：半径 8m 骨刺，风属性 (55 + 骨密度×0.2) 伤害 + 击退；命中 ≥1 个敌人时骨密度 +8。
+## 不再是"以主角为圆心向四周炸一圈"—— 改成**沿一条直线推进的远距离高伤光波**（UltWave）：
+## 朝最近的敌人（ULT_AIM_RANGE 内）放；没敌人就朝玩家当前朝向。光波只扫过自己的那条带子
+## （宽 ULT_WIDTH、射程 ULT_RANGE），沿路每个敌人各吃一次、被沿波的方向击退；侧边/背后/射程外不受伤。
+## 属性走各自主属性（鲨鱼=水、骷髅人=风），吃属性相克与 PlayerEffects.damage_scale()。
+##   鲨鱼娘「怒海狂涛」：水属性 130 伤害，射程 24m、宽 4m；含氧量补到至少 65、酸碱度拉回 50（施放即生效）。
+##   骷髅人「骨刺风暴」：风属性 (90 + 骨密度×0.5) 伤害（50→115，100→140），射程 22m、宽 3.6m；
+##                        光波首次命中敌人时骨密度 +8（上限 100）。
 const ULT_COOLDOWN := 20.0
 const ULT_MANA := 15.0
-const SHARK_ULT_DAMAGE := 70.0
-const SHARK_ULT_RADIUS := 9.0
-const SHARK_ULT_KNOCKBACK := 6.0
+const ULT_AIM_RANGE := 30.0         ## 自动索敌半径（找最近的敌人定光波方向；没有就朝朝向）
+const SHARK_ULT_DAMAGE := 130.0
+const SHARK_ULT_RANGE := 24.0
+const SHARK_ULT_WIDTH := 4.0
+const SHARK_ULT_KNOCKBACK := 8.0
 const SHARK_ULT_OXY_FLOOR := 65.0   ## 含氧量补到至少 65（安全上限；已经更高就不动，深海不会因此过高）
 const SHARK_ULT_PH_RESET := 50.0    ## 酸碱度拉回中性 50
-const SKELETON_ULT_DAMAGE := 55.0
-const SKELETON_ULT_BONE_SCALE := 0.2 ## 每点骨密度加多少大招伤害（50 → 65，100 → 75）
-const SKELETON_ULT_RADIUS := 8.0
-const SKELETON_ULT_KNOCKBACK := 5.0
+const SKELETON_ULT_DAMAGE := 90.0
+const SKELETON_ULT_BONE_SCALE := 0.5 ## 每点骨密度加多少大招伤害（50 → 115，100 → 140）
+const SKELETON_ULT_RANGE := 22.0
+const SKELETON_ULT_WIDTH := 3.6
+const SKELETON_ULT_KNOCKBACK := 7.0
 const SKELETON_ULT_BONE_GAIN := 8.0
 
 ## ── 泥人（污地） ─────────────────────────────────────────────────────
@@ -583,60 +590,82 @@ func cast_ultimate() -> bool:
 	return true
 
 
-## 鲨鱼娘「怒海狂涛」：以自身为圆心 9m，水属性 70 伤害 + 6 击退；
-## 海啸把状态拉回来：含氧量补到至少 65（只补不扣），酸碱度中和到 50。
+## 鲨鱼娘「怒海狂涛」：朝前方放一道水属性光波（130 伤害、射程 24m、宽 4m、击退 8）。
+## 施放即把状态拉回来：含氧量补到至少 65（只补不扣），酸碱度中和到 50。
 func _shark_ultimate() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
-	_ult_aoe(player, Elements.Kind.WATER, SHARK_ULT_DAMAGE, SHARK_ULT_RADIUS, SHARK_ULT_KNOCKBACK)
-	SkillFx.spawn(player.get_parent(), player.global_position, "burst")
-	SkillRing.spawn(player.global_position, SHARK_ULT_RADIUS, Color(0.45, 0.85, 1.0))
-	EventBus.camera_shake_requested.emit(0.5, 0.35)
+	var dir := _ult_direction(player)
+	UltWave.spawn(player.global_position, dir, Elements.Kind.WATER,
+			SHARK_ULT_DAMAGE * PlayerEffects.damage_scale(), SHARK_ULT_RANGE,
+			SHARK_ULT_WIDTH * 0.5, SHARK_ULT_KNOCKBACK, UltWave.WATER_TEX)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
 	add("oxygen", maxf(0.0, SHARK_ULT_OXY_FLOOR - value("oxygen")))
 	add("ph", SHARK_ULT_PH_RESET - value("ph"))
 
 
-## 骷髅人「骨刺风暴」：以自身为圆心 8m，风属性 (55 + 骨密度×0.2) 伤害 + 5 击退；
-## 命中至少 1 个敌人时骨密度 +8（上限 100，"炸出去的骨头收回来"）。
+## 骷髅人「骨刺风暴」：朝前方放一道风属性光波（(90 + 骨密度×0.5) 伤害、射程 22m、宽 3.6m、击退 7）。
+## 光波首次命中敌人时骨密度 +8（上限 100；没打中就不回骨）。
 func _skeleton_ultimate() -> void:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player == null:
 		return
+	var dir := _ult_direction(player)
 	var power := SKELETON_ULT_DAMAGE + value("bone_density") * SKELETON_ULT_BONE_SCALE
-	var hits := _ult_aoe(player, Elements.Kind.WIND, power, SKELETON_ULT_RADIUS, SKELETON_ULT_KNOCKBACK)
-	if hits > 0:
-		add("bone_density", SKELETON_ULT_BONE_GAIN)
-	SkillFx.spawn(player.get_parent(), player.global_position, "burst")
-	SkillRing.spawn(player.global_position, SKELETON_ULT_RADIUS, Color(0.92, 0.88, 0.72))
-	EventBus.camera_shake_requested.emit(0.5, 0.35)
+	UltWave.spawn(player.global_position, dir, Elements.Kind.WIND,
+			power * PlayerEffects.damage_scale(), SKELETON_ULT_RANGE,
+			SKELETON_ULT_WIDTH * 0.5, SKELETON_ULT_KNOCKBACK, UltWave.BONE_TEX,
+			Callable(self, "_on_skeleton_ult_hit"))
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
 
 
-## 大招的范围伤害：X/Y 平面（海洋游泳）或贴地 X/Z 平面（其它关卡）上半径内的全部敌人。
-## 伤害 = base × PlayerEffects.damage_scale() × 属性相克；返回命中数。
-func _ult_aoe(player: Node3D, element: int, base: float, radius: float, knockback: float) -> int:
-	var hits := 0
+func _on_skeleton_ult_hit() -> void:
+	add("bone_density", SKELETON_ULT_BONE_GAIN)
+
+
+## 光波方向：优先朝 ULT_AIM_RANGE 内最近的敌人（X/Y 或 X/Z 平面距离）；没有敌人就朝玩家当前朝向
+## （施法器 `_facing`）；再没有就 +X。
+func _ult_direction(player: Node3D) -> Vector3:
+	var swim := PlayerEffects.swimming
+	var best: Node3D = null
+	var best_d := ULT_AIM_RANGE
 	for node in get_tree().get_nodes_in_group("enemy"):
-		var enemy := node as Node3D
-		if enemy == null or not enemy.has_method("take_damage"):
+		var e := node as Node3D
+		if e == null or not e.has_method("take_damage"):
 			continue
-		if enemy.has_method("is_dead") and enemy.is_dead():
+		if e.has_method("is_dead") and e.is_dead():
 			continue
-		var off := enemy.global_position - player.global_position
-		if PlayerEffects.swimming:
+		var off := e.global_position - player.global_position
+		if swim:
 			off.z = 0.0
 		else:
 			off.y = 0.0
-		if off.length() > radius:
+		var d := off.length()
+		if d < 0.01 or d >= best_d:
 			continue
-		var kind: Variant = enemy.get("element")
-		var defender_kind: int = int(kind) if kind != null else -1
-		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-		enemy.take_damage(base * PlayerEffects.damage_scale()
-				* Elements.effectiveness(element, defender_kind),
-				push, knockback, Elements.effectiveness_color(element, defender_kind))
-		hits += 1
-	return hits
+		best_d = d
+		best = e
+	if best != null:
+		var aim := best.global_position - player.global_position
+		if swim:
+			aim.z = 0.0
+		else:
+			aim.y = 0.0
+		if aim.length() > 0.001:
+			return aim.normalized()
+	var caster := player.get_node_or_null("SpellCaster")
+	if caster != null:
+		var f: Variant = caster.get("_facing")
+		if f is Vector3:
+			var dv: Vector3 = f
+			if swim:
+				dv.z = 0.0
+			else:
+				dv.y = 0.0
+			if dv.length() > 0.001:
+				return dv.normalized()
+	return Vector3.RIGHT
 
 
 # ── 钩子：给别的系统读 ─────────────────────────────────────────────────
