@@ -7,6 +7,7 @@ extends Node
 const LEVEL := "res://scenes/forest/forest_level.tscn"
 const DESERT_LEVEL := "res://scenes/world/desert_level.tscn"
 const OCEAN_LEVEL := "res://scenes/world/ocean_level.tscn"
+const DIM_LEVEL := "res://scenes/world/dimension_level.tscn"
 
 var _fails := 0
 
@@ -24,6 +25,9 @@ func _run() -> void:
 	await _case_desert_gate_back_to_menu()
 	await _case_ocean_gate_enter_temple()
 	await _case_ocean_gate_back_to_menu()
+	for id in ["swamp", "volcano", "glacier"]:
+		await _case_temp_gate_enter_temple(id)
+		await _case_temp_gate_back_to_menu(id)
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()
 
@@ -142,6 +146,11 @@ func _case_enter_temple() -> void:
 	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
 	_check(path.ends_with("temple.tscn"), "选①进了圣殿（当前场景 %s）" % path)
 	_check(TempleProgress.in_temple, "进圣殿后标记 in_temple")
+	var rig := get_tree().get_first_node_in_group("player").get_node_or_null("Rig") if get_tree().current_scene else null
+	_check(rig != null and rig.actor_id() == "sylwen_player"
+			and TempleProgress.source_dimension == "forest"
+			and get_tree().current_scene.find_child("TemplePanel", true, false) == null,
+			"传送门选①仍直接携当前森林主角 Sylwen 进圣殿（不弹选择面板）")
 
 
 ## 选「或许我还有些重要的东西没有看到」→ 回选关界面，森林标记已通关。
@@ -190,6 +199,9 @@ func _case_desert_gate_enter_temple() -> void:
 	_check(path.ends_with("temple.tscn"), "沙漠选①进了圣殿（当前场景 %s）" % path)
 	_check(TempleProgress.in_temple and TempleProgress.source_dimension == "desert",
 			"进圣殿后记着来源=沙漠")
+	_check(HeroStats.hero_id == "skeleton" and Mage.primary != null
+			and Mage.primary.rig_sprite == "skeleton",
+			"沙漠传送门仍直接携当前主角骷髅人进圣殿")
 
 
 ## 沙漠：选②回选关界面，沙漠标记为已通关。
@@ -272,6 +284,99 @@ func _case_ocean_gate_back_to_menu() -> void:
 	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
 	_check(path.ends_with("dimension_menu.tscn"), "海洋选②回到选关界面（当前场景 %s）" % path)
 	_check(TempleProgress.is_cleared("ocean"), "海洋被标记为已通关")
+
+
+## 污地 / 火山 / 冰川：终点门同样两个选项，选①进圣殿（来源记当前维度）。
+func _case_temp_gate_enter_temple(id: String) -> void:
+	var level := await _prepare_temp(id)
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	_check(gate != null, "%s 打完 BOSS 出现圣殿门" % id)
+	if gate == null:
+		return
+	_check(bool(gate.get("unlocked")), "%s 的门可直接打开（不要求森林四力四护法）" % id)
+	gate.call("interact")
+	await _wait(0.1)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	var buttons := _visible_buttons(box)
+	_check(buttons.size() == 2, "%s 门前弹出两个可见选项" % id)
+	if buttons.size() < 2:
+		return
+	buttons[0].pressed.emit()
+	await _wait(1.6)
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("temple.tscn"), "%s 选①进了圣殿（当前场景 %s）" % [id, path])
+	_check(TempleProgress.in_temple and TempleProgress.source_dimension == id,
+			"%s 进圣殿后记着来源（%s）" % [id, TempleProgress.source_dimension])
+	_check(HeroStats.hero_id == Dimensions.hero_sprite(id) and not Survival.active,
+			"%s 进圣殿带对应主角且关闭森林生存数值（%s）" % [id, HeroStats.hero_id])
+
+
+## 污地 / 火山 / 冰川：选②回选关界面，对应维度标记已通关。
+func _case_temp_gate_back_to_menu(id: String) -> void:
+	var level := await _prepare_temp(id)
+	if level == null:
+		return
+	var gate: Node = level.get_node_or_null("TempleGate")
+	if gate == null:
+		_check(false, "第二次也出现 %s 圣殿门" % id)
+		return
+	gate.call("interact")
+	await _wait(0.1)
+	var box := get_tree().get_first_node_in_group("dialogue_box")
+	var buttons := _visible_buttons(box)
+	if buttons.size() < 2:
+		_check(false, "第二次 %s 也能弹选项" % id)
+		return
+	buttons[1].pressed.emit()
+	await _wait(1.6)
+	var path: String = str(get_tree().current_scene.scene_file_path) if get_tree().current_scene else ""
+	_check(path.ends_with("dimension_menu.tscn"), "%s 选②回到选关界面（当前场景 %s）" % [id, path])
+	_check(TempleProgress.is_cleared(id), "%s 被标记为已通关" % id)
+
+
+## 造一个"临时版维度已通关"的局面：真实推进到 BOSS → 打死 → 出现圣殿门。
+func _prepare_temp(id: String) -> Node:
+	var old := get_tree().current_scene
+	if old != null and is_instance_valid(old) and old != get_tree().root:
+		old.queue_free()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	GameState.reset_all()
+	ForestPowers.reset()
+	TempleProgress.reset()
+	Dimensions.select(id)
+	Mage.set_hero(Dimensions.hero_mage(id))
+	HeroStats.setup(Dimensions.hero_sprite(id))
+	var holder := Node.new()
+	get_tree().root.add_child(holder)
+	get_tree().current_scene = holder
+	var f: Node = load(DIM_LEVEL).instantiate()
+	holder.add_child(f)
+	await _wait(0.5)
+	var level: Node = f.get_node("Level")
+	level.set_process(false)
+	# 用实际关卡回调走完剩余倒计时（开局已用掉的时间不再重复扣）。
+	level._process(float(level.time_left) + 0.1)
+	await _wait(0.1)
+	var boss: Node3D = level.current_boss()
+	if boss != null:
+		boss.set_physics_process(false)
+		boss.call("take_damage", 99999.0, Vector3.ZERO, 0.0)
+	await _wait(0.2)
+	return level
+
+
+func _visible_buttons(node: Node) -> Array:
+	var out: Array = []
+	if node == null:
+		return out
+	for c in node.find_children("*", "Button", true, false):
+		var b := c as Button
+		if b != null and b.is_visible_in_tree():
+			out.append(b)
+	return out
 
 
 ## 造一个"海洋已通关"的局面：清完三段 + 打死 BOSS → 出现圣殿门；current_scene 换成 holder。

@@ -31,7 +31,7 @@ var _swim: bool = false
 
 
 static func spawn(owner_body: Node3D, direction: Vector3, radius: float,
-		color: Color = Color(0.96, 0.94, 0.86)) -> MeleeSweepFx:
+		color: Color = Color(1.0, 1.0, 1.0, 1.0)) -> MeleeSweepFx:
 	if owner_body == null or not is_instance_valid(owner_body):
 		return null
 	var swimming := PlayerEffects.swimming

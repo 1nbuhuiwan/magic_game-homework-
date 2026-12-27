@@ -4,8 +4,8 @@ extends Node3D
 ## 森林（Sylwen）：**K 长按自动普攻**（无元素、不推三数值），
 ## **J 单按一次元素攻击 / 长按自动元素攻击**（用初始微精灵的属性）。
 ## 骷髅人：K 手动骨刀、J 手动骨刺、贴身自动骨刀（见 _skeleton_process）。
-## 鲨鱼娘：**潮涌弹改成手动攻击**——J 单按一次 / 按住连发（2026-12-23，见 _shark_process）。
-## 其他维度主角（泥人等）仍走原来的自动施法分支。
+## 鲨鱼娘 / 泥人 / 火焰人 / 冰人：**手动攻击**——J 单按一次 / 按住连发
+## （2026-12-23 鲨鱼娘起，污地/火山/冰川临时版同一条路，见 _shark_process）。
 ##
 ## 冷却一到就放法术：优先打前方锥内最近的敌人，锥里没人再退回全场最近。
 
@@ -72,8 +72,8 @@ func _process(delta: float) -> void:
 		_skeleton_process()
 		return
 
-	# 鲨鱼娘：潮涌弹改成手动攻击（J 单按 / 按住连发），不再自动开火。
-	if HeroStats.hero_id == "shark":
+	# 鲨鱼娘 / 泥人 / 火焰人 / 冰人：手动攻击（J 单按 / 按住连发），不再自动开火。
+	if HeroStats.hero_id in ["shark", "mud", "flame", "frost"]:
 		_shark_process()
 		return
 
@@ -113,7 +113,10 @@ func _process(delta: float) -> void:
 
 
 func _is_forest() -> bool:
-	return Dimensions.current_id == Dimensions.DEFAULT_ID and not HeroStats.active()
+	if HeroStats.active():
+		return false
+	return Dimensions.current_id == Dimensions.DEFAULT_ID \
+			or (TempleProgress.in_temple and TempleProgress.source_dimension == "forest")
 
 
 var _purify_cd: float = 0.0
@@ -173,8 +176,8 @@ func _skeleton_process() -> void:
 		_melee_swing()
 
 
-## 鲨鱼娘：潮涌弹手动放（J 单按一次；按住时冷却一到就接着放）。
-## 走和元素攻击同一条 _manual_attack（吃攻速 / 水温冷却惩罚 / 蓝耗），并带动法器上的祝福卷轴。
+## 手动攻击英雄（鲨鱼娘 / 泥人 / 火焰人 / 冰人）：J 单按一次；按住时冷却一到就接着放。
+## 走和元素攻击同一条 _manual_attack（吃攻速 / 冷却与蓝耗），并带动法器上的祝福卷轴。
 func _shark_process() -> void:
 	if Input.is_action_pressed("elemental_attack") and _elemental_cd <= 0.0:
 		if _manual_attack(current_spell(), true, false):
@@ -196,10 +199,8 @@ func _melee_swing() -> void:
 		rig.play_attack()
 	melee_sweep(dir)
 	# 表现：一道贴在主角身下的扇形短弧（锚死；约束见 scripts/fx/melee_sweep.gd）
-	var element := Mage.active_element()
-	var tint := Elements.tint(element) if element != Elements.Kind.NONE else Color(0.96, 0.94, 0.86)
-	MeleeSweepFx.spawn(get_parent() as Node3D, dir, MELEE_RANGE,
-			Color(minf(tint.r, 1.0), minf(tint.g, 1.0), minf(tint.b, 1.0), 1.0))
+	# 骷髅人新象牙白青色月牙贴图自带颜色：传纯白，不再被风属性 tint 相乘污染。
+	MeleeSweepFx.spawn(get_parent() as Node3D, dir, MELEE_RANGE, Color(1.0, 1.0, 1.0, 1.0))
 
 
 ## 挥刀间隔：攻速越快间隔越短。没有技能冷却，只有它。

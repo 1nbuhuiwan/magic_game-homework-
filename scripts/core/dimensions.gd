@@ -2,11 +2,13 @@ extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
 ## 维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角；
-## 沙漠有自己的关卡脚本（`desert_level.tscn`：3 分钟 + 机器人精英 + 大 BOSS），地图仍是旧的；
+## 沙漠有自己的关卡脚本（`desert_level.tscn`：3 分钟 + 5 只机器人精英 + 大 BOSS），地图仍是旧的；
 ## 海洋是横向三段赛道的 `ocean_level.tscn`（海面 / 浅海 / 深海 + 克苏鲁大章鱼）。
+## 污地 / 火山 / 冰川临时版复用 `dimension_level.tscn` 的 120 秒流程：30/60/90 秒各一只机器人精英，
+## 倒计时后出 BOSS「铁骸巨像」，击败才清空并放圣殿门。
 ## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
-## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
-## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
+## 海洋（鲨鱼娘）、污地（泥人）**已经做完；火山（火焰人）/ 冰川（冰人）是基础版
+## （无专属数值 / Q、关闭森林三条生存数值），远程攻击同样按 J 手动发射。
 ##
 ## 森林是唯一"还要选一个初始元素微精灵"的维度，见 `Mage`。
 
@@ -192,6 +194,13 @@ func hero_mage(id: String) -> MageData:
 ## 维度主题（地面/天空/阳光/边界摆件）。森林不走这套。
 func theme() -> Dictionary:
 	return current().get("theme", {})
+
+
+## 界面上展示的主角名：森林固定 Sylwen（括号注明精灵），其余维度取表里的主角名。
+func hero_display_name(id: String) -> String:
+	if id == DEFAULT_ID:
+		return "Sylwen（精灵）"
+	return str(find(id).get("hero", id))
 
 
 ## 这个维度的主角 id（分件目录名，也是 `HeroStats.HERO_STATS` 的键）。

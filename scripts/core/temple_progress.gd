@@ -18,6 +18,10 @@ const ABILITIES := {
 }
 const SAVE_PATH := "user://temple_progress.json"
 const BASE_MAX_HEALTH := 100.0
+## 2026-12-24：圣殿内每个已通关的不同普通维度额外 +10% 主角伤害，最多 +60%；
+## 与维度能力自带的伤害加成（沙漠 +12% / 火山 +15%）相加，只作用于圣殿内。
+const CLEAR_DAMAGE_STEP := 0.10
+const CLEAR_DAMAGE_MAX := 0.60
 
 var cleared: Dictionary = {}
 var temple_cleared: bool = false
@@ -88,12 +92,34 @@ func max_health_bonus() -> float:
 	return total
 
 
+## 每个已通关的不同普通维度 +10%，最多 60%（重复通关不叠加）。
+func clear_damage_bonus() -> float:
+	return minf(CLEAR_DAMAGE_MAX, CLEAR_DAMAGE_STEP * float(cleared_ids().size()))
+
+
+## 圣殿内主角伤害加成 = 维度能力自带的伤害（沙漠 +12% / 火山 +15%）+ 通关维度加成。
 func damage_bonus() -> float:
-	var total := 0.0
+	var total := clear_damage_bonus()
 	for id in TEMPLE_IDS:
 		if is_cleared(id):
 			total += float(ABILITIES[id].get("damage", 0.0))
 	return total
+
+
+## 维度能力的一句话效果（选项面板展示用）。
+func ability_text(id: String) -> String:
+	var spec: Dictionary = ABILITIES.get(id, {})
+	if spec.is_empty():
+		return ""
+	if spec.has("max_health"):
+		return "生命上限 +%d" % roundi(float(spec["max_health"]))
+	if spec.has("damage"):
+		return "伤害 +%d%%" % roundi(float(spec["damage"]) * 100.0)
+	if spec.has("attack_speed"):
+		return "攻速 +%d%%" % roundi(float(spec["attack_speed"]) * 100.0)
+	if spec.has("damage_taken"):
+		return "受伤 -%d%%" % roundi(absf(float(spec["damage_taken"])) * 100.0)
+	return ""
 
 
 func attack_speed_bonus() -> float:

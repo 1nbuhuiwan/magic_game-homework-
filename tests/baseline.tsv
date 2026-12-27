@@ -3,15 +3,15 @@
 combat_regression_test	18
 debug_mode_test	21
 desert_test	63
-dimension_flow_test	31
+dimension_flow_test	186
 forest_level_test	46
 guardian_arena_test	42
-hero_ult_test	42
+hero_ult_test	104
 hud_test	15
 impact_test	9
 input_map_test	36
 mapgen_test	27
-melee_combat_test	21
+melee_combat_test	22
 monster_contract_test	1245
 ocean_test	77
 progression_test	4
@@ -24,5 +24,5 @@ shop_enchant_test	84
 skeleton_test	84
 skill_fx_test	24
 swamp_test	46
-temple_gate_choice_test	52
-temple_level_test	40
+temple_gate_choice_test	78
+temple_level_test	58

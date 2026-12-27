@@ -488,8 +488,9 @@ func rotate_active(step: int = 1) -> bool:
 func cast_active() -> bool:
 	if not HeroStats.can_attack():
 		return false
-	# 森林新版：魔法书暂不绑键。
-	if Dimensions.current_id == Dimensions.DEFAULT_ID and not HeroStats.active():
+	# 森林新版：魔法书暂不绑键（含以森林身份进圣殿）。
+	if not HeroStats.active() and (Dimensions.current_id == Dimensions.DEFAULT_ID \
+			or (TempleProgress.in_temple and TempleProgress.source_dimension == "forest")):
 		return false
 	var id := active_id()
 	if id == "" or not books.has(id):
@@ -652,6 +653,7 @@ func _cast(id: String) -> void:
 	cooldowns[id] = float(b["cooldown"])
 	var element: int = b["element"]
 	var dmg := power_of(id) * PlayerEffects.zone_damage
+	var attack_dmg := dmg * PlayerEffects.temple_damage_scale()
 
 	# 副作用：驱动自己的生存数值。星级越高越轻。
 	var side := side_of(id)
@@ -660,12 +662,12 @@ func _cast(id: String) -> void:
 
 	match b["arch"]:
 		Arch.PROJECTILE:
-			_fire_projectiles(element, dmg, int(b.get("count", 1)))
+			_fire_projectiles(element, attack_dmg, int(b.get("count", 1)))
 		Arch.NOVA:
-			_area_damage(4.5, dmg, element, 3.0)
+			_area_damage(4.5, attack_dmg, element, 3.0)
 			SkillRing.spawn(_player.global_position, 4.5, Elements.tint(element))
 		Arch.GLOBAL_BURST:
-			_area_damage(999.0, dmg, element, 2.0)
+			_area_damage(999.0, attack_dmg, element, 2.0)
 			# 圈半径给真实的，不然 pixel_size 是 0，什么都看不到
 			SkillRing.spawn(_player.global_position, 11.0, Elements.tint(element))
 		Arch.SHIELD:
@@ -719,7 +721,9 @@ func _tick_fields(delta: float) -> void:
 		match b["arch"]:
 			Arch.AURA:
 				var r := float(b.get("radius", 3.5))
-				_area_damage(r, power_of(id) * PlayerEffects.zone_damage * delta, b["element"], 0.0)
+				var aura_dmg := power_of(id) * PlayerEffects.zone_damage \
+						* PlayerEffects.temple_damage_scale() * delta
+				_area_damage(r, aura_dmg, b["element"], 0.0)
 				_aura_ring_cd[id] = maxf(0.0, float(_aura_ring_cd.get(id, 0.0)) - delta)
 				if float(_aura_ring_cd.get(id, 0.0)) <= 0.0:
 					_aura_ring_cd[id] = 1.6

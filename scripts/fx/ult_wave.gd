@@ -8,6 +8,7 @@ extends Node3D
 
 const WATER_TEX := "res://assets/sprites/fx/ult_wave_water.png"
 const BONE_TEX := "res://assets/sprites/fx/ult_wave_bone.png"
+const FROST_TEX := "res://assets/sprites/fx/ult_frost.png"
 ## 光波视觉长度（沿前进方向）—— 与命中判定的带宽一致
 const VISUAL_LENGTH := 5.2
 const SPEED := 26.0
@@ -26,12 +27,13 @@ var _swim: bool = false
 var _hits: Dictionary = {}
 var _hit_count: int = 0
 var _on_first_hit: Callable = Callable()
+var _strict_range: bool = false
 
 
 ## 在 at 生成一道光波：dir 方向、半径 max_range、带宽 half_width×2、伤害 damage（已乘好倍率）。
 static func spawn(at: Vector3, dir: Vector3, element: int, damage: float, max_range: float,
 		half_width: float, knockback: float, texture_path: String,
-		on_first_hit: Callable = Callable()) -> UltWave:
+		on_first_hit: Callable = Callable(), strict_range: bool = false) -> UltWave:
 	var loop := Engine.get_main_loop()
 	var tree := loop as SceneTree
 	if tree == null or tree.current_scene == null:
@@ -54,6 +56,7 @@ static func spawn(at: Vector3, dir: Vector3, element: int, damage: float, max_ra
 	w._element = element
 	w._knockback = knockback
 	w._on_first_hit = on_first_hit
+	w._strict_range = strict_range
 	var quad := QuadMesh.new()
 	quad.size = Vector2(half_width * 2.0, VISUAL_LENGTH)
 	w._mesh = MeshInstance3D.new()
@@ -110,7 +113,10 @@ func _check_hits() -> void:
 		else:
 			off.y = 0.0
 		var along := off.dot(_dir)
-		if along < -_half_len or along > _max_range + _half_len:
+		if _strict_range:
+			if along < 0.0 or along > _max_range:
+				continue
+		elif along < -_half_len or along > _max_range + _half_len:
 			continue
 		if absf(along - _range) > _half_len:
 			continue

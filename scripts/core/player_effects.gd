@@ -117,6 +117,14 @@ static func spread_scale() -> float:
 	return 1.0 + WET_SPREAD_PENALTY * severity(Survival.HUMIDITY, true)
 
 
+## 圣殿内专属伤害倍率（维度能力 + 通关维度加成）；圣殿外恒为 1.0。
+## 已走 damage_scale() 的伤害不要重复乘，绕过它的直接伤害用它补一次。
+static func temple_damage_scale() -> float:
+	if not TempleProgress.in_temple:
+		return 1.0
+	return 1.0 + TempleProgress.damage_bonus()
+
+
 ## 法术伤害倍率。目前只有崩溃会放大输出。
 static func damage_scale() -> float:
 	var scale := 1.0
@@ -124,8 +132,7 @@ static func damage_scale() -> float:
 		scale *= 1.0 + COLLAPSE_DAMAGE_BONUS
 	if Skills.is_active(Skills.WARRIOR):
 		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
-	if TempleProgress.in_temple:
-		scale *= 1.0 + TempleProgress.damage_bonus()
+	scale *= temple_damage_scale()
 	return scale * zone_damage
 
 

@@ -36,6 +36,10 @@ var _fx_far := 0
 var _fx_max_dist := 0.0
 var _fx_live := {}
 var _fx_life_max_ms := 0
+var _fx_white_frames := 0
+var _fx_tint_bad := 0
+var _fx_tex_ok := 0
+var _fx_tex_bad := 0
 var _hit_melee_seen := 0
 var _hit_gold_seen := 0
 var _hit_flat_max := 0.0
@@ -129,6 +133,18 @@ func _scan_melee_fx() -> void:
 		live[fx.get_instance_id()] = true
 		if fx.get_parent() != _player:
 			_fx_bad_parent += 1
+		var mat := fx.material_override as StandardMaterial3D
+		if mat != null:
+			var c := mat.albedo_color
+			if is_equal_approx(c.r, 1.0) and is_equal_approx(c.g, 1.0) and is_equal_approx(c.b, 1.0):
+				_fx_white_frames += 1
+			else:
+				_fx_tint_bad += 1
+		if mat != null and mat.albedo_texture != null \
+				and mat.albedo_texture.resource_path == "res://assets/sprites/melee_sweep.png":
+			_fx_tex_ok += 1
+		else:
+			_fx_tex_bad += 1
 		var d := fx.global_position.distance_to(_player.global_position)
 		_fx_max_dist = maxf(_fx_max_dist, d)
 		if d >= 3.0:
@@ -285,6 +301,10 @@ func _process(_d: float) -> void:
 		_fx_max_dist = 0.0
 		_fx_live.clear()
 		_fx_life_max_ms = 0
+		_fx_white_frames = 0
+		_fx_tint_bad = 0
+		_fx_tex_ok = 0
+		_fx_tex_bad = 0
 		print("[G] 近战表现：必须挂在主角身下、离主角 <3m、0.25 秒内自释放")
 	elif frames > 385 and frames <= 420:
 		_wipe([_g_mob])
@@ -301,6 +321,10 @@ func _process(_d: float) -> void:
 		_check("G 表现离主角始终 <3m（实测最远 %.2fm）" % _fx_max_dist, _fx_max_dist < 3.0)
 		_check("G 表现 0.25 秒内自释放（实测最长 %d ms）" % _fx_life_max_ms,
 				_fx_frames > 0 and _fx_life_max_ms > 0 and _fx_life_max_ms <= 250)
+		_check("G 骷髅人月牙不被风属性乘色污染且实际使用骨刀贴图（纯白底色 %d 帧 / 污染 %d 帧 / 贴图错 %d 帧）"
+				% [_fx_white_frames, _fx_tint_bad, _fx_tex_bad],
+				_fx_white_frames > 0 and _fx_tint_bad == 0
+				and _fx_tex_ok > 0 and _fx_tex_bad == 0)
 		_check("G 实际近战命中生成方向性亮金火星（采样 %d 次）" % _hit_melee_seen,
 				_hit_melee_seen > 0 and _hit_gold_seen > 0)
 		_check("G 近战粒子贴着受击怪胸口（水平 %.2fm，高度 %.2fm）"

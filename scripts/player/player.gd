@@ -185,7 +185,8 @@ func _execute(target: Node3D) -> void:
 	var kind: Variant = target.get("element")
 	var defender: int = kind if kind != null else -1
 	var label := Elements.effectiveness_label(element, defender)
-	var dmg := execute_damage * PlayerEffects.zone_damage * Elements.effectiveness(element, defender)
+	var dmg := execute_damage * PlayerEffects.zone_damage \
+			* PlayerEffects.temple_damage_scale() * Elements.effectiveness(element, defender)
 	var color: Variant = Elements.effectiveness_color(element, defender)
 	target.take_damage(dmg, -away, 4.5, color)
 
@@ -276,8 +277,11 @@ func _sync_palette() -> void:
 	if mage == null or mage.spell == null:
 		return
 	var want := mage.rig_sprite
-	if Dimensions.current_id == "forest" and not HeroStats.active():
-		# 森林唯一主角：Sylwen 的 128×128 全身帧。
+	var forest_controls := not HeroStats.active() and (
+			Dimensions.current_id == Dimensions.DEFAULT_ID
+			or (TempleProgress.in_temple and TempleProgress.source_dimension == "forest"))
+	if forest_controls:
+		# 森林唯一主角：Sylwen 的 128×128 全身帧（从圣殿面板以森林身份进圣殿也一样）。
 		want = "sylwen_player"
 	elif want == "" or not ResourceLoader.exists(
 			"res://assets/sprites/actors/%s/idle_00.png" % want):

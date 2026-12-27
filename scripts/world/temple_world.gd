@@ -11,8 +11,8 @@ const NAVE_SCENE := "res://assets/models/temple/SolarNave.glb"
 
 func _ready() -> void:
 	super()
-	# 维度主角进圣殿（骷髅人 / 鲨鱼娘 …）：不吃法师的温度/湿度/精神三条。
-	if HeroStats.active():
+	# 维度主角进圣殿（骷髅人 / 鲨鱼娘 / 火焰人 / 冰人 …）：不吃法师的温度/湿度/精神三条。
+	if HeroStats.active() or HeroStats.hero_id in ["flame", "frost"]:
 		Survival.active = false
 	_apply_environment()
 

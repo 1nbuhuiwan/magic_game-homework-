@@ -112,15 +112,19 @@ const OXY_SURFACE_ZERO_Y := -10.0   ## 浅海/深海分界：到这里海面补�
 const OXY_SURFACE_GAIN := 2.5       ## 贴着海平面时每秒额外补氧（按离海面的远近线性衰减）
 const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 的速度
 
-## ── 大招（O 键，2026-12-23；12-23 晚改成「指向性光波」）──────────────────────────
-## 只有鲨鱼娘与骷髅人有：O 槽（原 E 魔法书键改到 O）在 HeroStats.has_ultimate() 时改放大招。
-## 不再是"以主角为圆心向四周炸一圈"—— 改成**沿一条直线推进的远距离高伤光波**（UltWave）：
-## 朝最近的敌人（ULT_AIM_RANGE 内）放；没敌人就朝玩家当前朝向。光波只扫过自己的那条带子
-## （宽 ULT_WIDTH、射程 ULT_RANGE），沿路每个敌人各吃一次、被沿波的方向击退；侧边/背后/射程外不受伤。
-## 属性走各自主属性（鲨鱼=水、骷髅人=风），吃属性相克与 PlayerEffects.damage_scale()。
+## ── 大招（O 键，2026-12-23；12-23 晚改成「指向性光波」；12-25 加临时版三位主角）──
+## 有大招的主角：鲨鱼娘 / 骷髅人 / 泥人 / 火焰人 / 冰人。
+## O 槽（原 E 魔法书键改到 O）在 HeroStats.has_ultimate() 时改放大招；冷却和蓝耗都在这里管。
+## 光波型（UltWave）：朝最近的敌人（ULT_AIM_RANGE 内）放；没敌人就朝玩家当前朝向。
+## 光波只扫过自己的那条带子（宽 ULT_WIDTH、射程 ULT_RANGE），沿路每个敌人各吃一次、
+## 被沿波的方向击退；侧边/背后/射程外不受伤。
+## 伤害一律吃属性相克与 PlayerEffects.damage_scale()。
 ##   鲨鱼娘「怒海狂涛」：水属性 150 伤害，射程 24m、宽 4m；含氧量补到至少 65、酸碱度拉回 50（施放即生效）。
 ##   骷髅人「骨刺风暴」：风属性 (105 + 骨密度×0.5) 伤害（50→130，100→155），射程 22m、宽 3.6m；
 ##                        光波首次命中敌人时骨密度 +8（上限 100）。
+##   泥人「沼潮迸发」：自身半径 8m 水属性 110 范围攻击；命中至少一敌额外回泥 25（一次，封顶 100）。
+##   火焰人「熔岩扇爆」：朝最近敌人 / 无敌人时当前朝向，前方 120°、半径 12m 火属性 180 带击退。
+##   冰人「冰川裂锋」：冰属性 140 伤害光波，射程 26m、宽 5m、强击退 10。
 const ULT_COOLDOWN := 20.0
 const ULT_MANA := 15.0
 const ULT_AIM_RANGE := 30.0         ## 自动索敌半径（找最近的敌人定光波方向；没有就朝朝向）
@@ -136,6 +140,20 @@ const SKELETON_ULT_RANGE := 22.0
 const SKELETON_ULT_WIDTH := 3.6
 const SKELETON_ULT_KNOCKBACK := 7.0
 const SKELETON_ULT_BONE_GAIN := 8.0
+const MUD_ULT_DAMAGE := 110.0
+const MUD_ULT_RADIUS := 8.0
+const MUD_ULT_KNOCKBACK := 2.0
+const MUD_ULT_MUD_GAIN := 25.0      ## 命中至少一敌额外回泥一次（不溢出）
+const MUD_ULT_TEX := "res://assets/sprites/fx/ult_mud.png"
+const FLAME_ULT_DAMAGE := 180.0
+const FLAME_ULT_RADIUS := 12.0
+const FLAME_ULT_HALF_DEGREES := 60.0 ## 总张角 120°
+const FLAME_ULT_KNOCKBACK := 7.0
+const FLAME_ULT_TEX := "res://assets/sprites/fx/ult_flame.png"
+const FROST_ULT_DAMAGE := 140.0
+const FROST_ULT_RANGE := 26.0
+const FROST_ULT_WIDTH := 5.0
+const FROST_ULT_KNOCKBACK := 10.0
 
 ## ── 泥人（污地） ─────────────────────────────────────────────────────
 ## 三条数值：泥量 / 湿度 / 养分。
@@ -184,7 +202,7 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
-## O 大招冷却（只有鲨鱼娘 / 骷髅人用；与 Q 的 _decay_cd 各算各的）
+## O 大招冷却（有大招的主角共用；与 Q 的 _decay_cd 各算各的；active=false 也照走）
 var _ult_cd := 0.0
 
 
@@ -241,11 +259,12 @@ func absorb_damage(amount: float) -> float:
 
 
 func _process(delta: float) -> void:
+	# 火 / 冰没有专属数值（active=false）但 O 大招冷却必须继续走，所以先扣 _ult_cd。
+	_ult_cd = maxf(0.0, _ult_cd - delta)
 	if not active():
 		return
 	_fracture_left = maxf(0.0, _fracture_left - delta)
 	_decay_cd = maxf(0.0, _decay_cd - delta)
-	_ult_cd = maxf(0.0, _ult_cd - delta)
 	match hero_id:
 		"skeleton":
 			_tick_skeleton(delta)
@@ -546,11 +565,11 @@ func has_melee() -> bool:
 	return hero_id == "skeleton"
 
 
-# ── O 大招（鲨鱼娘 / 骷髅人）─────────────────────────────────────────
+# ── O 大招（鲨鱼娘 / 骷髅人 / 泥人 / 火焰人 / 冰人）────────────────────
 
 
 func has_ultimate() -> bool:
-	return hero_id in ["shark", "skeleton"]
+	return hero_id in ["shark", "skeleton", "mud", "flame", "frost"]
 
 
 func ultimate_name() -> String:
@@ -559,6 +578,12 @@ func ultimate_name() -> String:
 			return "怒海狂涛"
 		"skeleton":
 			return "骨刺风暴"
+		"mud":
+			return "沼潮迸发"
+		"flame":
+			return "熔岩扇爆"
+		"frost":
+			return "冰川裂锋"
 	return ""
 
 
@@ -583,6 +608,12 @@ func cast_ultimate() -> bool:
 			_shark_ultimate()
 		"skeleton":
 			_skeleton_ultimate()
+		"mud":
+			_mud_ultimate()
+		"flame":
+			_flame_ultimate()
+		"frost":
+			_frost_ultimate()
 		_:
 			return false
 	_ult_cd = ULT_COOLDOWN
@@ -622,6 +653,92 @@ func _skeleton_ultimate() -> void:
 
 func _on_skeleton_ult_hit() -> void:
 	add("bone_density", SKELETON_ULT_BONE_GAIN)
+
+
+## 泥人「沼潮迸发」：以自己为圆心 8m 水属性 110 范围攻击；
+## 命中至少一敌额外回泥 25（只回一次，add 自带 0~100 封顶）。Q 的泥沼逻辑完全独立。
+func _mud_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var element := Elements.Kind.WATER
+	var hits := 0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not enemy.has_method("take_damage"):
+			continue
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
+		if offset.length() > MUD_ULT_RADIUS:
+			continue
+		var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
+		var kind: Variant = enemy.get("element")
+		var defender: int = kind if kind != null else -1
+		var damage := MUD_ULT_DAMAGE * PlayerEffects.damage_scale() \
+				* Elements.effectiveness(element, defender)
+		enemy.take_damage(damage, push, MUD_ULT_KNOCKBACK,
+				Elements.effectiveness_color(element, defender))
+		hits += 1
+	if hits > 0:
+		add("mud", MUD_ULT_MUD_GAIN)
+	if player.get_parent() != null:
+		UltGroundFx.spawn(player.global_position, Vector3.FORWARD, MUD_ULT_RADIUS, MUD_ULT_TEX)
+	EventBus.camera_shake_requested.emit(0.4, 0.28)
+
+
+## 火焰人「熔岩扇爆」：朝最近敌人（无敌人时当前朝向）前方 120°、半径 12m 火属性 180 带击退；
+## 扇形外的侧边和背后不命中。
+func _flame_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	var element := Elements.Kind.FIRE
+	var cos_limit := cos(deg_to_rad(FLAME_ULT_HALF_DEGREES))
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not enemy.has_method("take_damage"):
+			continue
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
+		var distance := offset.length()
+		if distance > FLAME_ULT_RADIUS:
+			continue
+		if distance > 0.001 and dir.dot(offset / distance) < cos_limit:
+			continue
+		var push := offset.normalized() if distance > 0.001 else dir
+		var kind: Variant = enemy.get("element")
+		var defender: int = kind if kind != null else -1
+		var damage := FLAME_ULT_DAMAGE * PlayerEffects.damage_scale() \
+				* Elements.effectiveness(element, defender)
+		enemy.take_damage(damage, push, FLAME_ULT_KNOCKBACK,
+				Elements.effectiveness_color(element, defender))
+	if player.get_parent() != null:
+		UltGroundFx.spawn(player.global_position, dir, FLAME_ULT_RADIUS, FLAME_ULT_TEX)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
+
+
+## 冰人「冰川裂锋」：沿用 UltWave 的冰属性直线光波（140 伤害、长 26m、宽 5m、强击退 10）。
+func _frost_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	UltWave.spawn(player.global_position, dir, Elements.Kind.ICE,
+			FROST_ULT_DAMAGE * PlayerEffects.damage_scale(), FROST_ULT_RANGE,
+			FROST_ULT_WIDTH * 0.5, FROST_ULT_KNOCKBACK, UltWave.FROST_TEX,
+			Callable(), true)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
 
 
 ## 光波方向：优先朝 ULT_AIM_RANGE 内最近的敌人（X/Y 或 X/Z 平面距离）；没有敌人就朝玩家当前朝向
@@ -828,7 +945,8 @@ func cast_decay() -> bool:
 			if off.length() > DECAY_RADIUS:
 				continue
 			var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-			enemy.take_damage(DECAY_DAMAGE, push, 0.5, Color(0.5, 0.8, 0.4))
+			enemy.take_damage(DECAY_DAMAGE * PlayerEffects.temple_damage_scale(),
+					push, 0.5, Color(0.5, 0.8, 0.4))
 	changed.emit()
 	return true
 

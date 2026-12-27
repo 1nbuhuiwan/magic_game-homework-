@@ -17,16 +17,52 @@ func _setup() -> void:
 			"通关 1 个维度（森林）后圣殿解锁")
 	_check(not Dimensions.select("temple").is_empty() and Dimensions.current_id == "temple",
 			"解锁后 Dimensions.select(\"temple\") 选得进去")
+	_check(is_equal_approx(TempleProgress.clear_damage_bonus(), 0.10)
+			and is_equal_approx(TempleProgress.damage_bonus(), 0.10),
+			"第一关（森林）也计入：通关 1 维 +10% 主角伤害")
 	Dimensions.select("forest")
 	TempleProgress.mark_cleared("desert")
 	_check(TempleProgress.cleared_count() == 2, "通关 2 个维度")
-	_check(is_equal_approx(TempleProgress.max_health_bonus(), 20.0), "森林能力 +20 生命")
-	_check(is_equal_approx(TempleProgress.damage_bonus(), 0.12), "沙漠能力 +12% 伤害")
-	_check(is_equal_approx(TempleProgress.boss_power_scale(), 1.48), "2 通关时圣殿强度 1.48")
+	_check(is_equal_approx(TempleProgress.max_health_bonus(), 20.0), "森林能力 +20 生命不变")
+	_check(is_equal_approx(TempleProgress.clear_damage_bonus(), 0.20), "通关 2 维额外 +20% 主角伤害")
+	_check(is_equal_approx(TempleProgress.damage_bonus(), 0.32),
+			"伤害加成 = 沙漠原能力 +12% + 2 维通关 +20% = +32%")
+	_check(is_equal_approx(TempleProgress.boss_power_scale(), 1.48), "2 通关时圣殿强度 1.48 不变")
 	var data := TempleProgress.to_dict()
 	TempleProgress.reset()
 	TempleProgress.from_dict(data)
-	_check(TempleProgress.cleared_count() == 2, "圣殿进度可保存/恢复")
+	_check(TempleProgress.cleared_count() == 2 and is_equal_approx(TempleProgress.damage_bonus(), 0.32),
+			"圣殿进度与伤害加成可保存/恢复（2 通关 +32%）")
+	# 重复标记 / 未知维度不叠加
+	TempleProgress.mark_cleared("forest")
+	TempleProgress.mark_cleared("desert")
+	TempleProgress.mark_cleared("temple")
+	TempleProgress.mark_cleared("unknown")
+	_check(TempleProgress.cleared_count() == 2
+			and is_equal_approx(TempleProgress.clear_damage_bonus(), 0.20)
+			and is_equal_approx(TempleProgress.damage_bonus(), 0.32),
+			"重复通关同一维度 / 未知 id 不叠加也不改伤害")
+	# 六维全通：通关加成封顶 60%，与沙漠 +12% / 火山 +15% 相加 = +87%
+	for id in ["ocean", "swamp", "volcano", "glacier"]:
+		TempleProgress.mark_cleared(id)
+	_check(TempleProgress.cleared_count() == 6, "六维全通计数 = 6")
+	_check(is_equal_approx(TempleProgress.max_health_bonus(), 20.0)
+			and is_equal_approx(TempleProgress.attack_speed_bonus(), 0.20)
+			and is_equal_approx(TempleProgress.damage_taken_scale(), 0.88),
+			"原有维度能力不受新增伤害加成影响")
+	_check(is_equal_approx(TempleProgress.clear_damage_bonus(), 0.60), "6 维通关加成封顶 +60%")
+	_check(is_equal_approx(TempleProgress.damage_bonus(), 0.87),
+			"六维总伤害加成 = 沙漠 12% + 火山 15% + 通关 60% = +87%")
+	_check(is_equal_approx(TempleProgress.boss_power_scale(), 1.0),
+			"6 维通关圣殿 BOSS 强度仍为 1.0（难度不变）")
+	TempleProgress.reset()
+	TempleProgress.from_dict(data)
+	_check(TempleProgress.cleared_count() == 2 and is_equal_approx(TempleProgress.damage_bonus(), 0.32),
+			"回滚到 2 维进度后伤害加成同步回 +32%")
+	TempleProgress.in_temple = false
+	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.0)
+			and is_equal_approx(PlayerEffects.damage_taken_scale(0), 1.0),
+			"圣殿外维度能力与通关伤害加成都不生效")
 
 	Dimensions.select("forest")
 	Mage.set_loadout(0)
@@ -84,7 +120,8 @@ func _setup() -> void:
 	var boss := get_tree().get_first_node_in_group("boss")
 	_check(boss != null, "圣殿生成 BOSS")
 	_check(boss != null and is_equal_approx(float(boss.get("power_scale")), 1.48), "BOSS 强度按通关数")
-	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.12), "圣殿伤害 +12%")
+	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.32),
+			"圣殿伤害 = 1 + 沙漠 12% + 2 维通关 20% = +32%")
 	if boss != null:
 		_check(str(boss.get("monster_id")) == "boss_bear" and str(boss.get("sprite_variant")) == "temple",
 				"BOSS 用 temple 变体（六翼太阳审判者逐帧美术）")
@@ -128,10 +165,71 @@ func _setup() -> void:
 		_check(GameState.health < hp0, "圣光震荡伤到圈里的玩家")
 		_check(body != null and body.velocity.z > 0.0, "圣光震荡把玩家往外推")
 		GameState.health = GameState.max_health
+		# 实战核对：真实按 J 发元素弹命中原生怪，伤害 = 面板 × 圣殿加成 1.32
+		var target := load("res://scenes/enemies/beast.tscn").instantiate() as Node3D
+		temple.add_child(target)
+		target.global_position = p.global_position + Vector3(3.5, 0.0, 0.0)
+		target.set_physics_process(false)
+		target.set("max_health", 1000.0)
+		target.set("health", 1000.0)
+		target.set("contact_damage", 0.0)
+		target.set("move_speed", 0.0)
+		await get_tree().physics_frame
+		var spell_now := Mage.active_spell()
+		# 手算倍率：1 + 沙漠 12% + 2 维通关 20% = 1.32，不拿被测函数自己算期望。
+		var expected_damage := spell_now.damage * 1.32 \
+				* Elements.effectiveness(spell_now.element, int(target.get("element")))
+		var target_hp0 := float(target.get("health"))
+		Input.action_press("elemental_attack")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		Input.action_release("elemental_attack")
+		await get_tree().create_timer(0.6).timeout
+		var target_dealt := target_hp0 - float(target.get("health"))
+		_check(is_equal_approx(PlayerEffects.zone_damage, 1.0)
+				and target_dealt > 0.0 and absf(target_dealt - expected_damage) < 0.05,
+				"圣殿实战 J 命中伤害吃 +32%%（实际 %.1f / 期望 %.1f）"
+				% [target_dealt, expected_damage])
+		# 绕过 damage_scale 的勇者爆发：用公开接口触发，伤害也应只吃一次圣殿 ×1.32。
+		target.global_position = p.global_position + Vector3(3.0, 0.0, 0.0)
+		var target_hp1 := float(target.get("health"))
+		var hero_activated := Skills.activate(Skills.HERO)
+		var hero_dealt := target_hp1 - float(target.get("health"))
+		var hero_expected := Skills.HERO_DAMAGE * 1.32 \
+				* Elements.effectiveness(Mage.primary_element(), int(target.get("element")))
+		_check(is_equal_approx(PlayerEffects.zone_damage, 1.0)
+				and hero_activated and hero_dealt > 0.0 and absf(hero_dealt - hero_expected) < 0.05,
+				"圣殿实战 I 勇者爆发吃 +32%%（实际 %.1f / 期望 %.1f）"
+				% [hero_dealt, hero_expected])
+		target.queue_free()
+		await get_tree().process_frame
 		boss.take_damage(99999.0, Vector3.ZERO, 0.0, Color.WHITE)
 		await get_tree().physics_frame
 		_check(TempleProgress.temple_cleared, "击杀圣殿 BOSS 记录通关")
 	temple.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_check(not TempleProgress.in_temple, "离开圣殿后 in_temple 复位")
+	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.0),
+			"离开圣殿后伤害加成失效（×1.0）")
+	_check(is_equal_approx(PlayerEffects.damage_taken_scale(0), 1.0),
+			"离开圣殿后基础受伤倍率为 1.0")
+	var saved_progress := TempleProgress.to_dict()
+	TempleProgress.from_dict(saved_progress)
+	TempleProgress.source_dimension = "forest"
+	var temple2: Node3D = load("res://scenes/temple/temple.tscn").instantiate() as Node3D
+	add_child(temple2)
+	await get_tree().create_timer(0.4).timeout
+	var boss2 := get_tree().get_first_node_in_group("boss")
+	_check(TempleProgress.in_temple and is_equal_approx(GameState.max_health, 120.0),
+			"重开圣殿恢复 in_temple 与生命上限 120")
+	_check(is_equal_approx(PlayerEffects.damage_scale(), 1.32),
+			"重开圣殿恢复伤害 +32%")
+	_check(boss2 != null and is_equal_approx(float(boss2.get("power_scale")), 1.48),
+			"重开圣殿 BOSS 难度仍按 2 通关 = 1.48")
+	temple2.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
 	TempleProgress.reset()
 	print("PROBE DONE fails=" + str(_fails))
 	get_tree().quit()

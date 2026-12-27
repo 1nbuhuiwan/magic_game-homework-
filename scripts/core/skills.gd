@@ -5,7 +5,7 @@ extends Node
 ## （2026-12-23：原来的 E 键改到 O 键 —— 所有角色通用。）
 ## 冷却和持续状态都在这里管，HUD 只读状态、不自己算时间。
 ##
-## O 槽：鲨鱼娘 / 骷髅人是各自的**大招**（`HeroStats.cast_ultimate()`，冷却也由 HeroStats 管）；
+## O 槽：鲨鱼娘 / 骷髅人 / 泥人 / 火焰人 / 冰人是各自的**大招**（`HeroStats.cast_ultimate()`，冷却也由 HeroStats 管）；
 ## 其余角色仍是交给魔法书系统处理（放出战格里的魔法书 / 法器祝福卷轴），同原来的 E 技能。
 
 const PRIEST := "priest"
@@ -29,7 +29,7 @@ func _ready() -> void:
 	_add(PRIEST, "skill_priest", "N", 14.0, 6.0)
 	_add(WARRIOR, "skill_warrior", "M", 18.0, 10.0)
 	_add(HERO, "skill_hero", "I", 10.0, 0.0)
-	# 魔法师：O（原 E）= 鲨鱼娘 / 骷髅人大招；其余角色 = 放出战魔法书的法术（法器上插了祝福卷轴就先放卷轴）。
+	# 魔法师：O（原 E）= 有大招的主角的专属大招；其余角色 = 放出战魔法书的法术（法器上插了祝福卷轴就先放卷轴）。
 	_add(MAGE, "skill_mage", "O", 0.0, 0.0, true)
 
 
@@ -63,7 +63,7 @@ func activate(id: String) -> bool:
 		HERO:
 			_cast_hero()
 		MAGE:
-			# 2026-12-23：鲨鱼娘 / 骷髅人的 O 槽是专属大招（冷却也在 HeroStats 里走）。
+			# 2026-12-23：有大招的主角 O 槽是专属大招（冷却也在 HeroStats 里走）。
 			if HeroStats.has_ultimate():
 				if not HeroStats.cast_ultimate():
 					return false
@@ -127,7 +127,8 @@ func _cast_hero() -> void:
 		var defender: Variant = enemy.get("element")
 		var defender_kind: int = defender if defender != null else -1
 		var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
-		enemy.take_damage(HERO_DAMAGE * PlayerEffects.zone_damage * Elements.effectiveness(element, defender_kind),
+		enemy.take_damage(HERO_DAMAGE * PlayerEffects.zone_damage \
+				* PlayerEffects.temple_damage_scale() * Elements.effectiveness(element, defender_kind),
 				push, 3.5, Elements.effectiveness_color(element, defender_kind))
 	_skill_fx("burst")
 	SkillRing.spawn(player.global_position, HERO_RADIUS)

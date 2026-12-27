@@ -439,7 +439,8 @@ func _is_forest_controls() -> bool:
 func _update_fourth_icon(path: String) -> void:
 	if _last_skill_path != path:
 		_last_skill_path = path
-		_skill_icons[3].texture = load(path) if path != "" else null
+		# 新图标走运行时 load：美术尚未导入时不报错，也不影响其他 HUD。
+		_skill_icons[3].texture = load(path) if path != "" and ResourceLoader.exists(path) else null
 
 
 func _update_skills() -> void:
@@ -459,7 +460,7 @@ func _update_skills() -> void:
 			continue
 		if i == 3:
 			if HeroStats.has_ultimate():
-				# 2026-12-23：鲨鱼娘 / 骷髅人的第 4 格是 O 大招（图标 / 冷却都读 HeroStats）
+				# 2026-12-23：有大招的主角的第 4 格是 O 大招（图标 / 冷却都读 HeroStats）
 				_update_fourth_icon(ART + "skill_o_%s.png" % HeroStats.hero_id)
 				cd = HeroStats.ultimate_cooldown_left()
 			else:
@@ -676,17 +677,25 @@ func _update_status_line() -> void:
 			var cd := HeroStats.skill_cooldown_left()
 			var sk := HeroStats.skill_name()
 			parts.append("Q %s：就绪" % sk if cd <= 0.0 else "Q %s：%.1fs" % [sk, cd])
-		if HeroStats.has_ultimate():
-			var ucd := HeroStats.ultimate_cooldown_left()
-			var uname := HeroStats.ultimate_name()
-			parts.append("O %s：就绪" % uname if ucd <= 0.0 else "O %s：%.1fs" % [uname, ucd])
-		if HeroStats.has_melee():
-			parts.append("K 骨刀 · J 骨刺")
-		elif HeroStats.hero_id == "shark":
-			parts.append("J 潮涌弹（手动）")
+	# 火 / 冰没有专属数值（active=false），但 O 大招的名称与冷却一样要提示。
+	if HeroStats.has_ultimate():
+		var ucd := HeroStats.ultimate_cooldown_left()
+		var uname := HeroStats.ultimate_name()
+		parts.append("O %s：就绪" % uname if ucd <= 0.0 else "O %s：%.1fs" % [uname, ucd])
+	if HeroStats.has_melee():
+		parts.append("K 骨刀 · J 骨刺")
+	elif HeroStats.hero_id in ["shark", "mud"]:
+		parts.append("J %s（手动）" % _manual_spell_name())
 	elif _is_forest_controls():
 		parts.append("K 普攻 · J 元素")
+	elif HeroStats.hero_id in ["flame", "frost"]:
+		parts.append("J %s（手动）" % _manual_spell_name())
 	_status_line.text = "　".join(parts)
+
+
+func _manual_spell_name() -> String:
+	var spell := Mage.active_spell()
+	return spell.display_name if spell != null else "攻击"
 
 
 # ── 信号 ───────────────────────────────────────────────────────────────
