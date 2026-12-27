@@ -15,7 +15,7 @@ make ci       # = check + test（CI 跑的就是这一条）
 
 只要一个套件：`make test-one SUITE=forest`（关键词匹配，不用记全名）。
 
-> 本仓库只有根目录这一份 `AGENTS.md`（没有子目录分级文件）；各目录职责与边界见第 2 节。
+> 根 `AGENTS.md` 是总手册；**模块级约定**见各主要目录的 `AGENTS.md`（`scripts/` 及子目录、`tests/`、`tools/`、`docs/`、`scenes/`、`assets/`、`resources/`、`data/`、`ci/`）。评审规范见 [review/README.md](review/README.md)，自编技能见 [skills/README.md](skills/README.md)，CodeBuddy 规则见 [.codebuddy/README.md](.codebuddy/README.md)。
 
 ## 1. 完成定义（Definition of Done）
 
@@ -36,8 +36,13 @@ make ci       # = check + test（CI 跑的就是这一条）
 | `assets/` `resources/` `data/` | 美术、数值档案、纯文本数据 | 代码 |
 | `tests/` | 套件（`suites/`）、辅助（`support/`）、`run.sh`、基线 | 游戏逻辑 |
 | `tools/` | 美术生成器、截图/预览、检查脚本、飞书同步 | 测试套件 |
-| `docs/` | 设计、标准、流程、历史 | 会过时的"当前状态"（放 README） |
-| `ci/` | GitHub Actions 定义（见第 6 节） | — |
+| `docs/` | 设计、标准、流程、历史、安全扫描报告（`process/security/`） | 会过时的"当前状态"（放 README） |
+| `ci/` | GitHub Actions 测试配置 `ci/tests.yml`（启用方法见文件头） | — |
+| `review/` | 项目评审规范（工程规范，按模块/场景拆分 + 索引） | 项目业务代码 |
+| `skills/` | 自编技能（`SKILL.md` + `references/`，可按需加载） | 第三方技能拷贝 |
+| `.codebuddy/` `.cursor/` `.github/` | AI 代理规则配置（CodeBuddy 规则 / Cursor 规则 / Copilot 指令） | 密钥、令牌 |
+
+模块级 `AGENTS.md`：`scripts/AGENTS.md`（下含 `core/` `player/` `enemies/` `world/` `ui/AGENTS.md`）、`tests/AGENTS.md`、`tools/AGENTS.md`、`docs/AGENTS.md`、`scenes/AGENTS.md`、`assets/AGENTS.md`、`resources/AGENTS.md`、`data/AGENTS.md`、`ci/AGENTS.md`。
 
 **依赖方向**：`scripts → 引擎/资源`；`tests/` 和 `tools/` 在箭头外侧。
 游戏代码不许引用 `tests/` 或 `tools/`。
@@ -48,6 +53,8 @@ make ci       # = check + test（CI 跑的就是这一条）
 2. [docs/tech/技术约定.md](docs/tech/技术约定.md) —— 广告牌、alpha cut、阴影剔除、桥面高度这些坑。
 3. [tests/README.md](tests/README.md) —— **接缝表**：哪个能力归哪个套件、套件不覆盖什么。
 4. [docs/tech/开发指南.md](docs/tech/开发指南.md) —— 加维度/主角/敌人/魔法书/UI/数值/测试的配方。
+5. [review/README.md](review/README.md) —— 评审规范索引（按改动范围加载 `review/0X-*.md`）；[skills/README.md](skills/README.md) —— 自编技能（测试套件 / 数值调整 / 像素美术验收）。
+6. 所在目录的 `AGENTS.md`（如 `scripts/core/AGENTS.md`、`tests/AGENTS.md`）——模块级约定。
 
 ## 4. 测试怎么写
 
@@ -93,3 +100,7 @@ make ci       # = check + test（CI 跑的就是这一条）
 | 改美术/UI 资源 | [docs/tech/skills/godot-pixel-asset-acceptance/](docs/tech/skills/godot-pixel-asset-acceptance/) |
 | 查为什么这么设计 | [docs/tech/adr/](docs/tech/adr/)（ADR）、[docs/tech/技术约定.md](docs/tech/技术约定.md) |
 | 看还没做什么 | [docs/design/路线图.md](docs/design/路线图.md) |
+| 评审代码 / 写评审规范 | [review/README.md](review/README.md)（索引 + 按需加载） |
+| 复现安全扫描（SAST/SCA/密钥/提示词注入） | `bash tools/security/run_security_scan.sh` → [docs/process/security/安全扫描报告-2026-12-27.md](docs/process/security/安全扫描报告-2026-12-27.md) |
+| 刷新代码规模 / 覆盖估算 | `python3 tools/code_stats.py`、`python3 tools/test_coverage_estimate.py` |
+| CodeBuddy / Cursor / Copilot 规则 | [.codebuddy/README.md](.codebuddy/README.md)、[.cursor/rules/project.mdc](.cursor/rules/project.mdc)、[.github/copilot-instructions.md](.github/copilot-instructions.md) |

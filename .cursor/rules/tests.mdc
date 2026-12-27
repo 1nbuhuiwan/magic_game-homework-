@@ -1,0 +1,12 @@
+---
+description: 测试套件与基线规则
+globs: tests/**, tools/*_test.py
+alwaysApply: false
+---
+# 测试规则
+
+- Godot 套件 `tests/suites/<能力>_test.tscn/.gd`；Python 单测 `tools/*_test.py`。
+- 输出契约：`TEST PASS  <说明>` / `TEST FAIL  <说明>`；结尾 `print("PROBE DONE fails=" + str(_fails))` + `get_tree().quit()`。
+- 只打接缝（关卡场景 / `HeroStats` / `Skills` / `SaveSystem` / `TempleProgress` / `EnemyBase.take_damage`），期望值手算；不摸私有字段。
+- 去抖动：计时器留余量、移动用物理帧、按键 `Input.action_press/release` + await 几帧；只数己方 `MagicBolt`；用例间 `queue_free()` + `process_frame`。
+- 断言数变化跑 `make baseline`；新套件登记 `tests/README.md` 接缝表；截图用 `Shot.shot(self, "user://xxx.png")`，不写仓库文件。

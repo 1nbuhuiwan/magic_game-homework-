@@ -16,7 +16,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [玩法教学.md](design/玩法教学.md) | 一页版教学：操作 + 各维度核心机制 + 通用技巧 |
+| [玩法教学.md](design/玩法教学.md) | 操作、各维度核心机制与主角大招、圣殿选人与伤害加成、通用技巧 |
 | [游戏说明.md](design/游戏说明.md) | 完整玩法与系统说明（含实机插图） |
 | [游戏说明.pdf](design/游戏说明.pdf) | 上面那篇的 PDF 版 |
 
@@ -48,6 +48,7 @@
 | [halls/](art/halls/) | **魔法殿堂**：树 / 河 / 动物 / 秘法四种殿堂的美术标准 |
 | [shrines/](art/shrines/) | **元素微精灵祭坛**：四元素立绘 + 获得加护的演出 |
 | [沙漠机器人美术标准](art/robots/沙漠机器人美术标准.md) | 四种精英与铁骸巨像的[动作预览](screenshots/desert_robots.gif)和[实机图](screenshots/desert_lineup.png) |
+| [污地、火山和冰川精英与首领](screenshots/elite_variants.gif) | 每行一个维度，从左到右为铁壁、重炮、割裂和铁骸巨像 |
 | [海洋关卡美术标准](art/ocean/海洋关卡美术标准.md) | **立体的海（侧视 3D）**：海面/浅海/深海按世界 y 分层；新海面背景 + 水母/珊瑚蟹/鮟鱇鱼变体 + 新章鱼帧；[实机](screenshots/ocean_shallow.png) / [变体预览](screenshots/ocean_art_preview.png) / [BOSS](screenshots/ocean_boss.png) |
 | [圣殿美术标准](art/temple/圣殿美术标准.md) | **3D 中殿**（SolarNave.glb：太阳罗盘地面 + 14 根立柱 + 玫瑰窗）、BOSS「六翼太阳审判者」、**六个维度的终点传送门新美术**（含森林新补画）；[实机](screenshots/temple_game_a.png) / [BOSS 近景](screenshots/temple_game_b.png) / [传送门](screenshots/temple_gates.png) / [森林门](screenshots/forest_gate.png) |
 | [技能特效美术规范](art/fx/技能特效美术规范.md) | [近战](screenshots/desert_melee.png)和[远程](screenshots/desert_ranged.png)受击粒子、六种元素与团队技能演出 |
@@ -58,11 +59,12 @@
 | --- | --- |
 | [../GLOSSARY.md](../GLOSSARY.md) | 术语表：一项工作一种说法（`make terms` 会检查） |
 | [技术约定.md](tech/技术约定.md) | 写代码前必读：2.5D 硬约定、扩展点、踩过的坑 |
-| [开发指南.md](tech/开发指南.md) | 加维度/主角/敌人/魔法书/UI/数值/测试的配方 |
+| [开发指南.md](tech/开发指南.md) | 维度与地表贴图、主角、敌人、魔法书、UI、数值和测试的配置方法 |
 | [调试模式.md](tech/调试模式.md) | 输入 `114514` 启用，F1 场景切换面板 |
 | [adr/](tech/adr/) | 架构决策记录 |
 | [demo/](tech/demo/) | 3D 低模对比 demo（退役方案，仅参考） |
 | [skills/](tech/skills/) | 像素资产验收等技能文档 |
+| [AGENTS.md](AGENTS.md) | `docs/` 模块给 AI 代理的文档约定（索引/链接/术语/风格） |
 
 ## 流程（process/）
 
@@ -71,6 +73,10 @@
 | [交接文档.md](process/交接文档.md) | 新人接手入口：现状、代码地图、美术管线、已知问题、检查清单 |
 | [打包说明.md](process/打包说明.md) | Windows 单文件导出流程 |
 | [飞书同步说明.md](process/飞书同步说明.md) | 把 md 同步到飞书云文档（含知识库读法） |
+| [作业材料索引.md](process/作业材料索引.md) | 课程作业评分项 (1)~(9) 对应的证据文件与数字 |
+| [代码规模统计.md](process/代码规模统计.md) | 有效代码行统计（`tools/code_stats.py` 生成） |
+| [测试覆盖报告.md](process/测试覆盖报告.md) | 测试框架/断言基线/静态模块覆盖估算（`tools/test_coverage_estimate.py` 生成） |
+| [安全扫描报告-2026-12-27.md](process/security/安全扫描报告-2026-12-27.md) | SAST / SCA / 密钥扫描 / 提示词注入的真实工具输出与审计结论 |
 
 ## 历史（history/）
 

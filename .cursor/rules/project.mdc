@@ -1,0 +1,12 @@
+---
+description: Mage Odyssey 项目总则（Godot 4.7.2 + GDScript）
+globs:
+alwaysApply: true
+---
+# Mage Odyssey 项目规则
+
+- 手册：根 `AGENTS.md`；模块约定：各主要目录的 `AGENTS.md`；评审规范：`review/README.md`（按需加载）；自编技能：`skills/`。
+- 命令：`make check`、`make test`、`make test-one SUITE=<关键词>`、`make baseline`、`make ci`。
+- 完成定义：`make check` + `make test` 绿；改行为补接缝断言；断言条数变化跑 `make baseline`；同步文档；不留临时脚本/截图。
+- 红线：不 `git add -A`；游戏代码不引用 `tests/`/`tools/`；测试不写仓库文件；不删断言变绿；不提交密钥；改键位三处同步。
+- 2.5D：`billboard = ENABLED`、`alpha_cut = DISCARD`、`texture_filter = NEAREST`、`offset = (0, 高度/2)`；行走平面 `y ≤ 0.01`。
