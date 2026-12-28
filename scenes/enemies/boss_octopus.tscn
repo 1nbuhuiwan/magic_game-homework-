@@ -1,0 +1,52 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/boss_octopus.gd" id="1_boss"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow"]
+[ext_resource type="PackedScene" path="res://scenes/enemies/octopus_ink.tscn" id="3_ink"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 1.7
+height = 2.6
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+size = Vector2(6.2, 6.2)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_shadow")
+
+[node name="BossOctopus" type="CharacterBody3D" groups=["enemy", "boss"]]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_boss")
+monster_id = "boss_octopus"
+display_name = "克苏鲁大章鱼"
+ink_scene = ExtResource("3_ink")
+move_speed = 1.9
+max_health = 1050.0
+contact_damage = 13.0
+attack_interval = 1.5
+attack_range = 3.0
+knockback_resistance = 0.95
+impulse = 8.0
+xp_reward = 320.0
+element = 4
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("Mat_shadow")
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+texture_filter = 0
+cast_shadow = 0
+billboard = 1
+alpha_cut = 1
+pixel_size = 0.034
+offset = Vector2(0, 88)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+shape = SubResource("CapsuleShape3D_body")

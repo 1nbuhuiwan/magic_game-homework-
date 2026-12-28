@@ -216,11 +216,11 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertIsNone(fs.extract_json(""))
 
     def test_build_commands_shape(self):
-        create = fs.cmd_create_args("docs/玩法教学.md", "玩法教学", "fld_x", "bot")
+        create = fs.cmd_create_args("docs/design/玩法教学.md", "玩法教学", "fld_x", "bot")
         self.assertEqual(create[:2], ["docs", "+create"])
         self.assertIn("--doc-format", create)
         self.assertIn("markdown", create)
-        self.assertIn("@./docs/玩法教学.md", create)
+        self.assertIn("@./docs/design/玩法教学.md", create)
         self.assertIn("--parent-token", create)
         self.assertIn("fld_x", create)
         update = fs.cmd_update_args("https://x/docx/abc", "HANDOFF.md", "overwrite", "bot")
@@ -234,15 +234,23 @@ class FeishuDocsTest(unittest.TestCase):
             docs = None
 
         args = Args()
-        self.assertEqual(len(fs.resolve_docs(args, {})), 5)
+        self.assertEqual(len(fs.resolve_docs(args, {})), 13)
         args.only = ["HANDOFF.md"]
         self.assertEqual(fs.resolve_docs(args, {}), ["HANDOFF.md"])
         args.only = ["游戏说明.md"]
-        self.assertEqual(fs.resolve_docs(args, {}), ["docs/游戏说明.md"])
+        self.assertEqual(fs.resolve_docs(args, {}), ["docs/design/游戏说明.md"])
         args.only = ["不存在的文件.md"]
         with self.assertRaises(fs.ToolError) as ctx:
             fs.resolve_docs(args, {})
         self.assertIn("没匹配到", str(ctx.exception))
+
+    def test_rejects_non_https_token_endpoint(self):
+        """安全审查 S2：动态 URL 只允许 https，file:// / http:// 一律拒绝。"""
+        fs = load_module()
+        for bad in ("file:///etc/passwd", "http://open.feishu.cn/x", "ftp://x/y"):
+            with self.assertRaises(fs.ToolError) as ctx:
+                fs.fetch_tenant_access_token("id", "secret", endpoint=bad)
+            self.assertIn("https", str(ctx.exception))
 
     # ---- 2. dry-run ----------------------------------------------------- #
 
@@ -252,8 +260,8 @@ class FeishuDocsTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
         self.assertEqual(self.cli_calls(), [], "dry-run 不应该调用 lark-cli")
         self.assertFalse(os.path.exists(self.state), "dry-run 不应该写状态文件")
-        for name in ("docs/玩法教学.md", "docs/游戏说明.md", "docs/关卡设计手册.md",
-                     "docs/美术标准.md", "HANDOFF.md"):
+        for name in ("docs/design/玩法教学.md", "docs/design/游戏说明.md", "docs/design/关卡设计手册.md",
+                     "docs/art/角色美术标准.md", "HANDOFF.md"):
             self.assertIn(name, out)
         self.assertIn("新建", out)
         self.assertIn("docs +create", out)
@@ -378,7 +386,7 @@ class FeishuDocsTest(unittest.TestCase):
         out = proc.stdout.decode("utf-8")
         self.assertEqual(proc.returncode, 0, proc.stderr.decode("utf-8"))
         self.assertIn("HANDOFF.md", out)
-        self.assertNotIn("docs/玩法教学.md", out, "配置文件里的 docs 应替换默认清单")
+        self.assertNotIn("docs/design/玩法教学.md", out, "配置文件里的 docs 应替换默认清单")
         argv = self.cli_calls()[0]["argv"]
         self.assertIn("user", argv)
         self.assertIn("fld_from_config", argv)

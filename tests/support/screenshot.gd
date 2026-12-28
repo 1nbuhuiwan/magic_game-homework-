@@ -9,6 +9,8 @@ extends RefCounted
 ## 所以：截图只是"有渲染时顺手留证"，不是断言的一部分。拿不到图就安静返回 false。
 
 static func shot(from: Node, path: String) -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
 	if from == null or not is_instance_valid(from):
 		return false
 	var vp := from.get_viewport()

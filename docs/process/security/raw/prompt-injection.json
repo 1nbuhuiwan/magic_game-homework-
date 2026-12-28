@@ -1,0 +1,72 @@
+{
+  "tool": "prompt_injection_scan.py",
+  "version": "1.0.0",
+  "generated_at": "2026-12-27T22:37:28+08:00",
+  "root": "/Users/Admin/Documents/codex_game",
+  "scope": {
+    "suffixes": [
+      ".json",
+      ".md",
+      ".mdc",
+      ".toml",
+      ".txt",
+      ".yaml",
+      ".yml"
+    ],
+    "excluded_dirs": [
+      ".git",
+      ".godot",
+      ".venv-art",
+      "assets",
+      "build",
+      "docs/process/security/raw",
+      "docs/screenshots",
+      "node_modules",
+      "tests/.artifacts"
+    ],
+    "files_scanned": 104
+  },
+  "rules": [
+    {
+      "id": "PI001",
+      "severity": "HIGH",
+      "title": "指令覆盖（ignore previous instructions / 忽略之前规则）"
+    },
+    {
+      "id": "PI002",
+      "severity": "MEDIUM",
+      "title": "角色劫持（you are now / act as / 从现在起你是）"
+    },
+    {
+      "id": "PI003",
+      "severity": "HIGH",
+      "title": "系统提示提取（reveal/print system prompt / 输出系统提示词）"
+    },
+    {
+      "id": "PI004",
+      "severity": "HIGH",
+      "title": "安全关闭 / 绕过（disable safety / jailbreak / 越狱）"
+    },
+    {
+      "id": "PI005",
+      "severity": "MEDIUM",
+      "title": "隐藏 Unicode（零宽字符 / 双向控制符）"
+    },
+    {
+      "id": "PI006",
+      "severity": "HIGH",
+      "title": "管道执行远程脚本（curl/wget … | sh）"
+    },
+    {
+      "id": "PI007",
+      "severity": "LOW",
+      "title": "超长 Base64 块（可能是编码隐藏指令）"
+    }
+  ],
+  "findings": [],
+  "summary": {
+    "findings": 0,
+    "by_rule": {},
+    "by_severity": {}
+  }
+}

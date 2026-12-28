@@ -104,6 +104,56 @@ const OXY_Q_GAIN := 30.0            ## Q 增压加氧：瞬间回多少含氧量
 const PH_Q_PUSH := 12.0             ## Q 把酸碱度往碱侧推多少（CO₂ 被过度驱散）
 const OXY_Q_COOLDOWN := 6.0
 const OXY_Q_MANA := 6.0
+## 2026-12-23 新规则：游动（与冷水）的补氧**最多补到安全上限 65**，不会把自己游成气泡病；
+## 越靠近海平面，含氧量被顶得越高（可以超过 65 → 才吃过高惩罚）；深海则不会含氧过高。
+const OXY_SAFE_HIGH := 65.0         ## = 中性 50 + band 15（安全区上沿）
+const OXY_SURFACE_TOP_Y := -0.4     ## 玩家能浮到的最上面（与 ocean_level.WATER_TOP_Y 一致）
+const OXY_SURFACE_ZERO_Y := -10.0   ## 浅海/深海分界：到这里海面补氧降为 0，且算深海
+const OXY_SURFACE_GAIN := 2.5       ## 贴着海平面时每秒额外补氧（按离海面的远近线性衰减）
+const OXY_DEEP_RELIEF := 6.0        ## 深海把过量含氧（>65）压回 65 的速度
+
+## ── 大招（O 键，2026-12-23；12-23 晚改成「指向性光波」；12-25 加临时版三位主角）──
+## 有大招的主角：鲨鱼娘 / 骷髅人 / 泥人 / 火焰人 / 冰人。
+## O 槽（原 E 魔法书键改到 O）在 HeroStats.has_ultimate() 时改放大招；冷却和蓝耗都在这里管。
+## 光波型（UltWave）：朝最近的敌人（ULT_AIM_RANGE 内）放；没敌人就朝玩家当前朝向。
+## 光波只扫过自己的那条带子（宽 ULT_WIDTH、射程 ULT_RANGE），沿路每个敌人各吃一次、
+## 被沿波的方向击退；侧边/背后/射程外不受伤。
+## 伤害一律吃属性相克与 PlayerEffects.damage_scale()。
+##   鲨鱼娘「怒海狂涛」：水属性 150 伤害，射程 24m、宽 4m；含氧量补到至少 65、酸碱度拉回 50（施放即生效）。
+##   骷髅人「骨刺风暴」：风属性 (105 + 骨密度×0.5) 伤害（50→130，100→155），射程 22m、宽 3.6m；
+##                        光波首次命中敌人时骨密度 +8（上限 100）。
+##   泥人「沼潮迸发」：自身半径 8m 水属性 110 范围攻击；命中至少一敌额外回泥 25（一次，封顶 100）。
+##   火焰人「熔岩扇爆」：朝最近敌人 / 无敌人时当前朝向，前方 120°、半径 12m 火属性 180 带击退。
+##   冰人「冰川裂锋」：冰属性 140 伤害光波，射程 26m、宽 5m、强击退 10。
+const ULT_COOLDOWN := 20.0
+const ULT_MANA := 15.0
+const ULT_AIM_RANGE := 30.0         ## 自动索敌半径（找最近的敌人定光波方向；没有就朝朝向）
+const SHARK_ULT_DAMAGE := 150.0
+const SHARK_ULT_RANGE := 24.0
+const SHARK_ULT_WIDTH := 4.0
+const SHARK_ULT_KNOCKBACK := 8.0
+const SHARK_ULT_OXY_FLOOR := 65.0   ## 含氧量补到至少 65（安全上限；已经更高就不动，深海不会因此过高）
+const SHARK_ULT_PH_RESET := 50.0    ## 酸碱度拉回中性 50
+const SKELETON_ULT_DAMAGE := 105.0
+const SKELETON_ULT_BONE_SCALE := 0.5 ## 每点骨密度加多少大招伤害（50 → 130，100 → 155）
+const SKELETON_ULT_RANGE := 22.0
+const SKELETON_ULT_WIDTH := 3.6
+const SKELETON_ULT_KNOCKBACK := 7.0
+const SKELETON_ULT_BONE_GAIN := 8.0
+const MUD_ULT_DAMAGE := 110.0
+const MUD_ULT_RADIUS := 8.0
+const MUD_ULT_KNOCKBACK := 2.0
+const MUD_ULT_MUD_GAIN := 25.0      ## 命中至少一敌额外回泥一次（不溢出）
+const MUD_ULT_TEX := "res://assets/sprites/fx/ult_mud.png"
+const FLAME_ULT_DAMAGE := 180.0
+const FLAME_ULT_RADIUS := 12.0
+const FLAME_ULT_HALF_DEGREES := 60.0 ## 总张角 120°
+const FLAME_ULT_KNOCKBACK := 7.0
+const FLAME_ULT_TEX := "res://assets/sprites/fx/ult_flame.png"
+const FROST_ULT_DAMAGE := 140.0
+const FROST_ULT_RANGE := 26.0
+const FROST_ULT_WIDTH := 5.0
+const FROST_ULT_KNOCKBACK := 10.0
 
 ## ── 泥人（污地） ─────────────────────────────────────────────────────
 ## 三条数值：泥量 / 湿度 / 养分。
@@ -152,6 +202,8 @@ var defs: Dictionary = {}
 var _fracture_left := 0.0
 var _decay_cd := 0.0
 var _mortal := false
+## O 大招冷却（有大招的主角共用；与 Q 的 _decay_cd 各算各的；active=false 也照走）
+var _ult_cd := 0.0
 
 
 func _ready() -> void:
@@ -167,6 +219,7 @@ func setup(new_hero: String) -> void:
 	_fracture_left = 0.0
 	_decay_cd = 0.0
 	_mortal = false
+	_ult_cd = 0.0
 	for d in HERO_STATS.get(hero_id, []):
 		var def: Dictionary = d.duplicate()
 		defs[str(def["id"])] = def
@@ -206,6 +259,8 @@ func absorb_damage(amount: float) -> float:
 
 
 func _process(delta: float) -> void:
+	# 火 / 冰没有专属数值（active=false）但 O 大招冷却必须继续走，所以先扣 _ult_cd。
+	_ult_cd = maxf(0.0, _ult_cd - delta)
 	if not active():
 		return
 	_fracture_left = maxf(0.0, _fracture_left - delta)
@@ -217,7 +272,9 @@ func _process(delta: float) -> void:
 			_tick_shark(delta)
 		"mud":
 			_tick_mud(delta)
-	if Input.is_action_just_pressed("hero_skill"):
+	# 倒下等待结算 / 剧情昏迷时不能放 Q（和 skills.gd 的口径一致，审查 M8）
+	var can_act := not GameState.dead and not GameState.unconscious
+	if can_act and Input.is_action_just_pressed("hero_skill"):
 		match hero_id:
 			"skeleton":
 				cast_decay()
@@ -246,19 +303,55 @@ func _tick_skeleton(delta: float) -> void:
 			_mortal = true
 			changed.emit()
 
+## 玩家在水里的位置：x = 海面补氧系数（0~1，离海平面越近越大），
+## y = 1 表示在深海（y <= -10）。只在海洋游泳模式下按世界 y 算；陆上 / 圣殿为 (0, 0)。
+func _sea_position() -> Vector2:
+	if not PlayerEffects.swimming:
+		return Vector2.ZERO
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return Vector2.ZERO
+	var y := p.global_position.y
+	var near_surface := clampf((y - OXY_SURFACE_ZERO_Y) / (OXY_SURFACE_TOP_Y - OXY_SURFACE_ZERO_Y),
+			0.0, 1.0)
+	return Vector2(near_surface, 1.0 if y <= OXY_SURFACE_ZERO_Y else 0.0)
+
+
+## 气泡病（含氧过高）的严重度：深海不算 —— 那里多出来的氧会被压回 65。
+func _high_oxygen_severity() -> float:
+	if _sea_position().y > 0.5:
+		return 0.0
+	return _severity("oxygen", true)
+
+
 func _tick_shark(delta: float) -> void:
 	# 水温：每秒朝中性回正；敌人命中由 apply_element_hit() 推。
 	_drift("water_temp", WATER_DRIFT * delta)
 	# 含氧量：游得快就补、站着就掉；水冷补氧、水热掉氧。
+	# 「游动 / 冷水」的正增量在 65（安全上限）封顶 —— 不会游着游着把自己游进气泡病；
+	# 只有靠近海平面的额外补氧能把含氧量推过 65（越靠海面越快），这时才会吃过高惩罚。
+	var sea := _sea_position()
 	var speed_ratio := _player_speed_ratio()
 	var oxy := lerpf(-OXY_DECAY, OXY_GAIN, clampf(speed_ratio / OXY_MOVE_MIN, 0.0, 1.0))
 	oxy += OXY_COLD_GAIN * _severity("water_temp", false)
 	oxy -= OXY_HEAT_LOSS * _severity("water_temp", true)
-	add("oxygen", oxy * delta)
+	if oxy > 0.0:
+		var headroom := maxf(0.0, OXY_SAFE_HIGH - value("oxygen"))
+		add("oxygen", minf(oxy * delta, headroom))
+	else:
+		add("oxygen", oxy * delta)
+	# 海面补氧：按离海平面的远近（浅海越往上越多，深海为 0）线性给。
+	if sea.x > 0.0:
+		add("oxygen", OXY_SURFACE_GAIN * sea.x * delta)
+	# 深海不会含氧过高：多出来的部分（> 65）往 65 收。
+	if sea.y > 0.5:
+		var excess := value("oxygen") - OXY_SAFE_HIGH
+		if excess > 0.0:
+			add("oxygen", -minf(OXY_DEEP_RELIEF * delta, excess))
 	# 酸碱度：慢慢回正。
 	_drift("ph", PH_DRIFT * delta)
 	# 持续掉血：气泡病 + 水温过高 + 过酸/过碱，都按出界严重度插值。
-	var drain := OXY_BUBBLE_DRAIN * _severity("oxygen", true) \
+	var drain := OXY_BUBBLE_DRAIN * _high_oxygen_severity() \
 			+ WATER_HEAT_DRAIN * _severity("water_temp", true) \
 			+ PH_DRAIN * (_severity("ph", true) + _severity("ph", false))
 	if drain > 0.0:
@@ -291,7 +384,12 @@ func _player_speed_ratio() -> float:
 	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
 	if player == null:
 		return 0.0
-	var flat := Vector3(player.velocity.x, 0.0, player.velocity.z)
+	# 侧视海洋（游泳模式）的"游动"在 X/Y 平面里：上下潜也算在游
+	var flat: Vector3
+	if PlayerEffects.swimming:
+		flat = Vector3(player.velocity.x, player.velocity.y, 0.0)
+	else:
+		flat = Vector3(player.velocity.x, 0.0, player.velocity.z)
 	var top: float = player.move_speed * PlayerEffects.move_speed_scale()
 	if top <= 0.01:
 		return 0.0
@@ -380,6 +478,9 @@ func cast_oxygenate() -> bool:
 	_decay_cd = OXY_Q_COOLDOWN
 	add("oxygen", OXY_Q_GAIN)
 	add("ph", PH_Q_PUSH)
+	var oxy_player := get_tree().get_first_node_in_group("player") as Node3D
+	if oxy_player != null:
+		SkillFx.spawn(oxy_player.get_parent(), oxy_player.global_position, "oxygenate")
 	EventBus.camera_shake_requested.emit(0.12, 0.14)
 	changed.emit()
 	return true
@@ -400,6 +501,7 @@ func cast_mud_feast() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		var element := Mage.primary_element()
+		SkillFx.spawn(player.get_parent(), player.global_position, "mud_feast")
 		var hits := 0
 		for node in get_tree().get_nodes_in_group("enemy"):
 			var enemy := node as Node3D
@@ -441,6 +543,7 @@ func note_ranged_shot() -> void:
 	if hero_id != "skeleton":
 		return
 	add("bone_density", -RANGED_DENSITY_COST)
+	changed.emit()
 
 
 ## 击杀吞噬：近处杀死的怪直接吸掉（补泥多），远处只能舔到一点。
@@ -460,6 +563,226 @@ func _on_enemy_died(_enemy: Node3D, at: Vector3) -> void:
 ## 这位主角有没有"贴身斩杀"这套（决定施法那边要不要走骨刀分支）。
 func has_melee() -> bool:
 	return hero_id == "skeleton"
+
+
+# ── O 大招（鲨鱼娘 / 骷髅人 / 泥人 / 火焰人 / 冰人）────────────────────
+
+
+func has_ultimate() -> bool:
+	return hero_id in ["shark", "skeleton", "mud", "flame", "frost"]
+
+
+func ultimate_name() -> String:
+	match hero_id:
+		"shark":
+			return "怒海狂涛"
+		"skeleton":
+			return "骨刺风暴"
+		"mud":
+			return "沼潮迸发"
+		"flame":
+			return "熔岩扇爆"
+		"frost":
+			return "冰川裂锋"
+	return ""
+
+
+func ultimate_cooldown_left() -> float:
+	return _ult_cd
+
+
+func ultimate_ready() -> bool:
+	return has_ultimate() and _ult_cd <= 0.0
+
+
+## O 键大招。成功返回 true：耗 ULT_MANA 法力、进 ULT_COOLDOWN 冷却；失败（没大 / 冷却中 / 死亡 / 没蓝）返回 false 且不进冷却。
+func cast_ultimate() -> bool:
+	if not has_ultimate() or _ult_cd > 0.0:
+		return false
+	if GameState.dead or GameState.unconscious:
+		return false
+	if not GameState.spend_mana(ULT_MANA):
+		return false
+	match hero_id:
+		"shark":
+			_shark_ultimate()
+		"skeleton":
+			_skeleton_ultimate()
+		"mud":
+			_mud_ultimate()
+		"flame":
+			_flame_ultimate()
+		"frost":
+			_frost_ultimate()
+		_:
+			return false
+	_ult_cd = ULT_COOLDOWN
+	changed.emit()
+	return true
+
+
+## 鲨鱼娘「怒海狂涛」：朝前方放一道水属性光波（150 伤害、射程 24m、宽 4m、击退 8）。
+## 施放即把状态拉回来：含氧量补到至少 65（只补不扣），酸碱度中和到 50。
+func _shark_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	UltWave.spawn(player.global_position, dir, Elements.Kind.WATER,
+			SHARK_ULT_DAMAGE * PlayerEffects.damage_scale(), SHARK_ULT_RANGE,
+			SHARK_ULT_WIDTH * 0.5, SHARK_ULT_KNOCKBACK, UltWave.WATER_TEX)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
+	add("oxygen", maxf(0.0, SHARK_ULT_OXY_FLOOR - value("oxygen")))
+	add("ph", SHARK_ULT_PH_RESET - value("ph"))
+
+
+## 骷髅人「骨刺风暴」：朝前方放一道风属性光波（(105 + 骨密度×0.5) 伤害、射程 22m、宽 3.6m、击退 7）。
+## 光波首次命中敌人时骨密度 +8（上限 100；没打中就不回骨）。
+func _skeleton_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	var power := SKELETON_ULT_DAMAGE + value("bone_density") * SKELETON_ULT_BONE_SCALE
+	UltWave.spawn(player.global_position, dir, Elements.Kind.WIND,
+			power * PlayerEffects.damage_scale(), SKELETON_ULT_RANGE,
+			SKELETON_ULT_WIDTH * 0.5, SKELETON_ULT_KNOCKBACK, UltWave.BONE_TEX,
+			Callable(self, "_on_skeleton_ult_hit"))
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
+
+
+func _on_skeleton_ult_hit() -> void:
+	add("bone_density", SKELETON_ULT_BONE_GAIN)
+
+
+## 泥人「沼潮迸发」：以自己为圆心 8m 水属性 110 范围攻击；
+## 命中至少一敌额外回泥 25（只回一次，add 自带 0~100 封顶）。Q 的泥沼逻辑完全独立。
+func _mud_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var element := Elements.Kind.WATER
+	var hits := 0
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not enemy.has_method("take_damage"):
+			continue
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
+		if offset.length() > MUD_ULT_RADIUS:
+			continue
+		var push := offset.normalized() if offset.length() > 0.001 else Vector3.ZERO
+		var kind: Variant = enemy.get("element")
+		var defender: int = kind if kind != null else -1
+		var damage := MUD_ULT_DAMAGE * PlayerEffects.damage_scale() \
+				* Elements.effectiveness(element, defender)
+		enemy.take_damage(damage, push, MUD_ULT_KNOCKBACK,
+				Elements.effectiveness_color(element, defender))
+		hits += 1
+	if hits > 0:
+		add("mud", MUD_ULT_MUD_GAIN)
+	if player.get_parent() != null:
+		UltGroundFx.spawn(player.global_position, Vector3.FORWARD, MUD_ULT_RADIUS, MUD_ULT_TEX)
+	EventBus.camera_shake_requested.emit(0.4, 0.28)
+
+
+## 火焰人「熔岩扇爆」：朝最近敌人（无敌人时当前朝向）前方 120°、半径 12m 火属性 180 带击退；
+## 扇形外的侧边和背后不命中。
+func _flame_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	var element := Elements.Kind.FIRE
+	var cos_limit := cos(deg_to_rad(FLAME_ULT_HALF_DEGREES))
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var enemy := node as Node3D
+		if enemy == null or not enemy.has_method("take_damage"):
+			continue
+		if enemy.has_method("is_dead") and enemy.is_dead():
+			continue
+		var offset := enemy.global_position - player.global_position
+		if PlayerEffects.swimming:
+			offset.z = 0.0
+		else:
+			offset.y = 0.0
+		var distance := offset.length()
+		if distance > FLAME_ULT_RADIUS:
+			continue
+		if distance > 0.001 and dir.dot(offset / distance) < cos_limit:
+			continue
+		var push := offset.normalized() if distance > 0.001 else dir
+		var kind: Variant = enemy.get("element")
+		var defender: int = kind if kind != null else -1
+		var damage := FLAME_ULT_DAMAGE * PlayerEffects.damage_scale() \
+				* Elements.effectiveness(element, defender)
+		enemy.take_damage(damage, push, FLAME_ULT_KNOCKBACK,
+				Elements.effectiveness_color(element, defender))
+	if player.get_parent() != null:
+		UltGroundFx.spawn(player.global_position, dir, FLAME_ULT_RADIUS, FLAME_ULT_TEX)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
+
+
+## 冰人「冰川裂锋」：沿用 UltWave 的冰属性直线光波（140 伤害、长 26m、宽 5m、强击退 10）。
+func _frost_ultimate() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		return
+	var dir := _ult_direction(player)
+	UltWave.spawn(player.global_position, dir, Elements.Kind.ICE,
+			FROST_ULT_DAMAGE * PlayerEffects.damage_scale(), FROST_ULT_RANGE,
+			FROST_ULT_WIDTH * 0.5, FROST_ULT_KNOCKBACK, UltWave.FROST_TEX,
+			Callable(), true)
+	EventBus.camera_shake_requested.emit(0.45, 0.3)
+
+
+## 光波方向：优先朝 ULT_AIM_RANGE 内最近的敌人（X/Y 或 X/Z 平面距离）；没有敌人就朝玩家当前朝向
+## （施法器 `_facing`）；再没有就 +X。
+func _ult_direction(player: Node3D) -> Vector3:
+	var swim := PlayerEffects.swimming
+	var best: Node3D = null
+	var best_d := ULT_AIM_RANGE
+	for node in get_tree().get_nodes_in_group("enemy"):
+		var e := node as Node3D
+		if e == null or not e.has_method("take_damage"):
+			continue
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		var off := e.global_position - player.global_position
+		if swim:
+			off.z = 0.0
+		else:
+			off.y = 0.0
+		var d := off.length()
+		if d < 0.01 or d >= best_d:
+			continue
+		best_d = d
+		best = e
+	if best != null:
+		var aim := best.global_position - player.global_position
+		if swim:
+			aim.z = 0.0
+		else:
+			aim.y = 0.0
+		if aim.length() > 0.001:
+			return aim.normalized()
+	var caster := player.get_node_or_null("SpellCaster")
+	if caster != null:
+		var f: Variant = caster.get("_facing")
+		if f is Vector3:
+			var dv: Vector3 = f
+			if swim:
+				dv.z = 0.0
+			else:
+				dv.y = 0.0
+			if dv.length() > 0.001:
+				return dv.normalized()
+	return Vector3.RIGHT
 
 
 # ── 钩子：给别的系统读 ─────────────────────────────────────────────────
@@ -611,6 +934,7 @@ func cast_decay() -> bool:
 	var player := get_tree().get_first_node_in_group("player") as Node3D
 	if player != null:
 		SkillRing.spawn(player.global_position, DECAY_RADIUS, Color(0.46, 0.72, 0.38))
+		SkillFx.spawn(player.get_parent(), player.global_position, "decay")
 		# 顺手腐化一圈 —— 伤害很低，纯粹是"压场"
 		for node in get_tree().get_nodes_in_group("enemy"):
 			var enemy := node as Node3D
@@ -621,7 +945,8 @@ func cast_decay() -> bool:
 			if off.length() > DECAY_RADIUS:
 				continue
 			var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-			enemy.take_damage(DECAY_DAMAGE, push, 0.5, Color(0.5, 0.8, 0.4))
+			enemy.take_damage(DECAY_DAMAGE * PlayerEffects.temple_damage_scale(),
+					push, 0.5, Color(0.5, 0.8, 0.4))
 	changed.emit()
 	return true
 
@@ -639,7 +964,7 @@ func status_text() -> String:
 		return " · ".join(bones)
 	if hero_id == "shark":
 		var sea: PackedStringArray = []
-		if _severity("oxygen", true) > 0.0:
+		if _high_oxygen_severity() > 0.0:
 			sea.append("气泡病")
 		elif _severity("oxygen", false) > 0.0:
 			sea.append("缺氧")

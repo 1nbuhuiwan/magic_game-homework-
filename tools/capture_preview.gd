@@ -39,6 +39,6 @@ func _process(_delta: float) -> void:
 	var pitch := PITCHES[_shot]
 	if _rig != null:
 		_rig.rotation_degrees = Vector3(pitch, _base_yaw, 0.0)
-	get_viewport().get_texture().get_image().save_png("res://docs/pitch_%d.png" % int(pitch))
+	get_viewport().get_texture().get_image().save_png("res://docs/screenshots/pitch_%d.png" % int(pitch))
 	print("captured pitch %s" % pitch)
 	_shot += 1

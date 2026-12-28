@@ -90,6 +90,11 @@ USER_DIR=""
 if [ "${TEST_KEEP_STATE:-0}" != "1" ]; then
 	USER_DIR="$("${GODOT_BIN}" --headless --path "${ROOT}" res://tests/support/user_dir.tscn 2>/dev/null \
 		| sed -n 's/^USER_DIR=//p' | tail -1)"
+	if [ -z "${USER_DIR}" ]; then
+		echo "拿不到 user:// 路径：测试隔离会失效（会读写你本机真实存档）。" >&2
+		echo "确认 res://tests/support/user_dir.tscn 能跑；或 TEST_KEEP_STATE=1 明确关掉隔离。" >&2
+		exit 2
+	fi
 fi
 STATE_FILES="save_slot_01.json save_slot_02.json save_slot_03.json temple_progress.json"
 
@@ -183,9 +188,10 @@ run_godot() {
 		fail=1
 		echo "  ✗ ${name}：没有输出任何 TEST 行（场景没跑起来？看 ${log}）" >&2
 	fi
-	if [ "${code}" -ne 0 ] && [ "${fail}" -eq 0 ]; then
-		# 退出码非 0 但没有断言失败：通常是场景自己崩了
-		grep -E 'SCRIPT ERROR|ERROR:' "${log}" | head -3 >&2
+	if [ "${code}" -ne 0 ] || grep -q "SCRIPT ERROR:" "${log}"; then
+		echo "  ✗ ${name}：引擎退出码 ${code} 或脚本运行错误" >&2
+		fail=$((fail + 1))
+		grep -A1 -E 'SCRIPT ERROR:' "${log}" | head -12 >&2
 	fi
 
 	total_pass=$((total_pass + pass))
@@ -241,6 +247,7 @@ run_python() {
 	else
 		printf '  %-24s FAIL %3d  %3ds\n' "${name}" "${count}" "${secs}"
 		grep -E '^(FAIL|ERROR|AssertionError|[A-Za-z]*Error)' "${log}" | sed 's/^/      /' | head -10
+		total_fail=$((total_fail + 1))
 		failed_names+=("${name}")
 	fi
 }
@@ -262,7 +269,7 @@ for p in "${py_suites[@]}"; do
 done
 
 echo ""
-if [ "${UPDATE}" = "1" ]; then
+if [ "${UPDATE}" = "1" ] && [ "${total_fail}" -eq 0 ]; then
 	{
 		echo "# 每个套件期望的断言条数。"
 		echo "# 改了测试就重跑: tests/run.sh --update-baseline"

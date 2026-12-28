@@ -23,14 +23,14 @@ make ci            # 静态检查 + 全量测试，必须全绿（改了测试�
 ## 改键位 / 改界面
 
 - 改键位：**测试 `input_map_test` 的红 → 改 `project.godot` → 改 README 操作表**，三步一起提交。
-- 改 UI：先看 [docs/UI美术标准.md](docs/UI美术标准.md)；尺寸/9-slice/圆心这类硬约束写在里面。
+- 改 UI：先看 [docs/UI美术标准.md](docs/art/UI美术标准.md)；尺寸/9-slice/圆心这类硬约束写在里面。
 
 ## 改场景与美术
 
-- 写代码前读 [docs/技术约定.md](docs/技术约定.md)：广告牌、alpha cut、阴影 cull、
+- 写代码前读 [docs/技术约定.md](docs/tech/技术约定.md)：广告牌、alpha cut、阴影 cull、
   "走人的平面上别摆 y>0 的薄板"这些坑都记在那儿。
 - 美术标准见 [docs/](docs/README.md#美术标准)；新素材入库前按
-  [docs/skills/godot-pixel-asset-acceptance/](docs/skills/godot-pixel-asset-acceptance/) 走一遍验收。
+  [docs/skills/godot-pixel-asset-acceptance/](docs/tech/skills/godot-pixel-asset-acceptance/) 走一遍验收。
 
 ## 术语：一项工作只用一种说法
 

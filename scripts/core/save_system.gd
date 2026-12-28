@@ -51,13 +51,24 @@ func save_game(slot: int = 1) -> Error:
 		"level": _collect_level(),
 		"player": _collect_player(),
 	}
-	var file := FileAccess.open(_slot_path(slot), FileAccess.WRITE)
+	# **原子写**：先写 .tmp，成功后再 rename 覆盖正式档。
+	# 直接覆写的话，写到一半崩溃会把旧存档也毁掉（审查 M5）。
+	var final_path := _slot_path(slot)
+	var tmp_path := final_path + ".tmp"
+	var file := FileAccess.open(tmp_path, FileAccess.WRITE)
 	if file == null:
 		var err := FileAccess.get_open_error()
 		push_error("存档写入失败：%s" % error_string(err))
 		return err
 	file.store_string(JSON.stringify(payload, "\t"))
 	file.close()
+	var abs_final := ProjectSettings.globalize_path(final_path)
+	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
+	var rename_err := DirAccess.rename_absolute(abs_tmp, abs_final)
+	if rename_err != OK:
+		push_error("存档改名失败：%s" % error_string(rename_err))
+		DirAccess.remove_absolute(abs_tmp)
+		return rename_err
 	game_saved.emit()
 	return OK
 
@@ -74,11 +85,11 @@ func load_game(slot: int = 1) -> bool:
 	var raw := file.get_as_text()
 	file.close()
 
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parser := JSON.new()
+	if parser.parse(raw) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		load_failed.emit("存档内容不是合法 JSON。")
 		return false
-	var data: Dictionary = parsed
+	var data: Dictionary = parser.data
 	if int(data.get("version", 0)) != SAVE_VERSION:
 		load_failed.emit("存档版本不匹配（需要 %d）。" % SAVE_VERSION)
 		return false
@@ -118,10 +129,10 @@ func checkpoint_level(slot: int = 1) -> int:
 		return -1
 	var raw := file.get_as_text()
 	file.close()
-	var parsed: Variant = JSON.parse_string(raw)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parser := JSON.new()
+	if parser.parse(raw) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return -1
-	var state: Variant = (parsed as Dictionary).get("state", {})
+	var state: Variant = (parser.data as Dictionary).get("state", {})
 	if typeof(state) != TYPE_DICTIONARY:
 		return -1
 	return int((state as Dictionary).get("level", -1))

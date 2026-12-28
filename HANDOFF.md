@@ -1,5 +1,7 @@
 # 交接文档 · 2026-10-09
 
+> 新接手项目的人请先读 [docs/process/交接文档.md](docs/process/交接文档.md)；本篇是逐日工作流水账。
+
 > **历史文档（2026-11-21 前后的记录，仅作过程留档）**：术语与现状以 [GLOSSARY.md](GLOSSARY.md) 和 [README](README.md) 为准；文中出现的旧称（主法师 / 祝福法师 / 新森林 / 自检 / 沼泽 / 神殿 等）对照 GLOSSARY 的「术语迁移」。
 
 上一个对话（"讨论2.5D魔法割草游戏设计"）因为历史里塞了 170 张全尺寸截图、
@@ -835,3 +837,589 @@ cd /Users/Admin/Documents/codex_game
 - README 拆成入口 + 设计/工程文档：`docs/设计说明.md`（数值/技能/怪物）、
   `docs/技术约定.md`（2.5D 场景与美术约定）、`docs/路线图.md`；新增 `docs/README.md` 文档导航。
 - 新增 `Makefile`（run / import / test / baseline / shots）、`CONTRIBUTING.md`、`.gitignore` 补齐。
+
+---
+
+## 2026-11-30 出战信息搬到角色头顶
+
+- 用户要求：把左下角那两行字（「出战：炎之微精灵 Lv.1」「燃火弹 · 温度耐受+6 湿度耐受−5」）
+  **除了操作提示**，都放到角色头顶，并优化排版。
+- 新增 `scripts/ui/player_nameplate.gd`，挂在 `scenes/player/player.tscn` 的 `Nameplate` 节点上
+  （y=2.15，在 2.0 高的精灵头顶之上）：
+  - 两行各自一个 `Label3D`：第一行「加护名　Lv.N」（字号 72，用元素色提亮 34%），
+    第二行「法术　·　耐受加成」（字号 44，米白）；都 billboard + `no_depth_test`（树挡不住），
+    深色描边保证在土路/草地都能读，pixel_size 0.0055。
+  - 数据只读单例：`Mage` + `GameState.level` + `MageData.summary()`；接
+    `Mage.active_changed / acquired_changed / loadout_changed` 和 `EventBus.player_leveled_up`。
+  - 「加护 N」只在**已有额外元素**（N>1）时显示，开局不占地方。
+- `hud.gd` 删掉 `_mage_line`（字段 / 创建 / `_refresh_mage_line` / 三处空壳信号处理），
+  左下角只留**状态行 + 操作提示**（`K 普攻 · J 元素` 这类要边看边按的信息）。
+- `MageData.summary()` 数字前补空格：「温度耐受 +6」而不是「耐受+6」（负号用 −）。
+- 自检：`forest_level_test` +7 条（信息牌存在 / 两行 / 第一行含加护名+Lv / 第二行含法术名 /
+  在头顶 y>1.5 / 换加护时跟着变 / 操作提示仍在 HUD），现 **37 条**；全量 656 条 0 FAIL。
+- 文档：`docs/设计说明.md` 的 HUD 布局改成当前版（并修掉旧的 X/C/V 键位表 → N/M/I）；
+  `docs/UI美术标准.md` 坐标表补「头顶信息牌」、删掉旧的「法师/状态行 430×52」；
+  `docs/森林新版.png` 换成本轮截图。
+
+---
+
+## 2026-12-02 森林改为随机生成（路 + 林带 + 空气墙）
+
+用户给了草图：黑框只是生成范围，真正的地图是**沿黄线长出来的异形林地**；
+蓝点出生、黑点终点，两点在框的两侧；地图做大、边缘加空气墙，走到墙边不要看到地图边缘。
+反馈一轮之后定稿：**路要宽 3~5 倍**、**森林的走势要跟路一样**（不是圆）、**路必须曲折**。
+
+- 新增 `scripts/world/forest_map.gd`（纯数据生成器，给定种子结果完全一样）：
+  - **先定路线**：三层正弦叠加（1.4 / 2.8 / 5.2 个周期），横向振幅约 ±0.13 个地图高 →
+    反复摆动、x 单调；采样成折线给遮罩/殿堂用。
+  - **林带沿路线长**：按"到中心线的垂直距离"判格子——路面（22 米宽）内是 PATH，
+    路面到 `band_half`（路 + 13~30 米，沿路随机起伏）是 FOREST，再外面是 OUTSIDE；两端收口。
+  - 河：中段竖向切一刀（宽 14~20 米），桥架在路线过河点的 z，桥面 18 米深。
+  - 出生点/终点：框的左右两端，`route_z()` 定高度；殿堂贴路两侧、护法者在终点前、宝箱在林带边缘。
+  - 树：林带内 3 格一株、越靠边缘越密；林带外再补一圈树墙。
+  - 遮罩：**逐列**画（列内上下边界跟路线走），0.5 米一个像素，所以边缘平滑；颜色即地形
+    （绿=林地、白=路、蓝=河、品红=桥、黑=区域外）。
+- `scenes/forest/forest_level.tscn` / `scripts/world/forest_level.gd`：
+  - 理论框 288×168（旧版 200×96），地面四边形再外扩 48 米；旧的手摆美术（ForestArt / 旧水面）全部藏掉。
+  - 空气墙改成沿林带边界一格一格铺（水也是墙，桥除外）；小地图边界 = 林带包围盒。
+  - 刷怪/救人全部改问生成器（`is_walkable` / `is_passable`），水/区域外不刷。
+- `assets/shaders/forest_ground.gdshader`：改成按遮罩颜色分辨地形（桥必须先判，品红也满足"蓝>绿"），
+  区域外压暗成"密林下"，`filter_linear` 让路缘 1~2 像素羽化。
+- `GameState.map_seed`：新开一局摇一个、存进存档；读档/死亡重开用同一个种子 → 同一张地图。
+- 自检：新增 `tests/suites/mapgen_test`（24 条：同种子同图、换种子换图、两点分居两侧、路线单调且曲折、
+  路宽 ≥ 0.8×22 米、林地跟着路走、河/桥位置、刷怪安全性、殿堂/祭坛/宝箱/树的位置、地图变大）；
+  `forest_level_test` 更新到 40 条（开局怪站位、遮罩、小地图边界、无 3D 薄板、捞人）。
+- 文档：`关卡设计手册` §0、`森林环境美术标准` §1.3 改成"随机生成"的规则；
+  截图 `docs/forest_map_ingame.png`、`docs/森林新版.png` 重拍。
+
+---
+
+## 2026-12-02 审修复盘（按外部代码审查报告改）
+
+用户给了一份外部审查（`docs/代码审查报告-2026-12-02.md`），让我分「真 bug / 故意设计」。
+处理结论写在报告末尾的「九、修复台账」，这里只记要点：
+
+- **S1-S8、S10 全修**（战斗死亡三连、处决取消钩子、领域限时减速、CLEARED 读档补门、
+  维度主角读档错位、读档安全区、圣殿减伤双算、HUD 重建泄漏）。
+- **S9 是误判**：森林场景根节点 `Main` 挂的就是 `world.gd`，`Survival.active` / `reset_*` / F5 都正常。
+- **M 组修了 15 条**：M1/M3/M4/M5（原子写）/M6/M7/M8/M9/M10/M12/M16/M17/M18/M21/M23/M24/M29。
+- **不改**：M13（手动普攻语义）、M15（幻影本来就该半透明）、单槽位/无对象池等设计取舍。
+- **暂缓**：M2（vitality 接上=改数值平衡）、M11（竞技场已退役）、M14/M19（性能）、
+  M20（圣殿存档）、M22（缺美术边框）、M25/M26/M27/M28（工具分类/本地脚本/场景 uid）。
+
+工程侧：新增 `tests/suites/combat_regression_test`（15 条，真关卡真帧）；`save_system_test` 26 条、
+`dimension_flow_test` 25 条、`mapgen_test` 24 条；全量 **704 条 / 16 个 Godot 套件 + 1 个 Python 套件**。
+`make check` 全绿（含术语/文档引用/风格/脚本编译）。
+
+---
+
+## 2026-12-05 护法祭坛：活神像守关 + 圣殿门前两个选项
+
+用户要求：沿途设护法的祭坛；进入范围后已刷的怪自动退到视线外消失、护法现身；打完才放行；
+三位护法全打完本关结束；圣殿门前交互给两个选项（进圣殿 / 回选关界面并标记森林已通关）；
+护法要是"活的神像"，并且**出一版完整美术设计（形象 + 攻击特效）**。
+
+**美术**（`docs/护法美术标准.md` + `tools/gen_guardian.py`）：
+- 形象：一块风化的深灰蓝石碑，方正面具 + 两道竖眼缝（元素色）、胸口菱形符文核心、
+  两只悬空石拳（比头大）、脑后残缺石环、没有腿（石裙悬浮）。"活"在：眼缝会眨、符文呼吸、石屑掉落。
+- 112×112 / 12 FPS / 脚底锚点 96 行；idle 4、move 6、attack 6、special_slam 6、special 6、hurt 2、death 6、spawn 4（40 张帧）。
+- 三招分镜（含特效）：① 掌击（两段扇形 + 弧光）② 砸地（预警圈 0.75s → 冲击波环 6 帧）③ 符文射线（法阵 4 帧蓄力 → 贴地锥形光束）。
+  阶段二（HP<50%）：裂纹变亮、出手 -30%、射线两连发。
+- 特效资源 `assets/sprites/fx/guardian/`（14 张）；运行时由 `scripts/fx/guardian_fx.gd` 拼节点，全部贴地 y≤0.1、用完自毁。
+- 帧契约已加进 `monster_contract_test`（guardian 一行，112×112）。
+
+**玩法**：
+- `scripts/enemies/guardian_idol.gd`（+ `scenes/enemies/guardian.tscn`）：extends EnemyBase，
+  重写 `_update_movement` 跑三招状态机，关掉接触伤害；死亡留碎石堆贴花；挂 boss 组（HUD 血条）。
+- `scripts/world/guardian_shrine.gd`：进入范围（layer 2）→ 升符文屏障（横跨林带）→ 召唤护法 → 监听死亡；
+  屏障是 StaticBody3D，平时不挡人不可见。
+- `forest_map.gd` 的 `guardians` 改成**路中间**三处（34%/60%/82%），屏障才拦得住；
+  `forest_level.gd` 加护法进度、护法战期间停刷怪、三道全清 `_gate.unlock()`、`current_guardian()` 给 HUD。
+- `temple_gate.gd`：没清完时提示还差几位；解锁后交互弹两个选项
+  （`DialogueBox.show_choices` 新能力，数字键/鼠标点选）。
+- 选"还有些东西没看到"→ `TempleProgress.mark_cleared("forest")` + 回选关界面；
+  选关界面给已通关的维度挂"已通关"徽记（`dimension_menu.gd`）。
+- HUD：森林里护法战时顶上显示"护法 · 石卫·燧" + 血条。
+
+**自检**：`tests/suites/guardian_arena_test`（31 条：三座祭坛位置/名字/元素、进入范围退怪 + 屏障 + 现身、
+护法战不刷怪、三招有特效且掉血、阶段二、打倒放行、三道全清开门、门前两个选项、选项二标记已通关）。
+`mapgen_test` 25 条、`monster_contract_test` 365 条；全量 **803 条 / 17 个 Godot 套件**，`make check` 全绿。
+
+**已知限制**：森林关卡还没有 to_dict/from_dict，护法进度不进存档——中途 F5 再读档会回到"三位护法都站着"；
+地图种子会保留（同一张图）。
+
+### 2026-12-05 修：左下角微精灵头像被"盖住"
+
+用户报左下角显示微精灵图标的地方被什么东西盖住了。查下来不是遮挡：
+`c263771`（出战信息搬到头顶）删 `_on_loadout_changed` 时，把
+`_portrait.texture = .../portrait_<属性>.png` 那句一起删了，之后没人再给头像赋贴图 ——
+只剩头像框 + 经验环的深色轨道 + 血条，看起来就像被一块暗色圆盘盖住。
+
+- `hud.gd` 新增 `_refresh_portrait()`：按当前出战微精灵的法术属性取
+  `portrait_fire/ice/wind/arcane.png`；建头像时刷一次，`Mage.loadout_changed` /
+  `active_changed` 时跟着换。
+- `forest_level_test` +2 条（头像有贴图、贴图尺寸正常）。
+
+### 2026-12-05 实装护法外部美术（guardian_assets_v1）
+
+用户给了 `guardian_assets_v1.zip`（112×112×40 帧 × 火/霜/风 三套 + 特效三套），替换掉之前脚本生成的那版：
+
+- 资源：`assets/sprites/monsters/guardian/{,frost/,wind/}`、`assets/sprites/fx/guardian/{,frost/,wind/}`；
+  `tools/gen_guardian.py` 删除（避免再跑一次把交付图覆盖掉）。
+- 代码：`EnemyBase` 新增 `sprite_variant` + `tint_sprite`；`GuardianIdol` 按元素设变体、
+  关掉元素染色（交付立绘自带配色）；`GuardianFx` 全部接受 `variant`，缺图回落根目录。
+- 表现修正：冲击波/预警圈/碎石堆改成**平铺**（交付的环是地面环，billboard 立起来只剩半圈）；
+  护法阴影 3.6 → 3.0m；HUD 的护法 toast 从"战斗后续接入"改成"护法现身：XXX"。
+- 自检：`guardian_arena_test` 31 → 39 条（三套立绘目录、霜/风特效齐全）；
+  `monster_contract_test` 365 条照旧全过（帧数/尺寸没变）。
+
+### 2026-12-05 修：护法脚下"半张另一帧的贴图"
+
+用户报护法下面还有半截别的贴图。查下来是**交付帧的切片溢出**：112×112 的帧按网格从拼版切，
+很多帧最底下一行带着下面那一格雕像的头顶/光环（y≥109、x 51~70）。
+
+- 新增 `tools/fix_guardian_bleed.py`：最大连通域当身体，其余**离上/下边不足 2 行**的连通域清透明；
+  三套变体一起跑、幂等，共清约 11.6 万像素（第一版只清了下面，受击帧上面还留着上一格的裙摆）。
+- 帧尺寸/帧数没变，`monster_contract_test` 365 条照旧；`docs/护法美术标准.md` §8.2 记了这条，
+  并给美术留了反馈（导出留 2~3 行安全边）。
+
+### 2026-12-05 护法美术 v2（修"不该出现的分割"）
+
+美术重新交付 `guardian_assets_v1 (1).zip`：去掉邻格溢出、立绘裁紧到 112×112（雕像基本占满画布）。
+
+- 资源整体覆盖（120 帧 + 三套特效），`tools/fix_guardian_bleed.py` 删除（v2 不需要清洗）。
+- 立绘裁紧后同样 `pixel_size` 会显得更大：护法场景保持 0.024，实际约 2.6m 高、脚底贴地。
+- 帧数/尺寸/目录结构不变，`monster_contract_test` 365 条、`guardian_arena_test` 39 条照旧全过。
+
+### 2026-12-05 护法美术 v2 收尾：death 帧导出错行
+
+v2 的 `death_02..05` 是站立姿势（对照全动作表确认，火/霜/风三套都一样），死亡动画会先塌成碎石再站起来。
+处理：`GuardianIdol._ready()` 里裁掉 death 的第 3 帧以后（只留闪白 → 碎石两帧），
+`monster_contract_test` 的 guardian 契约改成 `death: 2`；已写进美术标准 §8.2 作为待补项
+（美术补正确的碎石沉降帧后，把裁剪去掉、契约改回 6）。
+
+---
+
+## 2026-12-06 四处魔法殿堂 + 四位护法 + docs 分类
+
+读飞书知识库（研发部门 / 关卡设计 / 背景故事 三个空间）后，按原文《森林.docx》把森林对齐了设计：
+
+**docs 分类**（每个品类一个文件夹）：
+```
+docs/design/   策划：游戏说明、关卡设计手册、机制、路线图、立项/需求/可行性、reppit 调研
+docs/art/      美术标准：角色、怪物、森林环境、UI、AI 生图、全身帧流程
+  art/guardians/  护法总则 + 树木 / 高阶魔法 / 灵魂 / 不死（四份）
+  art/halls/      魔法殿堂美术标准（树 / 河 / 动物 / 秘法 四座）
+docs/tech/     技术约定、开发指南、调试、adr、demo、skills
+docs/process/  打包、飞书同步
+docs/history/  旧版美术标准、退役 3D 方案、实验报告
+docs/reviews/  代码审查、怪物/UI 评审
+docs/screenshots/  所有截图（make shots 写这里）
+```
+链接全部重算过；`tools/check_docs.py` 的索引规则放宽到"文件夹被列出即可"；AGENTS/README/CONTRIBUTING/GLOSSARY 同步。
+飞书同步工具（`tools/feishu_docs.py`）的默认清单换成新路径，并加上护法四份 + 殿堂那份。
+
+**玩法**：
+- `ForestPowers` 单例（树/河/动物/秘法），四处殿堂 `interact()` 各给一种；圣殿门 = 四力集齐 + 四护法全倒。
+- 四位护法各自独立的"可击杀条件"：
+  - 树木护法：每 5s 偷一张法术（`SpellBook.silence_random`），第 3 次枯死 8s（伤害 ×2.5）；
+  - 高阶魔法护法：非空档免疫，每次大招收招后 5s 法力空档（×2.5）；
+  - 灵魂护法：默认隐身不可打，森林主角 **Q 净化咒** 照出 6s（×1.5）；
+  - 不死护法：血空即再生，必须引到"飞升者住所"结界圈里和玩家一起待着 → 闭门才真死。
+- 森林 Q = 净化咒（清负面 + 解除法术沉默 + 照亮灵魂护法），20s 冷却。
+- 生成器：四处护法祭坛（26%/46%/66%/86%）；殿堂仍是四处（18/38/58/78%）。
+- 美术：四护法/四殿堂的**标准已出**，实机暂用石卫立绘占位（元素色区分），等美术按标准交付。
+
+**自检**：`guardian_arena_test` 重写为四殿堂 + 四护法（30 条）；`mapgen_test` 四祭坛；全量 **800 条 / 17 套件**；`make check` 全绿。
+
+### 2026-12-07 四位护法美术实装（guardians4_assets_v1）
+
+交付包 = 四套 112×112×40 帧 + 四套专属特效（tree/archmage/soul/undying），和四份美术标准的资源清单一一对应。
+
+- 资源：`assets/sprites/monsters/guardian_{tree,archmage,soul,undying}/`、`assets/sprites/fx/guardian/{tree,archmage,soul,undying}/`。
+- 场景：四个护法场景的 `monster_id` 改成各自的立绘目录；`GuardianIdol` 只对旧"石卫"套用 frost/wind 变体与 death 裁剪。
+- 特效：`GuardianFx.themed()` 新接口，按 `fx_theme` 播专属特效 —— 树木（steal_beam / wither_leaves）、
+  高阶魔法（mana_gap_ring）、灵魂（purify_burst）、不死（regrow / seal_ring / door_close）。
+- 契约：`monster_contract_test` 加四行（112×112、8 个动作），全量 629 条。
+
+### 2026-12-07 修：圣殿门交互崩溃（加固 + 测试）
+
+用户报"打完之后与圣殿门交互会崩溃"。本地在 headless/窗口两种模式下都没能复现崩溃，
+但顺藤摸到三处真实隐患并修掉：
+
+- `GuardianFx` 里 `SpriteFrames.new()` 在 Godot 4.7 自带 `default` 动画，`add_animation("default")`
+  会刷 `ERROR: SpriteFrames already has animation 'default'`（冲击波/法阵/主题特效每次触发都刷）；
+  改成先 `has_animation` 判断。
+- 门选项回调从匿名 lambda 改成命名方法 `_on_choice()`，并用 `call_deferred` 切场景 ——
+  不在被释放的按钮 `pressed` 信号里直接换场景（这是最常见的"对象已释放"崩溃）。
+- `DialogueBox._pick()` 加连点保护：数字键 + 鼠标同时触发只认第一次（否则会切两次场景）。
+- 顺手修了刷怪兜底：某些随机种子下 64 次采样失败会落到"出生点 +6m"，10 只怪全刷脸上；
+  现在兜底按 12/16/20/26/32m 绕圈找，且必须离玩家 ≥ 12m。
+
+新增 `tests/suites/temple_gate_choice_test`（9 条）：用 holder 当 current_scene，
+真跑两遍"集力+清护法 → 按 F → 选①进圣殿 / 选②回选关界面并标记森林已通关"。
+全量 1077 条 / 18 个 Godot 套件，`make check` 全绿。
+
+### 2026-12-07 圣殿门崩溃的真正原因：DialogueSystem.say 不存在
+
+用户复现报错：`Invalid call. Nonexistent function 'say' in base 'Node' (dialogue_system.gd)`。
+`temple_gate.interact()` 在"门还锁着"的分支里调了 `DialogueSystem.say(...)`，但这个单例只有
+`start(dialogue_id)`（台词都在 json 里），根本没有 `say` → 一按 F 就抛错。
+
+- 给 `DialogueSystem` 补了 `say(speaker, text)`：临时一句话，走 `line_shown` → `advance()` → `dialogue_finished`，
+  不用建 json（这类系统提示不该占台词表）。
+- `temple_gate_choice_test` 加 4 条：刚进关卡门锁着 → 提示还差什么 → 按 F 弹提示不崩 → 提示能关掉。
+- 顺手用脚本扫了一遍所有单例的方法调用，确认没有第二个"调不存在的方法"。
+
+### 2026-12-07 补：护法祭坛"开局误触"（森林测试偶发 0 只怪）
+
+调试中发现另一个偶发问题：关卡 `_ready` 期间玩家可能还在默认位置，祭坛 Area3D 会把它当成
+"踩进范围"，于是开局就把 10 只怪全 retreat 掉（测试里表现为"开局就撒了一批怪 实际 0 只"）。
+
+- 祭坛 `_ready` 先 `monitoring = false`，等 0.6s（玩家摆到出生点后）再开；
+- `_on_body_entered` 加距离校验：只在玩家距离祭坛 ≤ trigger_radius × 1.6 时才认。
+
+### 2026-12-07 补回元素微精灵祭坛
+
+用户报"获得微精灵加护的交互物不见了"。根因：7b5e89d 把"元素殿堂"改造成"魔法殿堂（自然力量）"时，
+`Mage.acquire()` 那条线被整段换掉，森林里就没有再加元素加护的地方了。
+
+- 新增 `scripts/world/spirit_shrine.gd`（元素微精灵祭坛，原 element hall 的实现），
+  `forest_map.gd` 的 `spirits` 四处（10/30/50/70%，路侧 ±4.5m），`forest_level._build_spirits()` 造出来。
+- 两套交互物分工写进 `docs/design/关卡设计手册.md` 与 `docs/art/森林环境美术标准.md`：
+  殿堂 = 自然力量（ForestPowers），祭坛 = 元素加护（Mage.acquire）。
+- `guardian_arena_test` +6 条：四处祭坛、元素顺序、初始微精灵显示"已获得"、交互 1 号祭坛真的多一个加护、重复交互不加。
+
+### 2026-12-07 殿堂 / 祭坛美术实装（含交互演出）
+
+- 新生成器 `tools/gen_halls_shrines.py`（Pillow）：4 张祭坛立绘 96×128、4 套殿堂墙/顶/顶饰贴图、
+  两套 6 帧演出（`fx/shrine/bless_*`、`fx/hall/power_<theme>_*`），共 64 个文件。
+- `spirit_shrine.gd`：改用立绘（元素色晶体），获得加护时播 `BlessingFx.shrine_bless()`（祭坛 + 玩家各一次）。
+- `micro_spirit_hall.gd`：改成 3D 低模 + 像素贴图（墙/顶/门/顶饰/内部光），获得力量时播 `BlessingFx.hall_power()`。
+- 新 `scripts/fx/blessing_fx.gd`：6 帧演出播放器（billboard，播完自毁，组 `blessing_fx` 供测试断言）。
+- 文档：`docs/art/halls/` 补实装与演出分镜（§9/§10）；新增 `docs/art/shrines/元素微精灵祭坛美术标准.md`（含演出分镜）。
+- 测试：guardian_arena_test +6 条（殿堂贴图/顶饰/力量演出、祭坛立绘/加护演出）。
+
+### 2026-12-07 殿堂再出一版 2D（可切换）
+
+用户要求"再做一版 2D 的试试"。殿堂现在两种美术风格共存：
+
+- `hall_<theme>_2d.png` 256×256 整张像素立绘（台基/砖墙/拱门/两窗/两层屋顶/顶饰），
+  `micro_spirit_hall.gd` 新增 `@export var style := "2d"`，`"3d"` 保留原来的低模+贴图搭法。
+- 两版交互、演出（`BlessingFx.hall_power`）完全一致；`_refresh` 对 2D 用整体提亮、对 3D 用门/墙/灯。
+- 测试改成"2D 立绘或 3D 贴图都算有美术"，`guardian_arena_test` 42 条仍全过。
+- 文档：殿堂标准新增 §11（两版对比、结构图、切换方式）。
+
+### 2026-12-07 殿堂定稿 2D：删掉 3D 那版
+
+用户对比后选 2D（"我更喜欢 2d，3d 的标准删除吧"）。
+
+- `micro_spirit_hall.gd` 只剩 2D 立绘路径：删掉 `style` 开关、3D 低模搭法（盒体/屋顶/门/顶饰/贴图材质），
+  保留门口呼吸灯（OmniLight 1.1~1.7）与获得力量的演出。
+- 删掉 3D 贴图资产（`hall_<theme>_wall/roof/ornament.png` 共 12 张），生成器只产 2D 立绘 + 24 张演出。
+- `docs/art/halls/魔法殿堂美术标准.md` 重写成 2D 单版：规格/结构/配色/演出分镜/资源/接线，
+  并在 §7 记下"殿堂允许整张立绘"的约定例外与理由。
+- 2D 打磨：地面阴影 alpha 60→45、屋顶加檐口暗带、门灯呼吸。
+- 测试改成"殿堂必须是 `_2d` 立绘"；全量 1096 条 0 FAIL。
+
+### 2026-12-09 技能特效重构：属性命中粒子 + 团队技能演出
+
+- 新 `tools/gen_skill_fx.py`：6 属性命中粒子（fire/ice/wind/water/dark/arcane × 6 帧 64×64）+
+  3 个技能演出（heal/berserk/burst × 6 帧 96×96）。
+- 新 `scripts/fx/hit_fx.gd`：`HitFx.spawn()` 在命中点播对应元素的粒子，组 `hit_fx`，播完自毁；
+  接进 `magic_projectile._hit_body()`（弹体）和 `spell_book._area_damage()`（范围法术，每个被命中敌人一次）。
+- 新 `scripts/fx/skill_fx.gd`：`SkillFx.spawn()` 播 heal/berserk/burst；
+  `skills.activate()` 里牧师/战士激活时播 heal/berserk，勇者 `_cast_hero()` 播 burst（与 SkillRing 分工：圈给人看范围，演出给人看状态）。
+- 新 `docs/art/fx/技能特效美术规范.md`：帧契约、六属性配色/粒子形状表、三技能分镜、资源清单、接线、禁止事项。
+- 新 `tests/suites/skill_fx_test`（19 条）：四属性弹命中生成对应粒子、三技能激活生成对应演出。
+- 全量 1115 条 / 19 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-09 修：殿堂/祭坛/宝箱泡进河里
+
+用户截图：动物之殿堂一半泡在河里。根因：`_place_landmarks()` 按固定偏移把殿堂摆在路侧，
+没查那块地是不是陆地（河道正好横切时就会中招）。
+
+- 新增 `_roadside_spot(x, off, side, half_x, half_z)`：先按原侧原偏移，不行就缩偏移、换侧、
+  沿路前后挪 6/12/20/32m，全都不行才退回主路（主路一定是陆地）；用 `_fits()` 检查
+  中心 + 四角 + 边中点共 9 个点是否 `is_walkable()`。
+- 殿堂（9×7）、元素祭坛（3.6m）、隐藏宝箱都改走这个函数。
+- `mapgen_test` 加 1 条：连续 12 个种子生成的殿堂/祭坛/宝箱，占地全在陆地上。
+
+### 2026-12-09 实装技能特效资产包 v1
+
+- 美术交付 `skillfx_assets_v1.zip`（54 帧）与《技能特效美术规范》完全一致，直接覆盖
+  `assets/sprites/fx/hits/`（6 元素 × 6 帧 64×64）与 `assets/sprites/fx/skills/`（3 技能 × 6 帧 96×96），
+  代码零改动；交付 README 留档到 `docs/art/fx/技能特效资产包-v1-说明.md`。
+- `tools/gen_skill_fx.py` 降级为占位生成器（重跑会覆盖交付素材，交付后别跑）。
+- 顺手修：`Arch.AURA` 的光环圈以前每帧 spawn 一个 SkillRing（一分钟几百个节点），
+  改成每个光环 1.6 秒最多一个。
+
+### 2026-12-09 技能特效换成资产包 v2
+
+- v2 相对 v1：命中粒子**去掉扩散圆环**（只留闪光 + 粒子飞散），技能演出保留脚下环；
+  判定理由：命中点大环容易和技能范围圈（SkillRing）混淆，视觉噪音大。
+- 54 帧直接覆盖，代码零改动；交付 README 存档 `docs/art/fx/技能特效资产包-v2-说明.md`（v1 说明删除）。
+- 规范 §2 的分镜表同步改成 v2（去掉环的描述），并记录了"为什么去掉环"。
+
+### 2026-12-09 补：主角绝技（I）的特效与规范
+
+用户问"i 技能是没给美术标准吗，怎么没有新特效"——确实漏了：之前只覆盖了属性攻击命中、
+X/C/V 团队技能，**I（hero_skill）** 一直只有范围圈或干脆没有画面。
+
+- 新增 4 套演出（96×96 × 6 帧）：`purify`（森林净化）、`decay`（骨头人骨化衰败）、
+  `oxygenate`（鲨鱼人氧合）、`mud_feast`（泥人泥沼吞噬），生成器 `gen_skill_fx.py`。
+- `SkillFx.IDS` 扩到 7 个；接进 `_purify()`、`cast_decay()`、`cast_oxygenate()`、`cast_mud_feast()`；
+  范围圈（SkillRing / GuardianFx.shockwave）保留，两者分工不变。
+- 规范新增 §8「主角绝技（I 键）」：四位主角的配色、分镜、接线、与范围圈的分工。
+- `skill_fx_test` 扩到 24 条：四个 id 素材各 6 帧、森林按 I 净化真的播 purify。
+
+### 2026-12-10 实装主角绝技特效增量包 v3
+
+- 美术交付 `skillfx_v3_hero_incremental.zip`：purify / decay / oxygenate / mud_feast 各 6 帧（96×96），
+  与规范 §8 逐项一致，直接覆盖之前的占位生成版，代码零改动。
+- 交付说明存档 `docs/art/fx/技能特效资产包-v3-主角绝技-说明.md`；规范 §8 补实装记录。
+- `gen_skill_fx.py` 里这四套仍是占位（重跑会覆盖交付素材）。
+
+### 2026-12-20 接手：收尾背包与武器附魔界面重绘
+
+上一任在 12-16~12-20 之间做了战斗手感（命中停顿/击退/经验球吸附/音效）、战斗 HUD 重绘、
+森林地表更新，并留下了未提交的背包与附魔界面重绘。这次接手验证后收尾：
+
+- `book_ui.gd` 重写 + 新增 `scripts/ui/bag_art.gd`（深蓝底/黄铜边/宝石的自绘装饰层；
+  坐标按 1600×900 写死，与战斗 HUD 同配色）；B 开背包、R 切换出战位、Esc 逐层返回；
+  武器附魔面板 1040 宽、按卷轴行数取高（596/718/840），3 个附魔槽；
+- `tests/suites/shop_enchant_test.gd` 扩到 84 条：祝福、出战位与附魔槽装卸、满栏提示、
+  悬停/焦点详情、全库存边界、逐层退出、施法与存档往返；
+- README / 玩法教学 / 游戏说明 / UI 美术标准 §3.8/§3.9 / GLOSSARY 同步；重拍
+  `docs/screenshots/bag_case.png`、`weapon_enchant.png`；
+- 全量 1217 条 / 21 个 Godot 套件 + 2 个 Python 套件 0 FAIL；`make check` 全绿。
+
+### 2026-12-20 沙漠维度：3 分钟 + 机器人精英 + 大 BOSS「铁骸巨像」
+
+用户要求：沙漠的精英怪做成机器人（类似森林护法），地图用旧的，机制沿用原版，一局 3 分钟，
+每 30 秒一只精英，最后来一个大 BOSS（不用熊）。
+
+- 新关卡脚本 `scripts/world/desert_level.gd`（extends dimension_level，`scenes/world/desert_level.tscn` 复制旧场景）：
+  180 秒；第 30/60/90/120/150 秒各一只精英（盾卫→重炮→割裂→爆裂→强化盾卫，power_scale 1.0→1.6）；
+  3:00 小怪与未死精英退场，BOSS 登场；BOSS 死 → 清空 + 圣殿门 + 通关标记；存档多记 elite_index / elite_timer / boss_health。
+- 四位机器人精英（各有杀法）：`robot_shield`（正面 25%，绕侧背；盾撞后硬直）、`robot_cannon`（平时 35%，蓄力 220%）、
+  `robot_blade`（过热 240%）、`robot_bomb`（引信烧完前打掉就不炸）；大 BOSS `boss_robot`「铁骸巨像」
+  （重踏 / 炮幕 / 冲锋，半血二阶段）。新基类 `robot_elite.gd`。
+- 新美术：`tools/gen_desert_robots.py` 生成 4 精英 × 40 帧（112×112）+ BOSS × 40 帧（144×144）+ 炮弹 `robot_shell.png`；
+  标准 `docs/art/robots/沙漠机器人美术标准.md`。
+- HUD：沙漠有活着的精英时顶部显示「精英 · 名字」+ 血条，BOSS 阶段显示「BOSS · 铁骸巨像」+ 血条；
+  `dimensions.gd` 的 `level_scene()` 把沙漠指向新关卡；维度菜单统一走 `level_scene()`；DebugMode 同步。
+- 测试：新 `desert_test`（54 条：时长/精英节奏与顺序/强度/不贴脸/四种杀法倍率/自爆不炸/BOSS 流程/存档）+
+  `monster_contract_test` 加 5 行（964 条）+ `dimension_flow_test` 沙漠场景断言改 DesertLevel。
+- 全量 1606 条 / 22 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-21 沙漠打完 BOSS 后的圣殿门：和森林一样两个选项
+
+- 根因：`temple_gate.gd` 只按森林的「四力 + 四护法」判门槛（`_powers_left()` 在没有
+  `powers_left()` 的维度关卡上回退成 `4 - ForestPowers.count()`），沙漠的门虽然会被
+  `desert_level` 刷出来，却一直显示"还差 4 种自然力量"、交互只弹封印提示。
+- 修法：`temple_gate.gd` 加 `_is_sealed()`——只有森林（或没写来源的老调用方）走封印检查；
+  其它维度（沙漠 / 海洋 / 污地 / 火山 / 冰川）的 `_ready` 直接 `unlocked = true`，
+  `get_prompt()` 返回「进入圣殿」，`interact()` 走同一段两个选项：
+  「让我来结束这一切吧」进圣殿；「或许我还有些重要的东西没有看到」回选关界面并标记该维度已通关。
+- 测试：`desert_test` 加 5 条（门可用 / 提示 / 两个选项 / 选项文案与森林一致）；
+  `temple_gate_choice_test` 加 2 个沙漠分支（选①进 temple、选②回 DimensionMenu 且沙漠已通关），
+  场景断言改用 `scene_file_path`（同一场景第二次加载时节点名会被自动改名）。
+
+### 2026-12-21 海洋关卡：横向三段赛道 + 克苏鲁大章鱼
+
+用户要求：海洋地图改成横向、从左打到右，上中下三条赛道（海面/浅海/深海）；怪主要在海面与浅海，
+主角可躲深海但移速慢；海面攻击低、水里攻击高；BOSS 是克苏鲁大章鱼。
+
+- 新关卡 `scripts/world/ocean_level.gd` + `ocean_world.gd` + `scenes/world/ocean_level.tscn`
+  （x ∈ [-80,80]、z ∈ [-18,18] 的横向场；摄像机 yaw 0，屏幕上是上/中/下三条横带）。
+  三段推进（8 / 10 / 12 只，强度 1.0 / 1.2 / 1.4，怪只刷在海面/浅海），段间海流屏障只挡玩家；
+  第三段清完 → BOSS「克苏鲁大章鱼」。存档：phase / section / boss_health。
+- 赛道倍率走 `PlayerEffects.set_zone(攻击, 移速)`：海面 0.7/1.0、浅海 1.2/1.0、深海 1.2/0.55；
+  近战/弹体/魔法书/勇者爆发/处决都吃倍率；普通怪被夹在浅海边界（z ≤ 5.4）不进深海。
+- 新 BOSS `scripts/enemies/boss_octopus.gd` + `boss_octopus.tscn` + `octopus_ink.tscn`：
+  触手砸击（预警圈 0.8s → 4.6m）、墨汁弹幕（0.7s 蓄力 → 扇形 6 发）、深渊漩涡（5.5m 吸人 1s → 22 伤害）；
+  半血二阶段；蓄势可处决打断；死 → 清空 + 圣殿门（非森林门直接可用，两个选项）。
+- 新美术 `tools/gen_ocean_assets.py`：克苏鲁大章鱼 176×176 × 40 帧、墨水弹 24×24、海水可平铺贴图 64×64；
+  标准 `docs/art/ocean/海洋关卡美术标准.md`；`monster_contract_test` 加 boss_octopus 一行。
+- 路由：`Dimensions.level_scene()` / DebugMode 把海洋指向 `ocean_level.tscn`；HUD 加海洋横幅
+  （"海洋 · 第 n/3 段 · 赛道 · 剩 n 只"）。`shark_test` 的场景断言改成 ocean_level。
+- 测试：新 `ocean_test`（59 条）；全量 1816 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-21 海洋重做：立体的海（侧视 3D，按世界 Y 分深度）
+
+用户反馈第一版"三条 z 赛道"是平面的，要求：**立体的海，3D 的，上就是上、下就是下**。
+
+- 世界改成**竖直海水剖面**：X 水平（左→右）、**Y 竖直深度**（上→下），所有角色 z=0。
+  海面 y∈(-4,0]、浅海 y∈(-10,-4]、深海 y∈[-18,-10]（水面 y=0）；摄像机 pitch 0 / yaw 0 正侧视。
+  背景 = `backdrop.png`（64×512 竖向渐变：亮→暗，按世界 y 映射）铺在 z=-8 的大 Quad 上；海底珊瑚剪影；
+  场景里删掉了那块贴地 `Ground`；俯视小地图在海洋用 `show_minimap()=false` 藏掉。
+- `PlayerEffects.swimming`（海洋关卡 `_ready` 设 true、`_exit_tree` 复位）：
+  - `player.gd`：`_apply_swim` X/Y 平面无重力移动（W=+Y 上、S=-Y 下），闪避/处决/rig 动作同步改 XY；
+  - `player_spell_caster.gd` / `spell_book.gd` / `skills.gd`：瞄准/扇形/近战/范围改 XY 平面（`_facing` 用速度 x/y）；
+  - `enemy_base.gd`：关重力；`direction_to_player()` 游泳时把竖直分量编码进返回向量的 z，
+    子类老的 `velocity.x/z` 两行代码不动，基类在 `_update_movement` 后 `velocity.y = velocity.z; velocity.z = 0` 映射回 y；
+    后坐力 / 减速 / 撤退同样处理；`_move_or_idle` 按 XY 判断移动。
+  - `enemy_projectile.gd` 按同一编码把 z→y；`xp_orb.gd` 在 XY 平面跟随；`skill_ring.gd` / `melee_sweep.gd` 游泳时改面向相机的广告牌；
+    `hero_stats.gd` 的鲨鱼"在游动吗"把 velocity.y 也算上。
+  - `boss_octopus.gd` 直接原生用 X/Y（方向、墨汁扇形绕 Z、触手/漩涡判定零 z）。
+- `ocean_level.gd` 重写：按 y 分深度段（`band_at(y)`，`BAND_ATTACK=[0.7,1.2,1.2]`、`BAND_MOVE=[1.0,1.0,0.55]`）；
+  玩家边界夹 x∈[-79,79]、y∈[-17.4,-0.4] + 未打开的海流屏障（x=-24/30，竖墙只挡玩家）；
+  怪 y 夹在 [-9.4,-0.7]（不进深海、不浮出水面）；刷怪/三段推进/海流/BOSS/存档结构沿用；
+  BOSS 生成在 (62,-5)，圣殿门在 (62,-1.5)。
+- 测试 `ocean_test` 重写为 71 条：在原有基础上加"摄像机正侧视/没有贴地 Ground"、"W 上 S 下、z 恒 0"、
+  "深海游速低于浅海"、"魔兽在水里沿 y 往上游着追人"、"普通怪被拦在浅海（y≥-9.4）"。全量 1828 条 / 23 Godot + 2 Python 套件 0 FAIL。
+- 美术标准 `docs/art/ocean/海洋关卡美术标准.md` 按侧视版重写；截图 ocean_surface/shallow/deep/boss.png（旧 ocean_lanes.png 删）。
+
+### 2026-12-22 圣殿换新：3D 中殿地图 + BOSS 六翼太阳审判者（简易机制）；海洋换新美术包
+
+用户："新作了圣殿的地图和boss，实装那个3d地图，还有boss，先实装美术，然后先简易做一个boss机制，后续再做特化设计，做完之后推仓库，两个都推。"
+
+**圣殿（temple）**
+- 美术包 `build/Solar-Temple-Art.zip` 已解包进仓库：`assets/models/temple/SolarNave.glb`（+ 3 张自发光贴图
+  `SolarNave_{sun_floor,column,rose_wall}.png`）、`assets/sprites/temple/*.png`、`assets/sprites/monsters/boss_bear/temple/`（40 帧）、
+  `docs/screenshots/temple_{nave,plan}.png` + `temple_seraph.gif`；实机图 `docs/screenshots/temple_game_{a,b}.png`。
+- 重写 `scenes/temple/temple.tscn`：`Main` 挂新 `scripts/world/temple_world.gd`（环境：深蓝底 + Filmic + 冷色环境光 0.75；
+  维度主角时关 Survival）；`SolarNave` 实例（152 网格：36×36 太阳罗盘地面、14 根立柱、玫瑰窗后墙、祭坛台阶、7 束日光柱）；
+  删掉草地 `Ground/Mesh` 与森林 `Props`；`Ground` 只留隐形碰撞盒；新增 `ArenaWalls` 四壁（x=±13.4、z=-13.1/13.4）；
+  `CameraRig` 新参数 `pitch -56 / yaw 0 / distance 31 / follow_offset (0,0,-3)`（`camera_rig.gd` 新增导出 `follow_offset`，
+  其它关卡默认 0）；玩家出生 (0,0,4)；`minimap_bounds()` = Rect2(-18,-18,36,36)。
+- `temple_level.gd`：`BOSS_SCENE = boss_seraph.tscn`，`BOSS_SPAWN = (0,0,-3.5)`。
+- 新 `scripts/enemies/boss_seraph.gd`（继承 `boss_bear.gd`，简易机制=砸地+咆哮+贴身，数值略大；`display_name="六翼太阳审判者"`，
+  覆盖 `_enter` 保持白色 modulate）+ `scenes/enemies/boss_seraph.tscn`（`monster_id="boss_bear"`、`sprite_variant="temple"`、
+  `tint_sprite=false`、`pixel_size 0.038`、`max_health 1500`、`element 6`、slam 5.0m/28、roar 8.0m/22+13 击退）。特化后续再做。
+- 测试：`temple_level_test` 12→36 条（3D 地图/立柱/贴图/无旧摆件/机位/四壁/小地图/BOSS 变体帧表/血量 1500×1.48/
+  出生点/蓄势与处决打断/砸地命中与范围外不中/咆哮伤害+击退）；`monster_contract_test` 加 `boss_seraph`。
+
+**海洋（ocean art 实装）**
+- `assets/sprites/ocean/backdrop.png` 换成 Ocean-Art 美术包的侧视海水全景（8:7、水线 43%、天空/云/岛/浪花/水下光柱）；
+  映射不变（y∈[+24,-32]、横向 5.625 次平铺）。
+- `assets/sprites/monsters/{slime,goblin,beast}/ocean/`（水母/珊瑚蟹/鮟鱇鱼，帧结构同本体）；
+  `ocean_level.gd` 刷 `slime/goblin/beast` 时 `sprite_variant="ocean"`（acid_spitter 不变）。
+- `assets/sprites/monsters/boss_octopus/` 40 帧换成 Ocean-Kraken-Art 新帧（三叉戟王冠/三眼/蝠翼/粉色吸盘），代码不变。
+- `docs/screenshots/ocean_{surface,shallow,boss}.png` 重拍；新增 `ocean_art_preview.png`、`ocean_cast.gif`、`ocean_kraken.gif`；
+  删 `ocean_deep.png`；`docs/art/ocean/海洋关卡美术标准.md` 按新美术重写。
+- 测试：`ocean_test` +1（水母/珊瑚蟹/鮟鱇鱼都穿 ocean 变体）→ 72；`monster_contract_test` 加 3 个 ocean 变体（共 1245 条）。
+
+**别的**
+- `skeleton_test` 的"右移真的移动了"在无头全量跑里会因 `_process` 比物理快而偶发 0.00m：改成按物理帧计数（攒 3 个物理帧再量），
+  不再依赖 6 个 process 帧。
+- 全量 2067 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 鲨鱼娘含氧规则：游动补氧封顶 65；越靠海面越高才吃气泡病；深海不会过高
+
+- `hero_stats.gd` `_tick_shark`：游动 + 冷水产生的**正增量最多补到 OXY_SAFE_HIGH=65**（安全上限 50+band 15）；
+  海面补氧按离海平面远近线性给：`OXY_SURFACE_GAIN=2.5/秒 × clamp((y+10)/9.6, 0, 1)`（y=-0.4 为 1，y=-10 为 0），
+  只有这层能把氧顶过 65 → 气泡病；**深海（y ≤ -10）**：海面补氧为 0，超过 65 的氧以 `OXY_DEEP_RELIEF=6/秒` 压回 65，
+  且深海不算气泡病（`_high_oxygen_severity()` 在深海返回 0，掉血与状态文字都不触发）。
+  只在 `PlayerEffects.swimming`（海洋关卡）时按玩家 y 计算；陆上/圣殿 `_sea_position()` 返回 (0,0)。
+- 测试 `shark_test` 42→52 条、`ocean_test` 72→74 条（真实海洋关卡里浅海/深海的海面补氧系数与深海判定）：游动补氧封顶 65 不报气泡病；靠海面 y=-1.5 比 y=-8 掉得慢；海面游动可顶过 65 → 气泡病掉血；
+  深海 90 氧 1 秒不掉血不报气泡病、5 秒压回 65 以下且全程不掉血；深海游动封顶 65。
+- 文档同步：关卡设计手册 2.3 / 6.2 / 速查、游戏说明 12.1/12.2、玩法教学海洋段、精灵与骷髅人机制、tests/README。
+
+### 2026-12-23 圣殿解锁：通关任意一维就能进圣殿；海洋终点圣殿门两选项回归
+
+- `TempleProgress.temple_unlocked()` = `cleared_count() >= 1`；`Dimensions.is_locked("temple")` 用它；
+  `Dimensions.select("temple")` 解锁后可选；`Dimensions.level_scene()` 对 temple 返回 `res://scenes/temple/temple.tscn`。
+- `dimension_menu.gd`：卡片锁定状态改走 `Dimensions.is_locked(id)`；没通关时圣殿副文案「通关任一维度后开放」；
+  解锁后卡片可点 → `_enter_temple()`：来源 = `TempleProgress.cleared_ids()` 排最后的那位（只有一个就是它），
+  用它的主角/技能（森林 → 普通法师 loadout 0），设 `TempleProgress.source_dimension` 后进 `temple.tscn`。
+- 海洋终点圣殿门：核对已具备（ocean_level `_on_boss_defeated()` → 在 (62,-1.5) 生成同一份 `temple_gate.gd`，
+  提示「进入圣殿」、两个选项；浮到海面 x≈62 按 F）。补 `temple_gate_choice_test` 海洋两分支：
+  选①进圣殿（来源=海洋、主角鲨鱼娘）/ 选②回选关界面并把海洋标记已通关。
+- 测试：temple_level_test 36→40（0 关锁着 / 清 1 关解锁 / 可选）；temple_gate_choice_test 21→30（海洋两分支）；
+  dimension_flow_test 25→31（通关沙漠后圣殿卡可点 → 进 temple.tscn、主角骷髅人、来源 desert）；
+  skeleton_test 的朝向翻转检查在物理帧回调里强制 skeleton 素材（修调度慢于固定帧号时偶发 flip 失败）。
+- 全量 2116 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 终点传送门新美术：五个非森林维度换新立绘，森林沿用原版
+
+- 美术包 `build/Temple-Gates-Art.zip` 解包：`assets/sprites/temple/gates/{desert,ocean,swamp,volcano,glacier}.png`
+  （144×192 RGBA：埃及塔门 / 贝壳珊瑚章鱼拱 / 树根蘑菇拱 / 玄武岩熔岩拱 / 冰晶极光拱，拱顶都有八芒金太阳徽记）+
+  `docs/screenshots/temple_gates.png`（横排预览）；实机图 `docs/screenshots/ocean_gate.png`。
+- `scripts/world/temple_gate.gd`：`_build_art()` —— 非森林（`_is_sealed() == false`）且 `gates/<source_dimension>.png` 存在 →
+  建 `Sprite3D` 节点 **`PortalArt`**（billboard Enabled、alpha_cut Discard、NEAREST、无阴影、统一 3.4m 高：
+  `pixel_size = 3.4 / 贴图高`、`offset = (0, 贴图高/2)` 底边落在门节点原点）；森林 / 没写来源的老调用方 → 原版
+  `_build_original_art()` 黄色发光门框（节点名 `GateMesh`，外观与之前一致）。碰撞盒 / 提示文字 / 两个选项 / 生成位置全不变。
+- 测试 `temple_gate_choice_test` 30→48 条：`_case_gate_art()` 逐维度核对五个 id 的贴图路径、广告牌 / alpha 裁剪 /
+  脚底对齐 / 3.4m 高，确认仍直接可用；森林与无来源调用方仍是原版 GateMesh、没有 PortalArt。
+- 文档：`docs/art/temple/圣殿美术标准.md` 新增 §5 终点传送门；docs/README、关卡设计手册 §7.7、tests/README 同步。
+- 全量 2116 条 / 23 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 鲨鱼娘改手动攻击 + E 技能改到 O + 鲨鱼/骷髅人 O 大招
+
+- 键位：`project.godot` 的 `skill_mage`（原 E，魔法书/魔法师）physical_keycode 69→79（O）；`input_map_test` EXPECTED 改 KEY_O；
+  HUD `SKILL_KEYS` 改 `["N","M","I","O"]`；`skills.gd` `_add(MAGE, "skill_mage", "O")`。森林操作不变（第四格 J 元素）。
+- O 槽分流：`Skills.activate(MAGE)` → `HeroStats.has_ultimate()`（鲨鱼娘 / 骷髅人）走 `HeroStats.cast_ultimate()`，
+  其余角色仍 `SpellBook.cast_active()`（放出战格里的魔法书 / 卷轴，原 E 技能）。
+  HUD 第 4 格对这俩主角显示大招图标 `assets/ui/astrolabe/skill_o_<hero>.png` + O 键标签 + `ultimate_cooldown_left()`；
+  状态栏加 "O 名称：就绪/xx s"，鲨鱼另显示 "J 潮涌弹（手动）"。
+- 大招（都在 `scripts/core/hero_stats.gd`；新常量 `ULT_COOLDOWN 20s`、`ULT_MANA 15`，伤害吃 `PlayerEffects.damage_scale()` 与属性相克，
+  `_ult_aoe()` 按 `PlayerEffects.swimming` 选 X/Y 或 X/Z 平面；`_ult_cd` 独立于 Q 的 `_decay_cd`，`setup()` 里清零）：
+  - 鲨鱼娘「怒海狂涛」：半径 9m、水属性 70 伤害 + 6 击退；含氧量补到至少 65（只补不扣）、酸碱度拉回 50。
+  - 骷髅人「骨刺风暴」：半径 8m、风属性 (55 + 骨密度×0.2) 伤害 + 5 击退；命中 ≥1 个敌人时骨密度 +8（上限 100）。
+  - 没蓝 / 冷却中 / 死亡昏迷时 `cast_ultimate()` 返回 false 且不进冷却。
+- 鲨鱼娘手动攻击：`player_spell_caster._process` 在骷髅人分支后加 `if HeroStats.hero_id == "shark": _shark_process(); return`
+  （不再走自动施法）；`_shark_process`：J（`elemental_attack`）单按 / 按住，`_elemental_cd` 到点 → `_manual_attack(current_spell(), true, false)`
+  + `SpellBook.cast_weapon_scrolls()`（吃攻速 / 水温冷却惩罚 / 蓝耗）。
+- 新图标：`tools/gen_ult_icons.py` → `assets/ui/astrolabe/skill_o_shark.png`（海浪+鲨鳍）、`skill_o_skeleton.png`（放射骨刺），48×48。
+- 测试：新套件 `hero_ult_test` 33 条（键位/HUD 标签；鲨鱼大招耗蓝 15/冷却 20/9m/70/克制火 ×2/含氧补到 65/已高不扣/酸碱回 50/没蓝不进冷却/O 槽走大招；
+  骷髅大招 55+骨密度×0.2/风克水 ×2/8m/命中回骨 +8/没命中不回/密度 100→75/冷却走完可再放；鲨鱼手动攻击：不按不出手/按 J 出弹/按住连发/松开停火）。
+  全量 2149 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：README 操作表、玩法教学（操作表 / 骷髅人 / 海洋）、关卡设计手册 §2.2/2.3、tests/README 新增 hero_ult_test 行。
+
+### 2026-12-23 大招改成指向性远距离高伤光波（不再是主角圆心 AoE）
+
+用户：大招不要从主角为圆心向四周的范围伤害，做成有指向性的、远距离的、高伤害的、类似光波。
+
+- 新 `scripts/fx/ult_wave.gd`（`class_name UltWave`，组 `ult_wave`）：直线推进的月牙光波 `UltWave.spawn(origin, dir, element, damage, max_range, half_width, knockback, texture_path, on_first_hit)`：
+  - 贴图上方 = 前进方向；贴地关卡躺平（Basis(UP, atan2(-dir.x,-dir.z)) * Basis(RIGHT,-90°)），游泳关卡正对相机（Basis(BACK, atan2(-dir.x, dir.y))）；
+  - 速 26m/s，走满 max_range 自毁；每帧对 group enemy 判定：沿 dir 投影在波当前位置 ±2.6m、垂直距离 ≤ half_width 且未命中过 → 伤害×属性相克、沿 dir 击退，每个敌人只吃一次；首次命中回调 `on_first_hit`；
+  - 新贴图 `assets/sprites/fx/ult_wave_water.png` / `ult_wave_bone.png`（96×96，tools/gen_ult_wave.py 生成）。
+- `hero_stats.gd` 大招重写：`_ult_direction()` 朝 30m 内最近的敌人（同距离取先找到的），没敌人朝 `SpellCaster._facing`、再退 +X；
+  - 鲨鱼娘「怒海狂涛」：130 伤害（水）、射程 24m、宽 4m、击退 8；施放即含氧补到 ≥65、ph 拉回 50；冷却 20s、蓝耗 15 不变。
+  - 骷髅人「骨刺风暴」：伤害 90 + 骨密度×0.5（50→115、100→140，风）、射程 22m、宽 3.6m、击退 7；首次命中 → 骨密度 +8（`_on_skeleton_ult_hit`）。
+  - 删掉旧 `_ult_aoe` 与 RADIUS 常量（不再四周 AoE）。
+- 测试 `hero_ult_test` 33→40 条：鲨鱼光波（最近火怪 260、同线 15m 穿透 130、侧边 6m/背后/29m 外不受伤、波到尽头消失、含氧/ph、已高不扣、没蓝不进冷却、O 槽走大招）；
+  骷髅光波（115、风克水 230 穿透、侧边/背后/射程外不受伤、命中回骨 +8（含自然回骨容差）、没打中不回、密度 100→140、冷却走完可再放）；
+  手动攻击的“己方弹体”只数 MagicBolt 并在按下头 4 帧查（修敌人扔的石头混入 / 弹体已命中被回收的偶发）；全量 2160 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：玩法教学、关卡设计手册 §2.2/2.3、tests/README 同步成光波版。
+
+### 2026-12-23 森林终点门新美术到位：六个维度全部换成新立绘
+
+- 新交付：`build/Temple-Gates-Six.zip` → `assets/sprites/temple/gates/forest.png`（144×192 RGBA：金褐树干藤叶拱 +
+  拱顶八芒金太阳徽记 + 翠绿星空漩涡 + 苔藓树根/小白花/石阶）；`docs/screenshots/forest_gate.png`（美术包 forest_preview.png）。
+- `scripts/world/temple_gate.gd`：`_build_art()` 不再只给非森林用新美术 —— **按 `_art_dimension()`（source_dimension，
+  空/forest → "forest"）取 `gates/<id>.png`，六个维度全都用 `PortalArt` Sprite3D**（广告牌 / alpha 裁剪 / NEAREST / 无阴影 /
+  `pixel_size = 3.4/高`、`offset=(0,高/2)`）；只有未知维度/缺图才回退原版黄色门框 `GateMesh`（`_build_original_art`）。
+  森林门封印中（`unlocked == false`）美术 `modulate = SEALED_ART_MODULATE (0.5,0.55,0.68)` 压暗、标签「圣殿」；
+  `unlock()` 把 `_art.modulate` 恢复白色、标签「圣殿 · [F]」。其它维度不受影响。
+- 测试 `temple_gate_choice_test` 48→52 条：森林门用 `PortalArt` + `forest.png`、不再有 GateMesh、封印中压暗且 unlocked=false、
+  `unlock()` 后恢复原色；无来源调用方按森林取 `forest.png`；未知维度才回退 `GateMesh`。
+- 文档：圣殿美术标准 §5（六门表格 + 森林行 + 实装说明 + forest_gate.png）、docs/README、关卡设计手册 §7.7、tests/README、交接文档。
+- 全量 2160 条 / 24 Godot + 2 Python 套件 0 FAIL。
+
+### 2026-12-23 平衡：角色伤害上调 + 沙漠/海洋难度各降一档
+
+- 角色伤害：
+  - `scripts/core/dimensions.gd` HEROES：沙尘弹 11→13、潮涌弹 12→14、泥浆弹 13→16、熔火弹 14→17、霜锥弹 12→14。
+  - `resources/spells/`：basic_bolt 8→10、ember_bolt 14→17、gale_bolt 9→11、ice_bolt 12→14、magic_bolt 12→14。
+  - `scripts/core/hero_stats.gd`：SHARK_ULT_DAMAGE 130→150、SKELETON_ULT_DAMAGE 90→105（骨密度 50→130、100→155）。
+- 沙漠（`desert_level.gd` / `boss_robot.gd` / `robot_*.gd` / `boss_robot.tscn`）：
+  - 普通小怪：spawn_interval 2.2→0.8 改 2.6→1.0；max_enemies 60→45；difficulty_power_max 0.9→0.65（强度到顶 ×1.65）。
+  - 精英：新增 `ELITE_BASE_SCALE 0.85`、`ELITE_SCALE_STEP 0.10` → power_scale 0.85/0.95/1.05/1.15/1.25（原 1.0~1.6）。
+  - 盾卫 bash 24→21、cd 5.0→5.5；重炮 shell 9→8、cd 2.6→3.0；刀轮 dash 22→19、cd 3.6→4.0；自爆 blast 28→24、fuse 1.1→1.2。
+  - BOSS 铁骸巨像：HP 1100→900、contact 18→15、slam 28→23、barrage 9→8、charge 30→25、special_interval 4.2→5.0。
+- 海洋（`ocean_level.gd` / `boss_octopus.gd` / `boss_octopus.tscn`）：
+  - SECTIONS scale 1.0/1.2/1.4 → 0.85/1.0/1.15（怪数 8/10/12 不变）。
+  - 克苏鲁大章鱼：HP 1300→1050、contact 16→13、tentacle 26→22、ink 9→7.5、ink_count 6→5、ink_speed 8→7、whirl 22→18、special_interval 4.4→5.2。
+- 测试：`desert_test` 59→63、`ocean_test` 74→77、`hero_ult_test` 40→42（更新数值期望 + 新增角色伤害 / BOSS 招式 / 刷怪参数检查）；
+  全量 2169 条 / 24 Godot + 2 Python 套件 0 FAIL。
+- 文档：关卡设计手册 §2.2/2.3/§3/§7.1/§7.5/§7.6/§10、玩法教学、tests/README、交接文档同步新数值。
+
+### 2026-12-23 收尾：AGENTS.md 定稿（结题提交用）
+
+- 仓库全量检索确认**只有根目录一份 `AGENTS.md`**（无子目录分级文件）。
+- 根 `AGENTS.md` 同步现状：测试套件数从旧文案「14 个 Godot 套件 + 1 个 Python 套件」改为「24 个 Godot 套件 + 2 个 Python 套件；
+  断言基线见 tests/baseline.tsv」；「先跑这两条」→「先跑这几条」；补一句「本仓库只有根目录这一份 AGENTS.md」。
+- 提交汇总稿（含提交说明 + 根 AGENTS.md 全文）生成在 `build/AGENTS_submit.md`（build/ 已 gitignore，不入库）。

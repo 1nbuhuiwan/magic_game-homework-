@@ -14,6 +14,9 @@ extends Node3D
 @export_group("跟随")
 @export var target_path: NodePath
 @export var follow_speed: float = 9.0
+## 观察点相对目标的偏移（世界坐标）。圣殿用它在正对中殿轴线的机位里把视线往前（北）压一点，
+## 免得北侧的 BOSS 被顶部 HUD 横幅/血条挡住；其它关卡保持 (0,0,0)。
+@export var follow_offset: Vector3 = Vector3.ZERO
 
 @export_group("缩放")
 @export var zoom_step: float = 1.5
@@ -40,7 +43,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(_target):
-		var desired := _target.global_position
+		var desired := _target.global_position + follow_offset
 		# 用指数平滑，跟随速度不受帧率影响。
 		global_position = global_position.lerp(desired, 1.0 - exp(-follow_speed * delta))
 

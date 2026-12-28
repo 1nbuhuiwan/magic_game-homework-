@@ -28,6 +28,9 @@ var dead: bool = false
 var unconscious: bool = false
 ## 这一局杀了多少只。结算界面要用。
 var kills: int = 0
+## 森林地图的随机种子：0 = 还没生成过（进关卡时摇一个）。存进存档，
+## 读档/死亡重开用同一个种子 → 同一张地图。
+var map_seed: int = 0
 
 
 func _ready() -> void:
@@ -59,7 +62,14 @@ func reset_all() -> void:
 	xp = 0.0
 	xp_to_next = XP_BASE
 	story_flags.clear()
+	# 新开一局 → 换一张森林地图（读档时 from_dict 会把种子还原）
+	map_seed = 0
 	reset_run()
+	# 兄弟单例的跨局状态也要清：上一局撕卷轴攒的永久加成、星级、
+	# 状态效果、技能冷却，都不该带进新游戏（审查 M3）。
+	SpellBook.reset()
+	Statuses.reset()
+	Skills.reset()
 
 
 func add_xp(amount: float) -> void:
@@ -87,8 +97,8 @@ func spend_mana(amount: float) -> bool:
 func damage_player(amount: float) -> void:
 	if amount <= 0.0 or health <= 0.0 or invulnerable or dead or unconscious:
 		return
-	if TempleProgress.in_temple:
-		amount *= TempleProgress.damage_taken_scale()
+	# ⚠️ 圣殿减伤在 PlayerEffects.damage_taken_scale() 里已经乘过一次，
+	# 这里不能再乘（审查 S8：污地 -12% 会被算成约 -22.6%）。
 	# 维度主角可以先用「自己的资源」扛一刀（泥人的泥量）：扣完剩下的才落到血上。
 	amount = HeroStats.absorb_damage(amount)
 	if amount <= 0.0:
@@ -149,6 +159,7 @@ func to_dict() -> Dictionary:
 		"mana": mana,
 		"kills": kills,
 		"story_flags": story_flags.duplicate(true),
+		"map_seed": map_seed,
 	}
 
 
@@ -161,6 +172,7 @@ func from_dict(data: Dictionary) -> void:
 	kills = int(data.get("kills", 0))
 	dead = false
 	story_flags = (data.get("story_flags", {}) as Dictionary).duplicate(true)
+	map_seed = int(data.get("map_seed", 0))
 	_emit_all()
 
 

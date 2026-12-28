@@ -1,0 +1,40 @@
+rules:
+  - id: gdscript-os-exec
+    languages: [generic]
+    paths:
+      include: ["*.gd"]
+    severity: ERROR
+    message: "GDScript 调用了 OS 级进程/Shell 接口（OS.execute / OS.create_process / OS.shell_open），需确认参数不来自玩家/外部输入。"
+    pattern-regex: 'OS\.(execute|create_process|shell_open)\s*\('
+
+  - id: gdscript-network
+    languages: [generic]
+    paths:
+      include: ["*.gd"]
+    severity: WARNING
+    message: "GDScript 含网络/联机接口（HTTPRequest / HTTPClient / StreamPeerTCP / PacketPeerUDP / WebSocketPeer），确认连接地址可信且超时可控。"
+    pattern-regex: '\b(HTTPRequest|HTTPClient|StreamPeerTCP|PacketPeerUDP|WebSocketPeer)\b'
+
+  - id: gdscript-deserialize
+    languages: [generic]
+    paths:
+      include: ["*.gd"]
+    severity: ERROR
+    message: "GDScript 使用 str_to_var / bytes_to_var 反序列化，可能从数据实例化对象；确认数据来源可信。"
+    pattern-regex: '\b(str_to_var|bytes_to_var|bytes_to_var_with_objects)\s*\('
+
+  - id: gdscript-dynamic-code
+    languages: [generic]
+    paths:
+      include: ["*.gd"]
+    severity: WARNING
+    message: "GDScript 使用 Expression.execute / JavaScriptBridge 动态代码执行，需确认表达式/脚本不来自外部输入。"
+    pattern-regex: '\b(Expression\b[^\n]*\.execute\s*\(|JavaScriptBridge\b)'
+
+  - id: gdscript-dynamic-load
+    languages: [generic]
+    paths:
+      include: ["*.gd"]
+    severity: INFO
+    message: "load()/preload() 的参数不是字符串字面量（动态加载），确认路径不来自存档/外部输入。"
+    pattern-regex: '\b(load|preload)\s*\(\s*[^"\s\)]'

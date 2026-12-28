@@ -1,10 +1,14 @@
 extends Node
 ## 维度。一个维度 = 一位主角 + 一套关卡。
 ##
-## 七个维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角。
+## 维度共用一套关卡骨架（`dimension_level.tscn`），各自一位主角；
+## 沙漠有自己的关卡脚本（`desert_level.tscn`：3 分钟 + 5 只机器人精英 + 大 BOSS），地图仍是旧的；
+## 海洋是横向三段赛道的 `ocean_level.tscn`（海面 / 浅海 / 深海 + 克苏鲁大章鱼）。
+## 污地 / 火山 / 冰川临时版复用 `dimension_level.tscn` 的 120 秒流程：30/60/90 秒各一只机器人精英，
+## 倒计时后出 BOSS「铁骸巨像」，击败才清空并放圣殿门。
 ## 主角的玩法数值是**一个一个装**的：现在**森林（精灵）、沙漠（骷髅人）、
-## 海洋（鲨鱼娘）、污地（泥人）**已经做完；其余维度进去是基础版
-## （活满 2 分钟、怪一直刷），不走选人流程，等各自内容做出来再挂上去。
+## 海洋（鲨鱼娘）、污地（泥人）**已经做完；火山（火焰人）/ 冰川（冰人）是基础版
+## （无专属数值 / Q、关闭森林三条生存数值），远程攻击同样按 J 手动发射。
 ##
 ## 森林是唯一"还要选一个初始元素微精灵"的维度，见 `Mage`。
 
@@ -64,37 +68,39 @@ const ALL := [
 ## 森林那两步选人扫的是 `resources/mages/*.tres`，写成 .tres 会多出 7 张卡片。
 ##   sprite  → assets/sprites/parts/<sprite>/ 的分件
 ##   element → 决定法术属性、属性相克、以及自己在吃哪种自我推动
+## 2026-12-23 晚：角色伤害整体上调一档（沙漠/海洋难度同步下调，见 desert_level.gd / ocean_level.gd）。
 const HEROES := {
 	"desert": {"name": "骷髅人", "sprite": "skeleton", "desc": "被黄沙磨了两千年的骨架。",
-		"element": Elements.Kind.WIND, "spell": "沙尘弹", "damage": 11.0,
+		"element": Elements.Kind.WIND, "spell": "沙尘弹", "damage": 13.0,
 		"cooldown": 0.62, "speed": 19.0, "push": {"humidity": -2.2},
 		"resist": {Elements.Kind.WIND: 0.7, Elements.Kind.WATER: 1.35},
 		"tolerance": {"humidity": 5.0, "temperature": -3.0}},
 	"ocean": {"name": "鲨鱼娘", "sprite": "shark",
 		"desc": "海水养出来的猎手。停下游动就会缺氧，酸水会烧穿她的腮。",
-		"element": Elements.Kind.WATER, "spell": "潮涌弹", "damage": 12.0,
+		"element": Elements.Kind.WATER, "spell": "潮涌弹", "damage": 14.0,
 		"cooldown": 0.7, "speed": 18.0, "push": {},
 		"resist": {Elements.Kind.WATER: 0.7, Elements.Kind.ICE: 1.3},
 		"tolerance": {}},
 	"swamp": {"name": "泥人", "sprite": "mud",
 		"desc": "浊水泡出来的一坨。泥被打掉能吞回来，晒干了就只剩一把土。",
-		"element": Elements.Kind.WATER, "spell": "泥浆弹", "damage": 13.0,
+		"element": Elements.Kind.WATER, "spell": "泥浆弹", "damage": 16.0,
 		"cooldown": 0.85, "speed": 17.0, "push": {"humidity": 2.0},
 		"resist": {Elements.Kind.WATER: 0.65, Elements.Kind.FIRE: 1.3},
 		"tolerance": {"humidity": 6.0, "sanity": 4.0}},
 	"volcano": {"name": "火焰人", "sprite": "flame", "desc": "岩浆里走出来的东西，越烧越旺。",
-		"element": Elements.Kind.FIRE, "spell": "熔火弹", "damage": 14.0,
+		"element": Elements.Kind.FIRE, "spell": "熔火弹", "damage": 17.0,
 		"cooldown": 0.7, "speed": 18.0, "push": {"temperature": 3.0},
 		"resist": {Elements.Kind.FIRE: 0.6, Elements.Kind.ICE: 1.35},
 		"tolerance": {"temperature": 7.0, "humidity": -3.0}},
 	"glacier": {"name": "冰人", "sprite": "frost", "desc": "万年冰层里冻着的一块，会走。",
-		"element": Elements.Kind.ICE, "spell": "霜锥弹", "damage": 12.0,
+		"element": Elements.Kind.ICE, "spell": "霜锥弹", "damage": 14.0,
 		"cooldown": 0.65, "speed": 18.5, "push": {"humidity": -2.4},
 		"resist": {Elements.Kind.ICE: 0.6, Elements.Kind.FIRE: 1.35},
 		"tolerance": {"temperature": -6.0, "humidity": 5.0}},
 }
 
-## 圣殿是终点，不作为起点开放。
+## 圣殿是终点：**通关任意一个维度（TempleProgress.cleared_count() >= 1）后解锁**，
+## 解锁后可以直接从维度界面进（带已通关维度里排最后的那位主角）。见 is_locked()。
 const TEMPLE_ID := "temple"
 const DEFAULT_ID := "forest"
 
@@ -116,10 +122,20 @@ func current() -> Dictionary:
 	return find(current_id)
 
 
+## 这个维度现在锁没锁。圣殿：通关任意一关（cleared_count >= 1）就解锁；其它读表里的 locked。
+func is_locked(id: String) -> bool:
+	var d := find(id)
+	if d.is_empty():
+		return true
+	if id == TEMPLE_ID:
+		return not TempleProgress.temple_unlocked()
+	return bool(d.get("locked", false))
+
+
 ## 选中一个维度。锁着的选不了（返回空字典）。
 func select(id: String) -> Dictionary:
 	var d := find(id)
-	if d.is_empty() or bool(d.get("locked", false)):
+	if d.is_empty() or is_locked(id):
 		return {}
 	current_id = id
 	changed.emit()
@@ -134,8 +150,15 @@ func needs_hero_pick() -> bool:
 ## 这个维度"重开本关"该回哪个场景：森林回森林关卡，其余维度回通用维度关卡。
 ## 旧 2 分钟竞技场 main.tscn 保留作教学关，不再作为森林入口。
 func level_scene() -> String:
-	return "res://scenes/forest/forest_level.tscn" if current_id == DEFAULT_ID \
-			else "res://scenes/world/dimension_level.tscn"
+	if current_id == DEFAULT_ID:
+		return "res://scenes/forest/forest_level.tscn"
+	if current_id == "desert":
+		return "res://scenes/world/desert_level.tscn"
+	if current_id == "ocean":
+		return "res://scenes/world/ocean_level.tscn"
+	if current_id == TEMPLE_ID:
+		return "res://scenes/temple/temple.tscn"
+	return "res://scenes/world/dimension_level.tscn"
 
 
 ## 这个维度的主角。森林返回 null —— 它的主角是选出来的，不是定死的。
@@ -171,6 +194,13 @@ func hero_mage(id: String) -> MageData:
 ## 维度主题（地面/天空/阳光/边界摆件）。森林不走这套。
 func theme() -> Dictionary:
 	return current().get("theme", {})
+
+
+## 界面上展示的主角名：森林固定 Sylwen（括号注明精灵），其余维度取表里的主角名。
+func hero_display_name(id: String) -> String:
+	if id == DEFAULT_ID:
+		return "Sylwen（精灵）"
+	return str(find(id).get("hero", id))
 
 
 ## 这个维度的主角 id（分件目录名，也是 `HeroStats.HERO_STATS` 的键）。

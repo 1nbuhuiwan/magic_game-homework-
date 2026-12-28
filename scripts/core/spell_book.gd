@@ -26,6 +26,7 @@ enum Arch {
 
 const MAX_EQUIP := 6
 const MAX_STAR := 3
+const HitBurst := preload("res://scripts/fx/hit_burst.gd")
 
 ## 一件东西要么是魔法书（可反复放、有冷却），要么是魔法卷轴（一次性）。
 enum Kind { BOOK, SCROLL }
@@ -95,6 +96,8 @@ var _player: Node3D = null
 var _aura_timer: float = 0.0
 ## 领域类触发后的剩余持续时间（id -> 秒）
 var active: Dictionary = {}
+## 被护法偷走/寄生的法术：id → 剩余秒数（>0 时不能用）。
+var silenced: Dictionary = {}
 
 ## 领域类一次触发持续多久
 const FIELD_DURATION := 6.0
@@ -114,11 +117,23 @@ const BUFFS := {
 
 func _ready() -> void:
 	_build()
+	reset()
+
+
+## 新开一局：书、卷轴、星级、冷却全部清回初始状态。
+## 以前没有这个函数，`GameState.reset_all()` 也不碰 SpellBook →
+## 「新游戏」会继承上一局撕卷轴攒的永久加成与星级（审查 M3）。
+func reset() -> void:
 	# 祝福卷轴默认就是那 6 张被动卷轴；读档时 from_dict() 会覆盖掉。
 	blessed.clear()
 	for sid in DEFAULT_BLESSED:
 		blessed.append(sid)
 	owned.clear()
+	scroll_bag.clear()
+	stars.clear()
+	cooldowns.clear()
+	active.clear()
+	scroll_bonus.clear()
 	for k in books.keys():
 		var id := str(k)
 		if not is_scroll(id):
@@ -127,6 +142,7 @@ func _ready() -> void:
 			scroll_bag[id] = 1          # 测试阶段每种卷轴给一张
 	equipped.resize(MAX_EQUIP)
 	equipped.fill("")
+	active_slot = 0
 	# 法杖上的卷轴槽（插着不消耗）
 	weapon_scrolls.resize(WEAPON_SLOTS)
 	weapon_scrolls.fill("")
@@ -136,6 +152,7 @@ func _ready() -> void:
 	scroll_bag["insulation"] = 1
 	# 表里已经删掉的书，装备栏里也不能留着
 	discard_unknown_equipped()
+	changed.emit()
 
 
 # ── 书 / 卷轴 的区分 ───────────────────────────────────────────────────
@@ -392,6 +409,16 @@ func equip(slot: int, id: String) -> void:
 
 
 ## 把一张普通卷轴塞进第一个空装备格。放不下（或不是普通卷轴）返回 false。
+## 把某一格清空（UI 用）。别让界面直接写 equipped —— 那样绕过 equip() 的校验。
+func unequip(slot: int) -> void:
+	if slot < 0 or slot >= equipped.size():
+		return
+	if equipped[slot] == "":
+		return
+	equipped[slot] = ""
+	changed.emit()
+
+
 func equip_scroll(id: String) -> bool:
 	if not is_plain_scroll(id) or not books.has(id):
 		return false
@@ -461,8 +488,9 @@ func rotate_active(step: int = 1) -> bool:
 func cast_active() -> bool:
 	if not HeroStats.can_attack():
 		return false
-	# 森林新版：魔法书暂不绑键。
-	if Dimensions.current_id == "forest" and not HeroStats.active():
+	# 森林新版：魔法书暂不绑键（含以森林身份进圣殿）。
+	if not HeroStats.active() and (Dimensions.current_id == Dimensions.DEFAULT_ID \
+			or (TempleProgress.in_temple and TempleProgress.source_dimension == "forest")):
 		return false
 	var id := active_id()
 	if id == "" or not books.has(id):
@@ -509,6 +537,10 @@ func _staff_bonus(kind: String) -> float:
 ## 从背包里撕开一张。不看冷却，撕开就放，用完这张就没了。
 func use_scroll(id: String) -> bool:
 	if not is_scroll(id) or not books.has(id) or scroll_count(id) <= 0:
+		return false
+	# 需要目标的流派：场上没敌人就别烧（K 键那条路径一直有这层防护，
+	# 背包直接点的那条以前没有 → 清完怪的间隙白烧一张，审查 M1）。
+	if books[id]["arch"] == Arch.PROJECTILE and _nearest_enemy() == null:
 		return false
 	_take_scroll(id)
 	_apply_scroll(id)
@@ -613,10 +645,15 @@ func trigger(id: String) -> bool:
 # ── 内部 ───────────────────────────────────────────────────────────────
 
 func _cast(id: String) -> void:
+	# 小镇等没有玩家的场景：直接把冷却回滚，别空引用崩（审查 M7）。
+	if _player == null or not is_instance_valid(_player):
+		cooldowns.erase(id)
+		return
 	var b: Dictionary = books[id]
 	cooldowns[id] = float(b["cooldown"])
 	var element: int = b["element"]
-	var dmg := power_of(id)
+	var dmg := power_of(id) * PlayerEffects.zone_damage
+	var attack_dmg := dmg * PlayerEffects.temple_damage_scale()
 
 	# 副作用：驱动自己的生存数值。星级越高越轻。
 	var side := side_of(id)
@@ -625,12 +662,12 @@ func _cast(id: String) -> void:
 
 	match b["arch"]:
 		Arch.PROJECTILE:
-			_fire_projectiles(element, dmg, int(b.get("count", 1)))
+			_fire_projectiles(element, attack_dmg, int(b.get("count", 1)))
 		Arch.NOVA:
-			_area_damage(4.5, dmg, element, 3.0)
+			_area_damage(4.5, attack_dmg, element, 3.0)
 			SkillRing.spawn(_player.global_position, 4.5, Elements.tint(element))
 		Arch.GLOBAL_BURST:
-			_area_damage(999.0, dmg, element, 2.0)
+			_area_damage(999.0, attack_dmg, element, 2.0)
 			# 圈半径给真实的，不然 pixel_size 是 0，什么都看不到
 			SkillRing.spawn(_player.global_position, 11.0, Elements.tint(element))
 		Arch.SHIELD:
@@ -639,7 +676,42 @@ func _cast(id: String) -> void:
 			SkillRing.spawn(_player.global_position, 3.0, Elements.tint(element))
 
 
+## 随机沉默一张已装备的法术 duration 秒（护法·树木 / 护法·灵魂用）。
+func silence_random(duration: float) -> bool:
+	var pool: Array[String] = []
+	for id in equipped:
+		if id != "" and not silenced.has(id):
+			pool.append(id)
+	if pool.is_empty():
+		return false
+	silenced[pool[randi() % pool.size()]] = duration
+	changed.emit()
+	return true
+
+
+func clear_silence() -> void:
+	silenced.clear()
+	changed.emit()
+
+
+func silenced_count() -> int:
+	return silenced.size()
+
+
+func _tick_silence(delta: float) -> void:
+	for id in silenced.keys():
+		silenced[id] = float(silenced[id]) - delta
+		if float(silenced[id]) <= 0.0:
+			silenced.erase(id)
+
+
+## 光环类法术的圈：以前每帧都 spawn 一个 SkillRing，割草时一分钟堆几百个节点；
+## 现在每个光环 0.9 秒最多画一次圈（看起来像呼吸）。
+var _aura_ring_cd: Dictionary = {}
+
+
 func _tick_fields(delta: float) -> void:
+	_tick_silence(delta)
 	for id in equipped:
 		if id == "" or not books.has(id):
 			continue
@@ -649,8 +721,13 @@ func _tick_fields(delta: float) -> void:
 		match b["arch"]:
 			Arch.AURA:
 				var r := float(b.get("radius", 3.5))
-				_area_damage(r, power_of(id) * delta, b["element"], 0.0)
-				SkillRing.spawn(_player.global_position, r, Elements.tint(b["element"]))
+				var aura_dmg := power_of(id) * PlayerEffects.zone_damage \
+						* PlayerEffects.temple_damage_scale() * delta
+				_area_damage(r, aura_dmg, b["element"], 0.0)
+				_aura_ring_cd[id] = maxf(0.0, float(_aura_ring_cd.get(id, 0.0)) - delta)
+				if float(_aura_ring_cd.get(id, 0.0)) <= 0.0:
+					_aura_ring_cd[id] = 1.6
+					SkillRing.spawn(_player.global_position, r, Elements.tint(b["element"]))
 			Arch.SLOW_FIELD:
 				_slow_around(float(b.get("radius", 4.0)), 0.45)
 
@@ -661,7 +738,10 @@ func _fire_projectiles(element: int, dmg: float, count: int) -> void:
 	if target == null:
 		return
 	var dir := (target.global_position - _player.global_position)
-	dir.y = 0.0
+	if PlayerEffects.swimming:
+		dir.z = 0.0
+	else:
+		dir.y = 0.0
 	if dir.length() < 0.01:
 		return
 	dir = dir.normalized()
@@ -682,7 +762,8 @@ func _fire_projectiles(element: int, dmg: float, count: int) -> void:
 		if p.has_method("set_element"):
 			p.set_element(element)
 		if p.has_method("launch"):
-			p.launch(dir.rotated(Vector3.UP, spread), dmg, 1.6, 18.0)
+			var fan_axis := Vector3.BACK if PlayerEffects.swimming else Vector3.UP
+			p.launch(dir.rotated(fan_axis, spread), dmg, 1.6, 18.0)
 
 
 func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> void:
@@ -693,25 +774,44 @@ func _area_damage(radius: float, dmg: float, element: int, knockback: float) -> 
 		if e == null or not e.has_method("take_damage"):
 			continue
 		var off := e.global_position - _player.global_position
-		off.y = 0.0
+		if PlayerEffects.swimming:
+			off.z = 0.0
+		else:
+			off.y = 0.0
 		if off.length() > radius:
 			continue
 		var kind: Variant = e.get("element")
 		var defender: int = kind if kind != null else -1
 		var mult := Elements.effectiveness(element, defender)
 		var push := off.normalized() if off.length() > 0.001 else Vector3.ZERO
-		e.take_damage(dmg * mult, push, knockback,
-				Elements.effectiveness_color(element, defender))
+		var hit_color: Variant = Elements.effectiveness_color(element, defender)
+		if e.has_method("take_hit"):
+			# 范围法术同样走 EnemyBase 胸口锚点：受击粒子 + 缩小后的属性 HitFx。
+			e.call("take_hit", dmg * mult, push, knockback, hit_color,
+					HitBurst.STYLE_RANGED, element)
+		else:
+			e.take_damage(dmg * mult, push, knockback, hit_color)
+			HitFx.spawn(e.get_parent(), e.global_position, element)
+
+
+## 领域减速：每帧刷新一次**限时**减速，领域结束就自然恢复。
+## 以前直接乘 `move_speed`，领域结算几次就把速度永久压在 0.8（审查 S3）。
+const SLOW_FIELD_HOLD := 0.35
 
 
 func _slow_around(radius: float, factor: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var e := node as Node3D
 		if e == null:
 			continue
-		if e.global_position.distance_to(_player.global_position) <= radius:
-			if "move_speed" in e:
-				e.move_speed = maxf(0.8, float(e.move_speed) * factor)
+		if e.has_method("is_dead") and e.is_dead():
+			continue
+		if e.global_position.distance_to(_player.global_position) > radius:
+			continue
+		if e.has_method("apply_slow"):
+			e.apply_slow(factor, SLOW_FIELD_HOLD)
 
 
 func _nearest_enemy() -> Node3D:

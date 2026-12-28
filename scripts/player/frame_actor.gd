@@ -75,8 +75,8 @@ func set_palette(id: String) -> void:
 		dir = "%s/%s" % [ACTOR_DIR, FALLBACK]
 		id = FALLBACK
 	_id = id
-	# 试装版 Sylwen 素材朝右，和默认一致；若以后换成朝左素材，再改为 true。
-	_art_faces_left = false
+	# 骷髅人原画朝左，其余素材朝右；按回退后的 id 判定，换角色时自然恢复。
+	_art_faces_left = id == "skeleton"
 	_sprite.flip_h = _flip != _art_faces_left
 
 	_frames.clear_all()

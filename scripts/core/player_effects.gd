@@ -8,6 +8,25 @@ extends RefCounted
 ## 设计原则：每个方向的惩罚都罚在不同的事情上。
 ## 如果都只是掉血，那就等于做了三条血条，玩家只会觉得烦。
 
+## ── 关卡的区域倍率 ─────────────────────────────────────
+## 目前只有海洋关卡会改：按玩家所在赛道设置（海面攻击低、水里攻击高、深海移速慢）。
+## 其它关卡恒为 1.0；海洋关卡退出时会复位。
+static var zone_damage: float = 1.0
+static var zone_move: float = 1.0
+## 游泳模式（海洋侧视关卡）：重力关掉，角色在 X（水平）/ Y（上下深度）平面里游。
+## 海面就是上面，深海就是下面；其它关卡为 false。
+static var swimming: bool = false
+
+
+static func set_zone(damage_mult: float, move_mult: float) -> void:
+	zone_damage = damage_mult
+	zone_move = move_mult
+
+
+static func set_swimming(on: bool) -> void:
+	swimming = on
+
+
 ## ── 温度 ───────────────────────────────────────────────
 ## 失温：手脚僵硬，移速和攻速一起降。
 const CHILL_MOVE_PENALTY := 0.40
@@ -47,7 +66,7 @@ static func move_speed_scale() -> float:
 	if Statuses.is_aftermath(Statuses.FRENZY):
 		scale -= FATIGUE_MOVE_PENALTY
 	# 主角专属：骷髅人骨折 / 骨龄过高都会变慢
-	return maxf(0.0, scale * HeroStats.move_scale())
+	return maxf(0.0, scale * HeroStats.move_scale() * zone_move)
 
 
 static func attack_speed_scale(element: int = -1) -> float:
@@ -98,6 +117,14 @@ static func spread_scale() -> float:
 	return 1.0 + WET_SPREAD_PENALTY * severity(Survival.HUMIDITY, true)
 
 
+## 圣殿内专属伤害倍率（维度能力 + 通关维度加成）；圣殿外恒为 1.0。
+## 已走 damage_scale() 的伤害不要重复乘，绕过它的直接伤害用它补一次。
+static func temple_damage_scale() -> float:
+	if not TempleProgress.in_temple:
+		return 1.0
+	return 1.0 + TempleProgress.damage_bonus()
+
+
 ## 法术伤害倍率。目前只有崩溃会放大输出。
 static func damage_scale() -> float:
 	var scale := 1.0
@@ -105,9 +132,8 @@ static func damage_scale() -> float:
 		scale *= 1.0 + COLLAPSE_DAMAGE_BONUS
 	if Skills.is_active(Skills.WARRIOR):
 		scale *= 1.0 + Skills.WARRIOR_DAMAGE_BONUS
-	if TempleProgress.in_temple:
-		scale *= 1.0 + TempleProgress.damage_bonus()
-	return scale
+	scale *= temple_damage_scale()
+	return scale * zone_damage
 
 
 ## 挨打时的伤害倍率。element 传 -1 表示无属性攻击。

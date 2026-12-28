@@ -46,7 +46,14 @@ func go_to(path: String, out_duration: float = FADE_OUT) -> void:
 	await _fade(1.0, out_duration)
 	# 换场景前一定要解除暂停，不然新场景一进去就是冻住的。
 	get_tree().paused = false
-	get_tree().change_scene_to_file(path)
+	var err := get_tree().change_scene_to_file(path)
+	if err != OK:
+		# 路径写错等情况：黑幕要退回去、_busy 要复位，
+		# 否则之后所有跳转都会静默失败、游戏假死（审查 M4）。
+		push_error("场景切换失败：%s（%s）" % [path, error_string(err)])
+		_busy = false
+		await _fade(0.0, FADE_IN)
+		return
 	# 等两帧：一帧给场景树换人，一帧给新场景的 _ready 摆好位置。
 	await get_tree().process_frame
 	await get_tree().process_frame

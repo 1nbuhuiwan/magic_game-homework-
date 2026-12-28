@@ -81,6 +81,10 @@ func from_dict(data: Dictionary) -> void:
 	for id in stats:
 		if data.has(id):
 			stats[id].value = clampf(float(data[id]), 0.0, 100.0)
+	# 耐受半宽跟着等级走：读档不会发 player_leveled_up 信号，
+	# 不在这里补 set_level 的话，10 级存档会用 1 级的耐受（审查 S7）。
+	for id in stats:
+		stats[id].set_level(GameState.level)
 
 
 func _build_stats() -> void:

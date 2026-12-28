@@ -1,9 +1,10 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://scripts/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/player/player_spell_caster.gd" id="2_caster"]
 [ext_resource type="Script" path="res://scripts/player/frame_actor.gd" id="3_rig"]
 [ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="4_shadow_tex"]
+[ext_resource type="Script" path="res://scripts/ui/player_nameplate.gd" id="5_nameplate"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.32
@@ -48,3 +49,7 @@ shape = SubResource("SphereShape3D_interact")
 
 [node name="SpellCaster" type="Node3D" parent="."]
 script = ExtResource("2_caster")
+
+[node name="Nameplate" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.15, 0)
+script = ExtResource("5_nameplate")

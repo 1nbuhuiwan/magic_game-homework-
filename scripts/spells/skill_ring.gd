@@ -36,10 +36,17 @@ static func spawn(at: Vector3, radius: float, color: Color = Color(1.0, 0.9, 0.5
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node._mat = mat
 	node._base_alpha = color.a
-	# 先躺平（绕 X 转 -90°），再摆到施法位置
-	node.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO)
-	tree.current_scene.add_child(node)
-	node.global_position = at + Vector3.UP * 0.05
+	# 侧视海洋（游泳模式）：圈要正对相机（X/Y 平面），否则从侧面看只是一条线。
+	# 其它关卡照旧贴地（绕 X 转 -90°）。
+	if PlayerEffects.swimming:
+		node.transform = Transform3D(Basis.IDENTITY, Vector3.ZERO)
+		tree.current_scene.add_child(node)
+		node.global_position = at
+		node.rotation = Vector3.ZERO
+	else:
+		node.transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO)
+		tree.current_scene.add_child(node)
+		node.global_position = at + Vector3.UP * 0.05
 	node.scale = Vector3(0.25, 0.25, 0.25)
 
 	var tween := node.create_tween()

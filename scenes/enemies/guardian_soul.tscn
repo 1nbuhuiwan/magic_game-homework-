@@ -1,0 +1,52 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/enemies/guardian_soul.gd" id="1_guardian"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shadow.png" id="2_shadow"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.85
+height = 2.2
+
+[sub_resource type="QuadMesh" id="QuadMesh_shadow"]
+size = Vector2(3.0, 3.0)
+
+[sub_resource type="StandardMaterial3D" id="Mat_shadow"]
+transparency = 1
+shading_mode = 0
+cull_mode = 2
+albedo_texture = ExtResource("2_shadow")
+
+[node name="GuardianIdol" type="CharacterBody3D" groups=["enemy", "boss"]]
+collision_layer = 4
+collision_mask = 1
+script = ExtResource("1_guardian")
+monster_id = "guardian_soul"
+tint_sprite = false
+fx_theme = "soul"
+display_name = "灵魂护法"
+move_speed = 2.2
+max_health = 420.0
+contact_damage = 0.0
+attack_interval = 99.0
+attack_range = 2.6
+knockback_resistance = 1.0
+impulse = 0.0
+xp_reward = 60.0
+element = 3
+
+[node name="Shadow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.02, 0)
+mesh = SubResource("QuadMesh_shadow")
+material_override = SubResource("Mat_shadow")
+
+[node name="Sprite" type="AnimatedSprite3D" parent="."]
+texture_filter = 0
+cast_shadow = 0
+billboard = 1
+alpha_cut = 1
+pixel_size = 0.024
+offset = Vector2(0, 56)
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+shape = SubResource("CapsuleShape3D_body")

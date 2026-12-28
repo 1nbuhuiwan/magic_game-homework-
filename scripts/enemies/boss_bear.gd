@@ -39,9 +39,16 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _dead:
+		return
 	if _retreating:
 		super._physics_process(delta)
 		return
+	# 基类这两件事不能丢：限时减速 tick（否则泥沼对 BOSS 无效）、
+	# 玩家节点失效时重查（否则读档/重建玩家后 BOSS 永久僵直）——审查 M10。
+	_tick_slow(delta)
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group("player") as Node3D
 	_special_cd = maxf(0.0, _special_cd - delta)
 	_timer -= delta
 	var dir := direction_to_player()
@@ -87,6 +94,7 @@ func _physics_process(delta: float) -> void:
 				_enter(State.CHASE, 0.0, 0)
 
 	_apply_gravity(delta)
+	_apply_slow()
 	move_and_slide()
 	_update_facing()
 	_update_contact_attack(delta)
@@ -98,6 +106,8 @@ func is_winding_up() -> bool:
 
 
 func cancel_windup() -> void:
+	# 先走基类：清 _winding_up（贴身攻击的蓄力条不能再走完）
+	super.cancel_windup()
 	position.y = _base_y
 	sprite.modulate = Elements.tint(element)
 	_enter(State.RECOVER, recover_time * 0.6, 0)

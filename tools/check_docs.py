@@ -97,11 +97,20 @@ def check_indexes():
     problems = []
 
     docs_index = (ROOT / "docs/README.md").read_text(encoding="utf-8")
-    for p in sorted((ROOT / "docs").glob("*.md")):
+    # 分类之后，每个 md 要么被单独列出，要么它所在的文件夹被列出来（`xxx/`）
+    for p in sorted((ROOT / "docs").rglob("*.md")):
         if p.name == "README.md":
             continue
-        if p.name not in docs_index:
-            problems.append((ROOT / "docs/README.md", p.name, "没有在文档导航里出现"))
+        rel = p.relative_to(ROOT / "docs").as_posix()
+        # 文件本身、或它的任意一级上级文件夹被列出来，都算登记过
+        ancestors = []
+        parent = p.parent.relative_to(ROOT / "docs")
+        while str(parent) not in (".", ""):
+            ancestors.append(parent.as_posix() + "/")
+            parent = parent.parent
+        if rel in docs_index or p.name in docs_index or any(a in docs_index for a in ancestors):
+            continue
+        problems.append((ROOT / "docs/README.md", rel, "没有在文档导航里出现"))
 
     tests_index_path = ROOT / "tests/README.md"
     if tests_index_path.exists():

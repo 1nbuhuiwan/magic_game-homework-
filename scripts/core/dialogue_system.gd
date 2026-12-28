@@ -36,6 +36,16 @@ func start(dialogue_id: String) -> void:
 	_show_current()
 
 
+## 临时说一句话（不用建 json）。给"门还锁着""还差几位护法"这类系统提示用。
+## 和 start() 一样走 line_shown → 玩家按 E/空格 → advance() → dialogue_finished。
+func say(speaker: String, text: String) -> void:
+	_active_id = "ad_hoc"
+	_lines = [{"speaker": speaker, "text": text}]
+	_index = 0
+	EventBus.dialogue_started.emit()
+	_show_current()
+
+
 func advance() -> void:
 	if not is_active():
 		return

@@ -58,7 +58,9 @@ func _physics_process(delta: float) -> void:
 	if GameState.unconscious:
 		velocity.x = 0.0
 		velocity.z = 0.0
-		if is_on_floor():
+		if PlayerEffects.swimming:
+			velocity.y = move_toward(velocity.y, 0.0, friction * delta)
+		elif is_on_floor():
 			velocity.y = 0.0
 		else:
 			velocity.y -= gravity * delta
@@ -131,9 +133,16 @@ func _start_dodge() -> void:
 		_execute(target)
 		return
 	# 普通闪避：朝当前移动方向冲；没输入就朝屏幕上方
-	var dir := CameraUtil.screen_right() * _input.x + CameraUtil.screen_forward() * (-_input.y)
-	if dir.length_squared() < 0.01:
-		dir = CameraUtil.screen_forward()
+	var dir: Vector3
+	if PlayerEffects.swimming:
+		# 侧视海洋：屏幕右 = +X，屏幕上 = +Y（上就是上、下就是下）
+		dir = Vector3(_input.x, -_input.y, 0.0)
+		if dir.length_squared() < 0.01:
+			dir = Vector3.UP
+	else:
+		dir = CameraUtil.screen_right() * _input.x + CameraUtil.screen_forward() * (-_input.y)
+		if dir.length_squared() < 0.01:
+			dir = CameraUtil.screen_forward()
 	_dodge_dir = dir.normalized()
 	_dodge_timer = dodge_time
 	_invuln = dodge_invuln
@@ -160,17 +169,24 @@ func _execute(target: Node3D) -> void:
 	if target.has_method("cancel_windup"):
 		target.cancel_windup()
 
-	# 瞬移到目标侧边，留出一点距离不重叠
+	# 瞬移到目标侧边，留出一点距离不重叠。
+	# ⚠️ 必须查地形：随机森林里有河和空气墙，裸写坐标会把人传进水里/墙里（审查 M12）。
 	var away := global_position - target.global_position
-	away.y = 0.0
+	if PlayerEffects.swimming:
+		away.z = 0.0
+	else:
+		away.y = 0.0
 	away = away.normalized() if away.length() > 0.01 else Vector3.RIGHT
-	global_position = target.global_position + away * 1.2
+	var spot: Variant = _safe_teleport_spot(target.global_position, away)
+	if spot != null:
+		global_position = spot
 
 	var element := Mage.active_element()
 	var kind: Variant = target.get("element")
 	var defender: int = kind if kind != null else -1
 	var label := Elements.effectiveness_label(element, defender)
-	var dmg := execute_damage * Elements.effectiveness(element, defender)
+	var dmg := execute_damage * PlayerEffects.zone_damage \
+			* PlayerEffects.temple_damage_scale() * Elements.effectiveness(element, defender)
 	var color: Variant = Elements.effectiveness_color(element, defender)
 	target.take_damage(dmg, -away, 4.5, color)
 
@@ -184,6 +200,11 @@ func _execute(target: Node3D) -> void:
 
 
 func _apply_movement(delta: float) -> void:
+	# 游泳模式（海洋侧视）：没有重力、没有地面，就在 X/Y 平面里游。
+	# W = 往上游（+Y）、S = 往下潜（-Y）、A/D = 左右。
+	if PlayerEffects.swimming:
+		_apply_swim(delta)
+		return
 	# 冲刺期间保持冲刺速度，不接受输入
 	if _dodge_timer > 0.0:
 		_dodge_timer -= delta
@@ -213,11 +234,32 @@ func _apply_movement(delta: float) -> void:
 		velocity.y -= gravity * delta
 
 
+## 游泳移动：X/Y 平面，无重力；倍率仍走 PlayerEffects.move_speed_scale()（深海 ×0.55）。
+func _apply_swim(delta: float) -> void:
+	if _dodge_timer > 0.0:
+		_dodge_timer -= delta
+		velocity.x = _dodge_dir.x * dodge_speed
+		velocity.y = _dodge_dir.y * dodge_speed
+		velocity.z = 0.0
+		return
+	var swim_dir := Vector3(_input.x, -_input.y, 0.0)
+	if swim_dir.length_squared() > 0.0:
+		swim_dir = swim_dir.normalized()
+	var speed := move_speed * PlayerEffects.move_speed_scale() * (1.0 + SpellBook.bonus("speed"))
+	var target := swim_dir * speed
+	var rate := acceleration if swim_dir.length_squared() > 0.0 else friction
+	velocity.x = move_toward(velocity.x, target.x, rate * delta)
+	velocity.y = move_toward(velocity.y, target.y, rate * delta)
+	velocity.z = 0.0
+
+
 ## 朝向和走路动作都交给分件骨架。
 func _update_rig_motion() -> void:
 	if absf(_input.x) > 0.05:
 		_facing_left = _input.x < 0.0
-	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	var flat := Vector3(velocity.x, velocity.y if PlayerEffects.swimming else 0.0, velocity.z)
+	if PlayerEffects.swimming:
+		flat.z = 0.0
 	rig.set_motion(flat.length() / maxf(move_speed, 0.001), _facing_left)
 
 
@@ -235,8 +277,11 @@ func _sync_palette() -> void:
 	if mage == null or mage.spell == null:
 		return
 	var want := mage.rig_sprite
-	if Dimensions.current_id == "forest" and not HeroStats.active():
-		# 森林唯一主角：Sylwen 的 128×128 全身帧。
+	var forest_controls := not HeroStats.active() and (
+			Dimensions.current_id == Dimensions.DEFAULT_ID
+			or (TempleProgress.in_temple and TempleProgress.source_dimension == "forest"))
+	if forest_controls:
+		# 森林唯一主角：Sylwen 的 128×128 全身帧（从圣殿面板以森林身份进圣殿也一样）。
 		want = "sylwen_player"
 	elif want == "" or not ResourceLoader.exists(
 			"res://assets/sprites/actors/%s/idle_00.png" % want):
@@ -327,3 +372,16 @@ func _dump_suspect_fx() -> void:
 			get_tree().get_nodes_in_group("fx_slash").size(),
 			get_tree().get_nodes_in_group("fx_melee").size()])
 	print("========== FX DUMP END：共 %d 个，其中 >4m 的 %d 个 ==========" % [total, far])
+
+
+## 处决瞬移的落点：从近到远试几个距离，取第一个能站的地方；都不行就不瞬移。
+func _safe_teleport_spot(origin: Vector3, away: Vector3) -> Variant:
+	var level := get_tree().get_first_node_in_group("level")
+	if level == null or not (level.has_method("is_passable") or level.has_method("is_walkable")):
+		return origin + away * 1.2
+	var check: Callable = level.is_passable if level.has_method("is_passable") else level.is_walkable
+	for dist in [1.2, 0.9, 0.6]:
+		var p: Vector3 = origin + away * dist
+		if check.call(p):
+			return p
+	return null

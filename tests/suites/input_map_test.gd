@@ -21,7 +21,7 @@ const EXPECTED := {
 	"skill_priest": [KEY_N],
 	"skill_warrior": [KEY_M],
 	"skill_hero": [KEY_I],
-	"skill_mage": [KEY_E],
+	"skill_mage": [KEY_O],
 	"scroll_cast": [KEY_K],
 	"elemental_attack": [KEY_J],
 	"hero_skill": [KEY_Q],

@@ -65,6 +65,11 @@ func is_winding_up() -> bool:
 	return _state == State.WINDUP or _state == State.CHARGE
 
 
+## 被处决：从蓄力/冲撞里退出来，别放完处决动画又照原方向冲。
+func _on_cancel_windup() -> void:
+	_enter(State.RECOVER, recover_time * 0.6)
+
+
 ## 冲撞时撞到人就重击一下，然后继续冲。
 func strike() -> void:
 	GameState.damage_player(contact_damage * PlayerEffects.damage_taken_scale(element))
