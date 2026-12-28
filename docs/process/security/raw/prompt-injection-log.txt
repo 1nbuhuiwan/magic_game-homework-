@@ -1,0 +1,1 @@
+prompt_injection_scan 1.0.0: files=104 findings=0 by_rule={}

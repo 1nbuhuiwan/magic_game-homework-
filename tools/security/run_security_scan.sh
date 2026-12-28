@@ -30,29 +30,29 @@ semgrep scan \
   --exclude=.git --exclude=.godot --exclude=build --exclude=.venv-art \
   --exclude=assets --exclude=docs/screenshots --exclude=node_modules \
   --exclude=tools/security \
-  --json --output "$OUT/sast-semgrep-auto.json" > "$OUT/sast-semgrep-auto.log" 2>&1 || rc_semgrep=$?
+  --json --output "$OUT/sast-semgrep-auto.json" > "$OUT/sast-semgrep-auto-log.txt" 2>&1 || rc_semgrep=$?
 
 # 1a) SAST —— semgrep：本项目 GDScript 通用规则（tools/security/gdscript_rules.yaml）
 semgrep scan \
   --config tools/security/gdscript_rules.yaml \
   --exclude=.git --exclude=.godot --exclude=build --exclude=.venv-art \
   --exclude=assets --exclude=docs/screenshots --exclude=node_modules \
-  --json --output "$OUT/sast-semgrep-gdscript.json" > "$OUT/sast-semgrep-gdscript.log" 2>&1 || rc_semgrep=$?
+  --json --output "$OUT/sast-semgrep-gdscript.json" > "$OUT/sast-semgrep-gdscript-log.txt" 2>&1 || rc_semgrep=$?
 
 # 1b) SAST —— bandit：Python 工具脚本
-uvx bandit -q -r tools -f json -o "$OUT/sast-bandit.json" > "$OUT/sast-bandit.log" 2>&1 || rc_bandit=$?
+uvx bandit -q -r tools -f json -o "$OUT/sast-bandit.json" > "$OUT/sast-bandit-log.txt" 2>&1 || rc_bandit=$?
 
 # 2) SCA —— pip-audit：第三方依赖清单
-uvx pip-audit -r tools/requirements.txt -f json -o "$OUT/sca-pip-audit.json" > "$OUT/sca-pip-audit.log" 2>&1 || rc_sca=$?
+uvx pip-audit -r tools/requirements.txt -f json -o "$OUT/sca-pip-audit.json" > "$OUT/sca-pip-audit-log.txt" 2>&1 || rc_sca=$?
 uvx pip-audit -r tools/requirements.txt -f columns > "$OUT/sca-pip-audit.txt" 2>&1 || true
 
 # 3) 密钥扫描 —— detect-secrets：全仓库文本文件（排除二进制/生成物/截图）
 uvx detect-secrets scan --all-files \
   --exclude-files '\.git/|\.godot/|build/|\.venv-art/|docs/screenshots/|assets/|tests/\.artifacts/|docs/process/security/raw/|\.secrets\.baseline' \
-  > "$OUT/secrets-detect-secrets.json" 2> "$OUT/secrets-detect-secrets.log" || rc_secrets=$?
+  > "$OUT/secrets-detect-secrets.json" 2> "$OUT/secrets-detect-secrets-log.txt" || rc_secrets=$?
 
 # 4) 提示词注入 —— 仓库自带的静态扫描器
-python3 tools/security/prompt_injection_scan.py --out "$OUT/prompt-injection.json" > "$OUT/prompt-injection.log" 2>&1 || rc_pi=$?
+python3 tools/security/prompt_injection_scan.py --out "$OUT/prompt-injection.json" > "$OUT/prompt-injection-log.txt" 2>&1 || rc_pi=$?
 
 # 统一给 JSON/TXT 输出补成「末尾恰好一个换行、行尾无空白」，让 make check 的风格检查覆盖它们
 python3 - "$OUT" <<'PYFIX'
