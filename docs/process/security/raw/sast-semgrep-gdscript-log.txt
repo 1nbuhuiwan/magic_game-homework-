@@ -1,0 +1,29 @@
+
+
+┌─────────────┐
+│ Scan Status │
+└─────────────┘
+  Scanning 488 files tracked by git with 5 Code rules:
+  Scanning 117 files with 5 <multilang> rules.
+
+
+┌──────────────┐
+│ Scan Summary │
+└──────────────┘
+✅ Scan completed successfully.
+ • Findings: 44 (44 blocking)
+ • Rules run: 5
+ • Targets scanned: 117
+ • Parsed lines: ~100.0%
+ • Scan skipped:
+   ◦ Matching --exclude patterns: 5117
+   ◦ Files larger than  files 1.0 MB: 3
+   ◦ Files matching .semgrepignore patterns: 81
+ • Scan was limited to files tracked by git
+ • For a detailed list of skipped files and lines, run semgrep with the --verbose flag
+Ran 5 rules on 117 files: 44 findings.
+
+A new version of Semgrep is available. See https://semgrep.dev/docs/upgrading
+
+📢 Too many findings? Try Semgrep Pro for more powerful queries and less noise.
+   See https://sg.run/false-positives.
